@@ -116,9 +116,9 @@ def copy_crates_to_usb(
 def _load_crate(crate_file: Path, root_crate: str | None) -> tuple[Crate | SmartCrate, str]:
     """The crate or smart crate in `crate_file`, and its name on the drive."""
     crate: Crate | SmartCrate
-    if crate_file.name.endswith(Crate.EXTENSION):
+    if crate_file.suffix == Crate.EXTENSION:
         crate = Crate(str(crate_file))
-    elif crate_file.name.endswith(SmartCrate.EXTENSION):
+    elif crate_file.suffix == SmartCrate.EXTENSION:
         crate = SmartCrate(str(crate_file))
     else:
         raise ValueError(f"not a crate file, should end with {Crate.EXTENSION} or {SmartCrate.EXTENSION}: {crate_file}")
