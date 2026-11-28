@@ -49,10 +49,11 @@ def no_beatgrid_mp3(tmp_dir: str) -> str:
 
 
 @pytest.fixture
-def library_file_writes(monkeypatch: pytest.MonkeyPatch) -> list[str]:
-    """The name of each library file (database, crate, or pref file) the test writes, in order, as it's written.
+def file_writes(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """The name of each file the test writes through `Path.write_bytes`, in order, as it's written.
 
-    Clear it once the test's setup is done to record only what the test itself writes.
+    Every save of a database, crate, or pref file goes through it, so this is what the test saved. Clear it once the
+    test's setup is done to record only what the test itself writes.
     """
     written: list[str] = []
     real_write_bytes = Path.write_bytes
@@ -61,6 +62,5 @@ def library_file_writes(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         written.append(path.name)
         return real_write_bytes(path, data)
 
-    # every save of a library file goes through Path.write_bytes
     monkeypatch.setattr(Path, "write_bytes", record_write)
     return written

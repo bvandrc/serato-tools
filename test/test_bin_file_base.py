@@ -549,13 +549,13 @@ def crate_file(tmp_dir: str) -> str:
     return copy_into(tmp_dir, TEST_CRATE)
 
 
-def test_save_writes_its_own_file_only_when_changed(tmp_dir: str, crate_file: str, library_file_writes: list[str]):
+def test_save_writes_its_own_file_only_when_changed(tmp_dir: str, crate_file: str, file_writes: list[str]):
     crate = Crate(crate_file)
     assert not crate.has_changed, "as loaded"
     assert crate.save() is False, "unchanged"
-    assert library_file_writes == [], "unchanged, so not written"
+    assert file_writes == [], "unchanged, so not written"
     assert crate.save(force=True) is True, "forced"
-    assert library_file_writes == [os.path.basename(crate_file)], "forced, so written"
+    assert file_writes == [os.path.basename(crate_file)], "forced, so written"
     copy_file = os.path.join(tmp_dir, "Copy.crate")
     assert crate.save(copy_file) is True, "saving elsewhere always writes"
     assert read_bytes(copy_file) == read_bytes(crate_file), "as it was"
@@ -714,12 +714,12 @@ def test_saving_before_parsing_finished_raises_and_leaves_the_file(db_file: str)
     assert read_bytes(db_file) == read_bytes(TEST_DATABASE)
 
 
-def test_find_missing_relocates_tracks(new_crate: Crate, tmp_dir: str, library_file_writes: list[str]):
+def test_find_missing_relocates_tracks(new_crate: Crate, tmp_dir: str, file_writes: list[str]):
     old_dir, new_dir = os.path.join(tmp_dir, "old"), os.path.join(tmp_dir, "new")
     mock_files({new_dir: ["A.mp3", "B.mp3", "C.mp3"]})
     new_crate.add_tracks([os.path.join(old_dir, name) for name in ["A.mp3", "B.mp3", "C.mp3", "Z.mp3"]])
     new_crate.save()
-    library_file_writes.clear()
+    file_writes.clear()
 
     # a folder for the first: the rest that are in it are found there without asking; then "s" skips Z
     with mock.patch("builtins.input", side_effect=[new_dir, "s"]) as answers, mock.patch("builtins.print"):
@@ -730,16 +730,16 @@ def test_find_missing_relocates_tracks(new_crate: Crate, tmp_dir: str, library_f
         *(SeratoBinFile.get_relative_path(os.path.join(new_dir, name)) for name in ["A.mp3", "B.mp3", "C.mp3"]),
         SeratoBinFile.get_relative_path(os.path.join(old_dir, "Z.mp3")),
     ]
-    assert library_file_writes == ["Test.crate"], "saved once"
+    assert file_writes == ["Test.crate"], "saved once"
     assert not new_crate.has_changed
 
 
 @pytest.fixture
-def crate_of_missing_tracks(new_crate: Crate, tmp_dir: str, library_file_writes: list[str]) -> Crate:
+def crate_of_missing_tracks(new_crate: Crate, tmp_dir: str, file_writes: list[str]) -> Crate:
     """A saved crate of A.mp3 and B.mp3 in tmp_dir's "old" folder, which doesn't exist."""
     new_crate.add_tracks([os.path.join(tmp_dir, "old", name) for name in ["A.mp3", "B.mp3"]])
     new_crate.save()
-    library_file_writes.clear()
+    file_writes.clear()
     return new_crate
 
 
@@ -755,9 +755,7 @@ def test_find_missing_takes_a_files_new_path(crate_of_missing_tracks: Crate, tmp
     assert Crate(crate.filepath).get_track_paths() == [SeratoBinFile.get_relative_path(renamed), b], "saved"
 
 
-def test_find_missing_interrupted_changes_nothing(
-    crate_of_missing_tracks: Crate, tmp_dir: str, library_file_writes: list[str]
-):
+def test_find_missing_interrupted_changes_nothing(crate_of_missing_tracks: Crate, tmp_dir: str, file_writes: list[str]):
     crate = crate_of_missing_tracks
     [renamed] = mock_files({tmp_dir: ["Renamed.mp3"]})
 
@@ -770,7 +768,7 @@ def test_find_missing_interrupted_changes_nothing(
         crate.find_missing()
 
     assert not crate.has_changed, "A's relocation undone"
-    assert library_file_writes == []
+    assert file_writes == []
 
 
 # a rule for a track the test database doesn't have, so it changes nothing
@@ -779,26 +777,24 @@ NO_MATCH: list[DatabaseV2.ModifyRule] = [
 ]
 
 
-def test_methods_that_save_skip_it_when_unchanged(db_file: str, library_file_writes: list[str]):
+def test_methods_that_save_skip_it_when_unchanged(db_file: str, file_writes: list[str]):
     db = DatabaseV2(db_file)
     db.modify_and_save(NO_MATCH)
-    assert library_file_writes == [], "modify_and_save unchanged, so not saved"
+    assert file_writes == [], "modify_and_save unchanged, so not saved"
 
     # the fixture's tracks don't exist here, so each one prompts; "s" skips it
     with mock.patch("builtins.input", return_value="s"), mock.patch("builtins.print"):
         db.find_missing()
-    assert library_file_writes == [], "find_missing relocated nothing, so not saved"
+    assert file_writes == [], "find_missing relocated nothing, so not saved"
 
     db.modify_and_save(NO_MATCH, os.path.join(os.path.dirname(db_file), "copy"))
-    assert library_file_writes == ["copy"], "saved anyway when given another file"
+    assert file_writes == ["copy"], "saved anyway when given another file"
 
     db.modify_and_save([{"field": DatabaseV2.Fields.GROUPING, "func": lambda *args: "X"}])
-    assert library_file_writes == ["copy", DatabaseV2.FILENAME], "changed, so saved"
+    assert file_writes == ["copy", DatabaseV2.FILENAME], "changed, so saved"
 
 
 @WINDOWS_ONLY  # paths are only case-insensitive on Windows
-def test_modify_and_save_to_its_own_path_in_another_case_skips_it_when_unchanged(
-    db_file: str, library_file_writes: list[str]
-):
+def test_modify_and_save_to_its_own_path_in_another_case_skips_it_when_unchanged(db_file: str, file_writes: list[str]):
     DatabaseV2(db_file).modify_and_save(NO_MATCH, db_file.upper())
-    assert library_file_writes == []
+    assert file_writes == []
