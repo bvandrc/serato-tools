@@ -38,7 +38,7 @@ class DatabaseV2(SeratoBinFile):
         for track in self.get_tracks():
             if fields.CORRUPT in track.fields and track.get_value(fields.CORRUPT, bool):
                 reason = track.get_value(fields.CORRUPT_REASON, str) if fields.CORRUPT_REASON in track.fields else ""
-                corrupt[track.full_path] = reason
+                corrupt[self.get_full_path(track.relpath)] = reason
         return corrupt
 
     def set_unanalyzed(self, filepaths: Iterable[StrPath]) -> bool:

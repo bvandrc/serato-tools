@@ -72,9 +72,9 @@ def test_full_path_keeps_absolute_posix_path():
 
 def test_full_path_without_drive_is_absolute():
     # Serato stores track paths with no drive or leading separator
-    full_path = SeratoBinFile.get_full_path(f"{TRACKS_DIR}/{MP3_FILENAMES.TRIPPST_ENLIGHTEN}")
-    assert os.path.isabs(full_path)
-    assert full_path.endswith(os.path.normpath(f"/{TRACKS_DIR}/{MP3_FILENAMES.TRIPPST_ENLIGHTEN}"))
+    abspath = SeratoBinFile.get_full_path(f"{TRACKS_DIR}/{MP3_FILENAMES.TRIPPST_ENLIGHTEN}")
+    assert os.path.isabs(abspath)
+    assert abspath.endswith(os.path.normpath(f"/{TRACKS_DIR}/{MP3_FILENAMES.TRIPPST_ENLIGHTEN}"))
 
 
 # a subclass's fields
@@ -497,8 +497,10 @@ def test_paths_follow_the_path_however_its_set():
 
     track.set_value(path, "Music/b.mp3")
     assert (track.relpath, track.full_path) == ("Music/b.mp3", SeratoBinFile.get_full_path("Music/b.mp3")), "set_value"
+    assert track.abspath == Path(track.full_path), "set_value, as a Path"
     track.set_path("Music/c.mp3")
     assert (track.relpath, track.full_path) == ("Music/c.mp3", SeratoBinFile.get_full_path("Music/c.mp3")), "set_path"
+    assert track.abspath == Path(track.full_path), "set_path, as a Path"
 
 
 def test_set_value_refuses_a_value_its_field_cant_hold():
