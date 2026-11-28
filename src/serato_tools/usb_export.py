@@ -10,9 +10,11 @@ import logging
 import os
 import platform
 import shutil
+import warnings
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from typing import overload
 
 from tqdm import tqdm
 
@@ -37,16 +39,41 @@ LOCAL_SERATO_STEMS_CRATE_PATH = Path(LOCAL_SERATO_DIR, Crate.SERATO_STEMS_CRATE_
 DEFAULT_DRIVE_TRACKS_DIR = "Tracks"
 # the crate Serato keeps tracks with stems in, named so in the crate order, never inside a root crate
 _STEMS_CRATE_NAME = "Stems"
+# where a deprecation warning isn't pointed at, so it names the caller's code
+_PACKAGE_DIR = str(Path(__file__).parent) + os.sep
 
 
+@overload
 def copy_crates_to_usb(
     crate_files: Iterable[str],
+    dest_drive_root: str,
+    dest_tracks_dir: str = DEFAULT_DRIVE_TRACKS_DIR,
+    root_crate: str | None = None,
+    delete_unused_tracks: bool = False,
+) -> None: ...
+
+
+@overload
+def copy_crates_to_usb(
+    crate_files: Iterable[str],
+    *,
     dest_drive_dir: str,
     dest_tracks_dir: str = DEFAULT_DRIVE_TRACKS_DIR,
     root_crate: str | None = None,
     delete_unused_tracks: bool = False,
-):
-    """Copies the crates in `crate_files`, and their tracks, to the drive at `dest_drive_dir`.
+) -> None: ...
+
+
+def copy_crates_to_usb(
+    crate_files: Iterable[str],
+    dest_drive_root: str | None = None,
+    dest_tracks_dir: str = DEFAULT_DRIVE_TRACKS_DIR,
+    root_crate: str | None = None,
+    delete_unused_tracks: bool = False,
+    *,
+    dest_drive_dir: str | None = None,
+) -> None:
+    """Copies the crates in `crate_files`, and their tracks, to the drive whose top-level folder is `dest_drive_root`.
 
     - Every track goes in `dest_tracks_dir` on the drive, `Tracks` by default. Of tracks that share a filename, a later
       one goes in a subfolder named after its own folder.
@@ -60,8 +87,21 @@ def copy_crates_to_usb(
       drive or there's no track to export, since that would delete more than unused tracks.
     - A track whose file is missing is skipped, logging an error. Raises FileNotFoundError if every one is missing, such
       as when the library's music is on a drive that isn't plugged in.
+
+    `dest_drive_dir` is `dest_drive_root`'s deprecated name, to be removed in the next major version.
     """
-    dest_drive_path = Path(dest_drive_dir)
+    if dest_drive_dir is not None:
+        warnings.warn(
+            "copy_crates_to_usb's dest_drive_dir is deprecated and will be removed in a future major version, pass dest_drive_root instead",
+            DeprecationWarning,
+            skip_file_prefixes=(_PACKAGE_DIR,),
+        )
+        if dest_drive_root is not None:
+            raise TypeError("copy_crates_to_usb takes dest_drive_root or dest_drive_dir, not both")
+        dest_drive_root = dest_drive_dir
+    if dest_drive_root is None:
+        raise TypeError("copy_crates_to_usb missing its dest_drive_root")
+    dest_drive_path = Path(dest_drive_root)
     if not dest_drive_path.is_dir():
         raise FileNotFoundError(f"destination drive directory does not exist: {dest_drive_path}")
 
@@ -178,12 +218,12 @@ def _dest_track_paths(track_paths: list[str], dest_tracks_dir: str) -> dict[str,
     return dest_paths
 
 
-def _check_unused_tracks_can_be_deleted(dest_drive_dir: Path, dest_tracks_path: Path, dest_paths: Mapping[str, str]):
+def _check_unused_tracks_can_be_deleted(dest_drive_root: Path, dest_tracks_path: Path, dest_paths: Mapping[str, str]):
     """Raises ValueError if deleting the files under `dest_tracks_path` that the export doesn't hold would delete more
     than unused tracks: when it isn't a folder inside the drive, or there's no track to export.
     """
     # not the drive itself, which would hold its _Serato_ folder
-    if not is_inside_dir(dest_tracks_path, dest_drive_dir):
+    if not is_inside_dir(dest_tracks_path, dest_drive_root):
         raise ValueError(
             f"delete_unused_tracks needs a tracks folder inside the drive, not {dest_tracks_path.resolve()}"
         )
@@ -246,7 +286,7 @@ def _with_parents(names: Iterable[str]) -> set[str]:
     return result
 
 
-def _copy_tracks(dest_paths: Mapping[str, str], dest_drive_dir: Path) -> set[Path]:
+def _copy_tracks(dest_paths: Mapping[str, str], dest_drive_root: Path) -> set[Path]:
     """Copies each track, and its stems files, to its path in `dest_paths` on the drive, unless it's there unchanged.
 
     Returns the paths on the drive of the tracks and stems files it's meant to hold, copied now or before, or whose
@@ -260,7 +300,7 @@ def _copy_tracks(dest_paths: Mapping[str, str], dest_drive_dir: Path) -> set[Pat
 
     for track_path, dest_relpath in tqdm(dest_paths.items(), desc="Copying tracks", unit="track"):
         src_path = root / track_path
-        dest_path = dest_drive_dir / dest_relpath
+        dest_path = dest_drive_root / dest_relpath
         # kept whether or not it's copied now, as a track missing from the library still is
         meant_to_hold.add(dest_path)
         if not copy_if_changed(src_path, dest_path):
@@ -357,7 +397,7 @@ def main():
 
     copy_crates_to_usb(
         crate_files=crate_files,
-        dest_drive_dir=str(args.dest_dir),
+        dest_drive_root=str(args.dest_dir),
         root_crate=args.root_crate,
         delete_unused_tracks=args.delete_unused_tracks,
     )
