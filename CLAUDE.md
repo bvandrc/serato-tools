@@ -176,14 +176,12 @@ Both bases refuse unknown formats: `SeratoBinFile._check_version` rejects any `v
 - `usb_export.py` composes `Crate`, `SmartCrate`, `DatabaseV2`, `CrateOrder`, and `CollapsedCrates`: it flattens all tracks into one folder on the drive, dedupes by basename, rewrites crate/database paths to the new layout, and copies only changed files.
   - Its file handling that knows nothing about Serato (copying a file only if it changed, finding the files a folder no longer needs, comparing paths as a drive does, and removing empty folders) is in `utils/files.py`, which is internal: its docstring says its names aren't API, though they have no `_`.
 - `SERATO_DIR` (`~/Music/_Serato_`) in `utils/__init__.py` is the default root for all library lookups.
-- **Paths:** code working on files and folders uses `pathlib`, which Ruff's `PTH` rules check outside `test/`.
-  - **Track paths as Serato stores them** stay strings, in `get_relative_path`, `get_full_path`, the USB export's `_dest_track_paths`, and wherever they're matched: they aren't local paths (no drive, `/`-separated, matched ignoring case), a `Path` per track costs far more, and `Path` doesn't collapse `..` as `os.path.normpath` does. Each `os.path` call `PTH` flags there is marked `# noqa` with that reason.
-  - **Per-track cost:** code run for every track of a library (12,000 tracks is a large one) is checked for it. `Library.find_stems_files` lists the track's folder with `os.listdir` rather than `Path.iterdir`, whose `Path` per file in the folder made a USB export of 12,000 tracks twice as slow.
-  - **Public parameters** taking a path are typed `StrPath` (`utils/__init__.py`: a `str` or any `os.PathLike`).
-  - **Public results:** every path the API returns, or keeps in a released attribute such as `filepath`, is still a `str`.
-    - A released `str` attribute gets a read-only `Path` property beside it, which the class's own code uses: `SeratoBinFile.path` for `filepath`, `SeratoBinFile.Track.abspath` for `full_path` (not `path`, which a 4-character field name could shadow), `Library.serato_path` for `serato_dir`. Rather than change the `str` attribute's type in place, which would break callers' `str` code without warning, a later release deprecates it in favor of the property, and a breaking one removes it (the `TODO(breaking)` at each).
-    - A released `str` constant (`SERATO_DIR`, `DIR_PATH`, `DEFAULT_DATABASE_FILE`, ...) can't have a property beside it, so a `TODO(breaking)` marks it to change to a `Path` in a breaking release.
-    - Code not yet released has only the `Path`, as the pref files do.
+- **Paths:** code working on files and folders uses `pathlib`, which Ruff's `PTH` rules check outside `test/`, except:
+  - **Track paths as Serato stores them** stay strings (`get_relative_path`, `get_full_path`, the USB export's `_dest_track_paths`, and wherever they're matched): they aren't local paths, and `Path` doesn't collapse `..` as `os.path.normpath` does. Each `os.path` call there is marked `# noqa` saying so.
+  - **Code run for every track** (12,000 is a large library) avoids a `Path` per item: `Library.find_stems_files` uses `os.listdir`, as `Path.iterdir` made a USB export twice as slow.
+- **Paths in the API:** a parameter taking one is typed `StrPath` (`utils/__init__.py`: a `str` or any `os.PathLike`), and every path it returns, or keeps in a released attribute or constant, stays a `str`.
+  - A released attribute gets a read-only `Path` property beside it, which the class's own code uses (`SeratoBinFile.path`, `SeratoBinFile.Track.abspath`, `Library.serato_path`), rather than changing the attribute's type, which would break callers without warning. A `TODO(breaking)` at each, and at each constant (`SERATO_DIR`, ...), marks it for a breaking release.
+  - Code not yet released has only the `Path`, as the pref files do.
 
 ### CLI conventions
 
@@ -196,7 +194,7 @@ Console scripts are declared in `[project.scripts]` in `pyproject.toml` and poin
   - `tmp_dir`: pytest's `tmp_path` as the `str` path `serato_tools` takes.
   - `new_crate`: a new, empty, unsaved crate at `Test.crate` in `tmp_dir`.
   - `mp3` / `no_cues_mp3` / `no_beatgrid_mp3`: a copy of the test mp3, with every Serato tag, without its Serato Markers2 and Serato Markers_ tags, or without its Serato BeatGrid tag. They import the track_tags helpers inside the fixture, so `conftest.py` doesn't need the track_tags extra.
-  - `file_writes`: the names of the files the test writes through `Path.write_bytes`, as every save of a database, crate, or pref file does, which is how tests check what was saved or that nothing was. A test whose setup writes files clears it first.
+  - `file_writes`: the names of the files the test writes through `Path.write_bytes`, as every database, crate, and pref file save does: how tests check what was saved, or that nothing was. A test whose setup writes files clears it first.
 - `test/helpers/` — shared helpers that aren't fixtures, a module for each kind (imported from the module, e.g. `from test.helpers.files import read_bytes`):
   - `files`: `copy_into` a folder, `mock_files` (empty files and folders, from a tree of their names), and `read_bytes` / `read_text`.
   - `bin_files`: the database and crate fixture paths (`TEST_DATABASE`, `TEST_CRATE`, `TEST_SMART_CRATE`), and the tracks' paths: `TRACKS_DIR`, the folder they're in, and `MP3_FILENAMES`, the track filenames the tests use; and `LibraryFolders`, a library folder holding a copy of the test database and a music folder, with methods to add tracks, crates, and database entries and read the saved database back.
