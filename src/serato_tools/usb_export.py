@@ -10,11 +10,9 @@ import logging
 import os
 import platform
 import shutil
-import warnings
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import overload
 
 from tqdm import tqdm
 
@@ -40,40 +38,15 @@ LOCAL_SERATO_STEMS_CRATE_PATH = Path(LOCAL_SERATO_DIR, Crate.SERATO_STEMS_CRATE_
 DEFAULT_DRIVE_TRACKS_DIR = "Tracks"
 # the crate Serato keeps tracks with stems in, named so in the crate order, never inside a root crate
 _STEMS_CRATE_NAME = "Stems"
-# where a deprecation warning isn't pointed at, so it names the caller's code
-_PACKAGE_DIR = str(Path(__file__).parent) + os.sep
 
 
-@overload
 def copy_crates_to_usb(
     crate_files: Iterable[StrPath],
     dest_drive_root: StrPath,
     dest_tracks_dir: StrPath = DEFAULT_DRIVE_TRACKS_DIR,
     root_crate: str | None = None,
     delete_unused_tracks: bool = False,
-) -> None: ...
-
-
-@overload
-def copy_crates_to_usb(
-    crate_files: Iterable[StrPath],
-    *,
-    dest_drive_dir: StrPath,
-    dest_tracks_dir: StrPath = DEFAULT_DRIVE_TRACKS_DIR,
-    root_crate: str | None = None,
-    delete_unused_tracks: bool = False,
-) -> None: ...
-
-
-def copy_crates_to_usb(
-    crate_files: Iterable[StrPath],
-    dest_drive_root: StrPath | None = None,
-    dest_tracks_dir: StrPath = DEFAULT_DRIVE_TRACKS_DIR,
-    root_crate: str | None = None,
-    delete_unused_tracks: bool = False,
-    *,
-    dest_drive_dir: StrPath | None = None,
-) -> None:
+):
     """Copies the crates in `crate_files`, and their tracks, to the drive whose top-level folder is `dest_drive_root`.
 
     - Every track goes in `dest_tracks_dir` on the drive, `Tracks` by default. Of tracks that share a filename, a later
@@ -88,20 +61,7 @@ def copy_crates_to_usb(
       drive or there's no track to export, since that would delete more than unused tracks.
     - A track whose file is missing is skipped, logging an error. Raises FileNotFoundError if every one is missing, such
       as when the library's music is on a drive that isn't plugged in.
-
-    `dest_drive_dir` is `dest_drive_root`'s deprecated name, to be removed in the next major version.
     """
-    if dest_drive_dir is not None:
-        warnings.warn(
-            "copy_crates_to_usb's dest_drive_dir is deprecated and will be removed in a future major version, pass dest_drive_root instead",
-            DeprecationWarning,
-            skip_file_prefixes=(_PACKAGE_DIR,),
-        )
-        if dest_drive_root is not None:
-            raise TypeError("copy_crates_to_usb takes dest_drive_root or dest_drive_dir, not both")
-        dest_drive_root = dest_drive_dir
-    if dest_drive_root is None:
-        raise TypeError("copy_crates_to_usb missing its dest_drive_root")
     dest_drive_root = Path(dest_drive_root)
     if not dest_drive_root.is_dir():
         raise FileNotFoundError(f"destination drive directory does not exist: {dest_drive_root}")
