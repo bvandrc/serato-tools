@@ -9,7 +9,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Feature:** Every function and method that takes a file or folder's path also takes a path object, such as a `pathlib.Path`.
   - Paths it returns, or keeps in an attribute such as `filepath`, are still `str`.
 - **Feature:** Properties that give a path as a `pathlib.Path`:
-  - `path` on database, crate, and smart crate files, the file's path.
+  - `path` on `DatabaseV2`, `Crate`, and `SmartCrate`, the file's path.
     - `abspath` on a track in one of them (from `get_tracks()`), its file's path.
   - `serato_path` on `Library`, its folder.
 
