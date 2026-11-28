@@ -49,7 +49,7 @@ def no_beatgrid_mp3(tmp_dir: str) -> str:
 
 
 @pytest.fixture
-def bin_file_writes(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+def file_writes(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """The name of each Serato bin file (database or crate) the test writes, in order, filled in as they're written.
 
     Clear it once the test's setup is done to record only what the test itself writes.

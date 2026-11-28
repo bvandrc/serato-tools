@@ -265,13 +265,13 @@ class TestCli:
         self.run_cli(path, "--genre", "str_is", "G", "--album", "str_is", "A")
         assert list(self.saved_rules(path))[-2:] == [Field.GENRE, Field.ALBUM]
 
-    def test_rules_set_to_their_values_dont_rewrite_the_crate(self, path: str, bin_file_writes: list[str]):
+    def test_rules_set_to_their_values_dont_rewrite_the_crate(self, path: str, file_writes: list[str]):
         self.run_cli(path, "--year", "str_is", "2000", "--label", "str_contains", "YT")
-        assert bin_file_writes == []
+        assert file_writes == []
 
-    def test_without_rule_options_prints_the_crate_and_changes_nothing(self, path: str, bin_file_writes: list[str]):
+    def test_without_rule_options_prints_the_crate_and_changes_nothing(self, path: str, file_writes: list[str]):
         assert "SmartCrate Rule" in self.run_cli(path)
-        assert bin_file_writes == []
+        assert file_writes == []
 
     @pytest.mark.parametrize(
         "args",
@@ -284,7 +284,7 @@ class TestCli:
         ],
         ids=" ".join,
     )
-    def test_bad_rule_options_change_nothing(self, path: str, bin_file_writes: list[str], args: list[str]):
+    def test_bad_rule_options_change_nothing(self, path: str, file_writes: list[str], args: list[str]):
         with pytest.raises(SystemExit):
             self.run_cli(path, *args)
-        assert bin_file_writes == []
+        assert file_writes == []
