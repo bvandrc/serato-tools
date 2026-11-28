@@ -256,24 +256,24 @@ def _copy_tracks(dest_paths: Mapping[str, str], dest_drive_dir: Path) -> set[Pat
     not_found: list[Path] = []
     meant_to_hold: set[Path] = set()
 
-    for track_path, dest_path in tqdm(dest_paths.items(), desc="Copying tracks", unit="track"):
+    for track_path, dest_relpath in tqdm(dest_paths.items(), desc="Copying tracks", unit="track"):
         src_path = root / track_path
-        dst_path = dest_drive_dir / dest_path
+        dest_path = dest_drive_dir / dest_relpath
         # kept whether or not it's copied now, as a track missing from the library still is
-        meant_to_hold.add(dst_path)
-        if not copy_if_changed(src_path, dst_path):
+        meant_to_hold.add(dest_path)
+        if not copy_if_changed(src_path, dest_path):
             not_found.append(src_path)
 
         stems_files = Library.find_stems_files(str(src_path))
         for stems_file in map(Path, stems_files):
-            stems_dest = dst_path.parent / stems_file.name
+            stems_dest = dest_path.parent / stems_file.name
             meant_to_hold.add(stems_dest)
             if not copy_if_changed(stems_file, stems_dest):
                 # found just now, so gone since; not counted with the tracks, which it isn't one of
                 logger.error(f"does not exist - {stems_file}")
         if not stems_files and not src_path.exists():
             # a missing track's file on the drive is kept, so its stems files there are too
-            meant_to_hold.update(map(Path, Library.find_stems_files(str(dst_path))))
+            meant_to_hold.update(map(Path, Library.find_stems_files(str(dest_path))))
 
     if dest_paths and len(not_found) == len(dest_paths):
         uniq_dirs = sorted({str((root / d).parent) for d in dest_paths})
