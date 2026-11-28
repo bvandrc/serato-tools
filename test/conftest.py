@@ -49,7 +49,7 @@ def no_beatgrid_mp3(tmp_dir: str) -> str:
 
 
 @pytest.fixture
-def bin_file_writes(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+def library_file_writes(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """The name of each library file (database, crate, or pref file) the test writes, in order, as it's written.
 
     Clear it once the test's setup is done to record only what the test itself writes.
