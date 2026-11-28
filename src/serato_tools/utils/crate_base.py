@@ -63,7 +63,7 @@ class CrateBase(SeratoBinFile):
     def save(self, file: StrPath | None = None, force: bool = False) -> bool:
         """As `SeratoBinFile.save`, but raises ValueError if `file` doesn't end with this class's `EXTENSION`."""
         path = self.path if file is None else Path(file)
-        if not path.name.endswith(self.EXTENSION):
+        if path.suffix != self.EXTENSION:
             raise ValueError(f"file should end with {self.EXTENSION}: {path}")
         return super().save(path, force)
 
@@ -124,7 +124,7 @@ class CrateBase(SeratoBinFile):
             crate_paths = [
                 str(crate)
                 for crate in Path(os.path.normpath(path)).iterdir()
-                if crate.is_file() and crate.name.endswith(cls.EXTENSION)
+                if crate.is_file() and crate.suffix == cls.EXTENSION
             ]
         elif path.is_file():
             crate_paths = [file_or_dir]
