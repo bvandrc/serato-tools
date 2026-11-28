@@ -27,8 +27,8 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Performance:** Exporting again to a FAT32 or exFAT drive is much faster when few tracks have changed, since unchanged tracks are no longer read in full.
 - **[BREAKING] Removed:** `usb_export.get_crate_files`, replaced by `Library.find_crate_files`.
   - **Upgrading:** Call `Library().find_crate_files(pattern)`, or pass `Library` a library folder to search another.
-- **Deprecated:** `copy_crates_to_usb`'s `dest_drive_dir` is renamed `dest_drive_root`, as it has to be the drive's top-level folder.
-  - `dest_drive_dir` still works, with a `DeprecationWarning`, until a future major release.
+- **[BREAKING]** `copy_crates_to_usb`'s `dest_drive_dir` is renamed `dest_drive_root`, as it has to be the drive's top-level folder.
+  - **Upgrading:** Pass it as `dest_drive_root=`, or by position, which is unchanged.
 
 ### Crate Order / Collapsed Crates
 

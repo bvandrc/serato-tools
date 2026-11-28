@@ -459,17 +459,6 @@ def test_copy_crates_to_usb_writes_a_smart_crate_as_a_regular_crate(export: Expo
     assert exported.get_track_paths() == [f"{DRIVE_TRACKS}/A.mp3"]
 
 
-def test_copy_crates_to_usb_still_takes_the_drive_by_its_deprecated_name(export: Export):
-    a = export.make_track("A.mp3", b"a")
-    export.add_to_database(a)
-
-    with pytest.warns(DeprecationWarning, match="pass dest_drive_root instead") as caught:
-        usb_export.copy_crates_to_usb([export.make_crate("House", [a])], dest_drive_dir=export.drive)
-
-    assert caught.pop(DeprecationWarning).filename == __file__, "pointed at the caller's code"
-    assert read_bytes(export.on_drive(DRIVE_TRACKS, "A.mp3")) == b"a", "exported all the same"
-
-
 @pytest.mark.parametrize(
     "drive, system, dest",
     [
