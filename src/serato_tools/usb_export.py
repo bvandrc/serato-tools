@@ -61,9 +61,9 @@ def copy_crates_to_usb(
     - A track whose file is missing is skipped, logging an error. Raises FileNotFoundError if every one is missing, such
       as when the library's music is on a drive that isn't plugged in.
     """
-    dest_drive_path = Path(dest_drive_root)
-    if not dest_drive_path.is_dir():
-        raise FileNotFoundError(f"destination drive directory does not exist: {dest_drive_path}")
+    dest_drive_root_path = Path(dest_drive_root)
+    if not dest_drive_root_path.is_dir():
+        raise FileNotFoundError(f"destination drive directory does not exist: {dest_drive_root_path}")
 
     # everything is read from the local library before anything on the drive changes, so a file that can't be read
     # leaves the drive as it was
@@ -79,11 +79,11 @@ def copy_crates_to_usb(
     dest_paths = _dest_track_paths(
         [os.path.normpath(p) for crate, _ in crates for p in crate.get_track_paths()], dest_tracks_dir
     )
-    dest_tracks_path = dest_drive_path / dest_tracks_dir
+    dest_tracks_path = dest_drive_root_path / dest_tracks_dir
     if delete_unused_tracks:
-        _check_unused_tracks_can_be_deleted(dest_drive_path, dest_tracks_path, dest_paths)
+        _check_unused_tracks_can_be_deleted(dest_drive_root_path, dest_tracks_path, dest_paths)
 
-    dest_serato_dir = dest_drive_path / SERATO_DIR_NAME
+    dest_serato_dir = dest_drive_root_path / SERATO_DIR_NAME
     # TODO: merge with existing, instead of replacing
     if dest_serato_dir.is_dir():
         shutil.rmtree(dest_serato_dir)
@@ -108,7 +108,7 @@ def copy_crates_to_usb(
     for pref_file in (crate_order, collapsed_crates):
         if pref_file is not None:
             _export_pref_file(pref_file, dest_serato_dir / pref_file.FILENAME, root_crate, crate_names)
-    copied = _copy_tracks(dest_paths, dest_drive_path)
+    copied = _copy_tracks(dest_paths, dest_drive_root_path)
     if delete_unused_tracks:
         _delete_unused_tracks(dest_tracks_path, copied)
 
