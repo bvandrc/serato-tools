@@ -81,8 +81,17 @@ def copy_crates_to_usb(
         [os.path.normpath(p) for crate, _ in crates for p in crate.get_track_paths()], os.fspath(dest_tracks_dir)
     )
     dest_tracks_path = dest_drive_root / dest_tracks_dir
+    # checked before anything is written, so deleting what the export doesn't hold deletes only unused tracks
     if delete_unused_tracks:
-        _check_unused_tracks_can_be_deleted(dest_drive_root, dest_tracks_path, dest_paths)
+        # not the drive itself, which holds its _Serato_ folder
+        if not is_inside_dir(dest_tracks_path, dest_drive_root):
+            raise ValueError(
+                f"delete_unused_tracks needs a tracks folder inside the drive, not {dest_tracks_path.resolve()}"
+            )
+        if not dest_paths:
+            raise ValueError(
+                "delete_unused_tracks needs a track to export, or it would delete every track on the drive"
+            )
 
     dest_serato_dir = dest_drive_root / SERATO_DIR_NAME
     # TODO: merge with existing, instead of replacing
@@ -177,19 +186,6 @@ def _dest_track_paths(track_paths: list[str], dest_tracks_dir: str) -> dict[str,
         taken.add(dest.casefold())
         dest_paths[path] = dest
     return dest_paths
-
-
-def _check_unused_tracks_can_be_deleted(dest_drive_root: Path, dest_tracks_path: Path, dest_paths: Mapping[str, str]):
-    """Raises ValueError if deleting the files under `dest_tracks_path` that the export doesn't hold would delete more
-    than unused tracks: when it isn't a folder inside the drive, or there's no track to export.
-    """
-    # not the drive itself, which would hold its _Serato_ folder
-    if not is_inside_dir(dest_tracks_path, dest_drive_root):
-        raise ValueError(
-            f"delete_unused_tracks needs a tracks folder inside the drive, not {dest_tracks_path.resolve()}"
-        )
-    if not dest_paths:
-        raise ValueError("delete_unused_tracks needs a track to export, or it would delete every track on the drive")
 
 
 def _export_library_file(
