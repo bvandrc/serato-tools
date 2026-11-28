@@ -265,8 +265,8 @@ class Library:
         once.
         """
         paths = [Path(p) for p in filepaths]
-        if delete_files and not missing_ok and (missing := [str(p) for p in paths if not p.exists()]):
-            raise FileNotFoundError(f"Track files not found: {', '.join(missing)}")
+        if delete_files and not missing_ok and (missing := [p for p in paths if not p.exists()]):
+            raise FileNotFoundError(f"Track files not found: {', '.join(map(str, missing))}")
         changed = self._change_bin_files(lambda file: file.remove_tracks(filepaths))
         deleted: list[str] = []
         if delete_files:
