@@ -447,10 +447,17 @@ class SeratoBinFile:
             """The track's path as stored: without its drive, `/`-separated."""
             return self.get_value(self.path_key, str)
 
+        # TODO(breaking): remove full_path, once deprecated in favor of abspath
         @property
         def full_path(self) -> str:
             """The track's absolute path, which is its `relpath` on `SERATO_DRIVE`."""
             return SeratoBinFile.get_full_path(self.relpath)
+
+        @property
+        def abspath(self) -> Path:
+            """The track's absolute path, as a `Path`: `full_path`, which is a `str`."""
+            # not `path`, as a track keeps its fields as attributes, and a 4-character name could be one
+            return Path(SeratoBinFile.get_full_path(self.relpath))
 
         def set_value(self, field: str, value: "SeratoBinFile.Value"):
             """Sets `field` to `value`.
@@ -654,7 +661,8 @@ class SeratoBinFile:
 
     def get_track_paths(self, include_drive: bool = False) -> list[str]:
         """Each track's path: as stored, with no drive, or with `include_drive`, as an absolute path."""
-        return [t.full_path if include_drive else t.relpath for t in self.get_tracks()]
+        # get_full_path's str rather than abspath's Path, which costs more for every track
+        return [self.get_full_path(t.relpath) if include_drive else t.relpath for t in self.get_tracks()]
 
     def modify_tracks(self, func: Callable[[Track], Track], files: Iterable[str] | None = None) -> bool:
         """
@@ -758,6 +766,7 @@ class SeratoBinFile:
         relpath = os.path.normpath(filepath).replace(os.path.sep, "/").lstrip("/")
         return relpath  # noqa: RET504
 
+    # TODO(breaking): rename to get_abspath, as a track's abspath is named
     @staticmethod
     def get_full_path(filepath: str) -> str:
         """Get the absolute, normalized form of a track path.
@@ -886,7 +895,7 @@ class SeratoBinFile:
 
         def relocate(track: SeratoBinFile.Track) -> SeratoBinFile.Track:
             nonlocal new_dir
-            track_path = Path(track.full_path)
+            track_path = track.abspath
             if track_path.is_file():
                 return track
             print(f"missing: {track_path}")  # noqa: T201

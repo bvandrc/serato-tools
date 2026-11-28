@@ -7,6 +7,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 ### General
 
 - **Feature:** Database, crate, and smart crate files have a `path` property, their path as a `pathlib.Path`.
+  - A track in one of them (from `get_tracks()`) has an `abspath` property, its file's path as a `pathlib.Path`.
   - `Library` has a `serato_path` property, its folder as a `pathlib.Path`.
 
 ### USB Export
