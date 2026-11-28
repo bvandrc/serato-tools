@@ -17,14 +17,27 @@ _COPY_MTIME_TOLERANCE = 2
 
 
 def copy_if_changed(src_path: Path, dst_path: Path) -> bool:
-    """Copies `src_path` to `dst_path`, unless it's there unchanged, and returns False if `src_path` doesn't exist."""
+    """Copies `src_path` to `dst_path`, unless it's there unchanged, and returns False if `src_path` doesn't exist.
+
+    Reads neither file when they're the same size and were modified within 2 seconds of each other, as a copy made
+    since `src_path` last changed is; otherwise compares their contents.
+    """
     # each file stat'd once, rather than checking exists() before stat(), since this runs for every exported track and
     # a USB drive is slow to answer
     src = _stat_or_none(src_path)
     if src is None:
         return False
     dst = _stat_or_none(dst_path)
-    if dst is None or _is_changed_copy(src_path, src, dst_path, dst):
+    if (
+        dst is None
+        or src.st_size != dst.st_size
+        # copy2 gives the copy src's modification time, but FAT32 stores it to 2 seconds (exFAT to 10 ms), so it
+        # rarely matches exactly, which made filecmp's quick check fail and read both files in full on every copy
+        or (
+            abs(src.st_mtime - dst.st_mtime) > _COPY_MTIME_TOLERANCE
+            and not filecmp.cmp(src_path, dst_path, shallow=False)
+        )
+    ):
         dst_path.parent.mkdir(parents=True, exist_ok=True)
         logger.info(f"copying {src_path}")
         shutil.copy2(src_path, dst_path)
@@ -37,21 +50,6 @@ def _stat_or_none(path: Path) -> os.stat_result | None:
         return path.stat()
     except FileNotFoundError:
         return None
-
-
-def _is_changed_copy(src_path: Path, src: os.stat_result, dst_path: Path, dst: os.stat_result) -> bool:
-    """Whether the file at `dst_path` differs from `src_path`, given each one's `stat()`, so has to be copied again.
-
-    Reads neither file when they're the same size and were modified within 2 seconds of each other, as a copy made
-    since `src_path` last changed is; otherwise compares their contents.
-    """
-    if src.st_size != dst.st_size:
-        return True
-    # copy2 gives the copy src's modification time, but FAT32 stores it to 2 seconds (exFAT to 10 ms), so it rarely
-    # matches exactly, which made filecmp's quick check fail and read both files in full on every copy
-    if abs(src.st_mtime - dst.st_mtime) <= _COPY_MTIME_TOLERANCE:
-        return False
-    return not filecmp.cmp(src_path, dst_path, shallow=False)
 
 
 def _path_key(path: Path) -> str:
