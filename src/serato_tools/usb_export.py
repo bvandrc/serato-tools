@@ -80,9 +80,9 @@ def copy_crates_to_usb(
     dest_paths = _dest_track_paths(
         [os.path.normpath(p) for crate, _ in crates for p in crate.get_track_paths()], os.fspath(dest_tracks_dir)
     )
-    tracks_dir = dest_drive_dir / dest_tracks_dir
+    dest_tracks_path = dest_drive_dir / dest_tracks_dir
     if delete_unused_tracks:
-        _check_unused_tracks_can_be_deleted(dest_drive_dir, tracks_dir, dest_paths)
+        _check_unused_tracks_can_be_deleted(dest_drive_dir, dest_tracks_path, dest_paths)
 
     dest_serato_dir = dest_drive_dir / SERATO_DIR_NAME
     # TODO: merge with existing, instead of replacing
@@ -111,7 +111,7 @@ def copy_crates_to_usb(
             _export_pref_file(pref_file, dest_serato_dir / pref_file.FILENAME, root_crate, crate_names)
     copied = _copy_tracks(dest_paths, dest_drive_dir)
     if delete_unused_tracks:
-        _delete_unused_tracks(tracks_dir, copied)
+        _delete_unused_tracks(dest_tracks_path, copied)
 
 
 def _load_crate(crate_file: Path, root_crate: str | None) -> tuple[Crate | SmartCrate, str]:
@@ -179,13 +179,15 @@ def _dest_track_paths(track_paths: list[str], dest_tracks_dir: str) -> dict[str,
     return dest_paths
 
 
-def _check_unused_tracks_can_be_deleted(dest_drive_dir: Path, tracks_dir: Path, dest_paths: Mapping[str, str]):
-    """Raises ValueError if deleting the files under `tracks_dir` that the export doesn't hold would delete more than
-    unused tracks: when it isn't a folder inside the drive, or there's no track to export.
+def _check_unused_tracks_can_be_deleted(dest_drive_dir: Path, dest_tracks_path: Path, dest_paths: Mapping[str, str]):
+    """Raises ValueError if deleting the files under `dest_tracks_path` that the export doesn't hold would delete more
+    than unused tracks: when it isn't a folder inside the drive, or there's no track to export.
     """
     # not the drive itself, which would hold its _Serato_ folder
-    if not is_inside_dir(tracks_dir, dest_drive_dir):
-        raise ValueError(f"delete_unused_tracks needs a tracks folder inside the drive, not {tracks_dir.resolve()}")
+    if not is_inside_dir(dest_tracks_path, dest_drive_dir):
+        raise ValueError(
+            f"delete_unused_tracks needs a tracks folder inside the drive, not {dest_tracks_path.resolve()}"
+        )
     if not dest_paths:
         raise ValueError("delete_unused_tracks needs a track to export, or it would delete every track on the drive")
 
@@ -285,18 +287,18 @@ def _copy_tracks(dest_paths: Mapping[str, str], dest_drive_dir: Path) -> set[Pat
     return meant_to_hold
 
 
-def _delete_unused_tracks(tracks_dir: Path, keep: Iterable[Path]):
-    """Deletes every file under `tracks_dir` that isn't in `keep`, and any folder left empty.
+def _delete_unused_tracks(dest_tracks_path: Path, keep: Iterable[Path]):
+    """Deletes every file under `dest_tracks_path` that isn't in `keep`, and any folder left empty.
 
     A file or folder it can't delete is logged as an error and left, and the rest are still deleted.
     """
-    for path in files_not_in(tracks_dir, keep):
+    for path in files_not_in(dest_tracks_path, keep):
         logger.info(f"deleting {path}, which no exported crate holds")
         try:
             path.unlink()
         except OSError as e:
             logger.error(f"couldn't delete {path}: {e}")
-    remove_empty_folders(tracks_dir)
+    remove_empty_folders(dest_tracks_path)
 
 
 def main():
