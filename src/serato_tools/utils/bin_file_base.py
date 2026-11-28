@@ -619,14 +619,14 @@ class SeratoBinFile:
         """Whether `data` differs from the bytes loaded or last saved, or there were none, as for a new file."""
         return self._saved_hash is None or self._hash(data) != self._saved_hash
 
-    def _is_own_path(self, file: StrPath) -> bool:
+    def _is_own_path(self, file: Path) -> bool:
         """Whether `file` is the file this was loaded from, by any path to it."""
         # abspath, as filepath was made with; Path equality ignores case only on Windows, as os.path.normcase does
         if Path(os.path.abspath(file)) == self.path:  # noqa: PTH100
             return True
         # the same file by another name: a symlink or hard link, or another case on a case-insensitive filesystem
         try:
-            return Path(file).samefile(self.path)
+            return file.samefile(self.path)
         except OSError:  # either doesn't exist, so they can't be the same file
             return False
 
@@ -870,7 +870,7 @@ class SeratoBinFile:
         Skips the save when nothing changed, unless `file` names somewhere other than this file's own path.
         """
         changed = self.modify(rules)
-        if changed or (file is not None and not self._is_own_path(file)):
+        if changed or (file is not None and not self._is_own_path(Path(file))):
             self.save(file)
 
     def change_track_path(self, src: StrPath, dest: StrPath) -> bool:
