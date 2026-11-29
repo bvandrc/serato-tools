@@ -281,6 +281,17 @@ def test_remove_track_files_deletes_their_stems_files(folders: LibraryFolders):
     assert result.files_deleted == [removed, *stems], "each track's file, then its stems files"
 
 
+def test_remove_track_files_lists_each_file_as_its_path_was_given(folders: LibraryFolders):
+    folders.make_track("Removed.mp3")
+    folders.make_track("Removed.1.2.serato-stems")
+    # a spelling a Path would rewrite
+    removed = os.path.join(folders.music_dir, ".", "Removed.mp3")
+
+    result = Library(folders.serato_dir).remove_track_files([removed], delete_files=True)
+
+    assert result.files_deleted == [removed, os.path.join(folders.music_dir, ".", "Removed.1.2.serato-stems")]
+
+
 def test_remove_track_files_refuses_missing_files(folders: LibraryFolders, file_writes: list[str]):
     present, missing = folders.make_track("Present.mp3"), folders.music_path("Missing.mp3")
     folders.add_to_database(present, missing)

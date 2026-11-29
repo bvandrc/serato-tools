@@ -45,10 +45,12 @@ def copy_if_changed(src_path: Path, dest_path: Path) -> bool:
 
 
 def _stat_or_none(path: Path) -> os.stat_result | None:
-    """The file's `stat()`, or None if it doesn't exist."""
+    """The file's `stat()`, or None if it doesn't exist or can't be read, as `os.path.exists` treats it."""
     try:
         return path.stat()
-    except FileNotFoundError:
+    # not only FileNotFoundError: a folder it may not read, a path through a file, or a NUL in the path, which the
+    # export skips as missing rather than stopping halfway through
+    except (OSError, ValueError):
         return None
 
 
