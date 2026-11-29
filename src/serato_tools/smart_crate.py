@@ -353,10 +353,10 @@ def main():
 
     if args.file_or_dir is None:
         print(f"must pass a file or dir, or --all!\nfiles in {SmartCrate.DIR_PATH}:")
-        print("\n".join(SmartCrate.get_crate_files()))
+        print("\n".join(map(str, SmartCrate.get_crate_paths())))
         sys.exit()
 
-    for crate_path in SmartCrate.get_crate_files(args.file_or_dir):
+    for crate_path in SmartCrate.get_crate_paths(args.file_or_dir):
         crate = SmartCrate(crate_path)
 
         if rules:

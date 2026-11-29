@@ -108,28 +108,30 @@ class CrateBase(SeratoBinFile):
         """
         return cls(file, _new=True)
 
-    # TODO(breaking): change to list[Path], with every other path result
     @classmethod
-    def get_crate_files(cls, file_or_dir: StrPath | None = None) -> list[str]:
-        """The paths of this class's crate files directly in `file_or_dir`, or just `file_or_dir` if it's a file.
+    def get_crate_paths(cls, file_or_dir: StrPath | None = None) -> list[Path]:
+        """This class's crate files directly in `file_or_dir`, or just `file_or_dir` if it's a file.
 
         Defaults to this class's folder in the default Serato folder (`DIR_PATH`). Raises FileNotFoundError if
         `file_or_dir` doesn't exist.
         """
-        file_or_dir = cls.DIR_PATH if file_or_dir is None else os.fspath(file_or_dir)
-        path = Path(file_or_dir)
-
-        crate_paths: list[str] = []
+        path = Path(cls.DIR_PATH if file_or_dir is None else file_or_dir)
         if path.is_dir():
             # normpath, which unlike Path collapses "..", for the same paths the crates were always listed by
-            crate_paths = [
-                str(crate)
+            return [
+                crate
                 for crate in Path(os.path.normpath(path)).iterdir()
                 if crate.is_file() and crate.suffix == cls.EXTENSION
             ]
-        elif path.is_file():
-            crate_paths = [file_or_dir]
-        else:
-            raise FileNotFoundError(f"does not exist: {file_or_dir}")
+        if path.is_file():
+            return [path]
+        raise FileNotFoundError(f"does not exist: {path}")
 
-        return crate_paths
+    # TODO(breaking): remove get_crate_files, once deprecated in favor of get_crate_paths
+    @classmethod
+    def get_crate_files(cls, file_or_dir: StrPath | None = None) -> list[str]:
+        """The paths `get_crate_paths` gives, as `str`s: just `file_or_dir`, as given, if it's a file."""
+        # a file's own path as the caller spelled it, which str(Path) would rewrite
+        if file_or_dir is not None and Path(file_or_dir).is_file():
+            return [os.fspath(file_or_dir)]
+        return [str(path) for path in cls.get_crate_paths(file_or_dir)]
