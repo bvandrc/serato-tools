@@ -2,12 +2,11 @@
 
 from pathlib import Path
 
-from pytest_benchmark.fixture import BenchmarkFixture
+from pytest_codspeed import BenchmarkFixture
 
 from serato_tools.crate import Crate
 
 from benchmarks.helpers.library import SyntheticLibrary, crate_bytes
-from benchmarks.helpers.timing import ROUNDS
 
 
 def test_load_crate(benchmark: BenchmarkFixture, library: SyntheticLibrary, tmp_path: Path):
@@ -21,9 +20,7 @@ def test_load_crate(benchmark: BenchmarkFixture, library: SyntheticLibrary, tmp_
 def test_add_every_track_to_a_new_crate(benchmark: BenchmarkFixture, library: SyntheticLibrary, tmp_path: Path):
     # never saved, so each round's new crate can have the same path
     path = str(tmp_path / "All.crate")
-    benchmark.pedantic(
-        lambda crate: crate.add_tracks(library.track_paths), setup=lambda: ((Crate.new(path),), {}), rounds=ROUNDS
-    )
+    benchmark.pedantic(lambda crate: crate.add_tracks(library.track_paths), setup=lambda: ((Crate.new(path),), {}))
 
 
 def test_add_tracks_already_in_a_crate(benchmark: BenchmarkFixture, library: SyntheticLibrary, tmp_path: Path):

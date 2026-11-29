@@ -7,14 +7,14 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-from pytest_benchmark.fixture import BenchmarkFixture
+from pytest_codspeed import BenchmarkFixture
 
 from serato_tools.library import Library
 from serato_tools.track_cues_v2 import TrackCuesV2
 
-from benchmarks.helpers.files import TEST_MP3, make_file
+from benchmarks.helpers.files import make_file
 from benchmarks.helpers.library import TRACK_COUNT, SyntheticLibrary
-from benchmarks.helpers.timing import ROUNDS
+from test.helpers.track_tags import TEST_MP3
 
 # the tracks each batch operation changes: every 100th, so they're spread across the database and crates
 BATCH_STEP = 100
@@ -34,7 +34,7 @@ def test_rename_track_file(benchmark: BenchmarkFixture, library: SyntheticLibrar
         Path(renamed(src)).unlink(missing_ok=True)
         return (Library(serato_dir),), {}
 
-    benchmark.pedantic(lambda lib: lib.rename_track_file(src, renamed(src)), setup=setup, rounds=ROUNDS)
+    benchmark.pedantic(lambda lib: lib.rename_track_file(src, renamed(src)), setup=setup)
 
 
 def test_rename_track_files_in_a_batch(
@@ -54,22 +54,20 @@ def test_rename_track_files_in_a_batch(
             for track in tracks:
                 lib.rename_track_file(track, renamed(track))
 
-    benchmark.pedantic(rename_all, setup=setup, rounds=ROUNDS)
+    benchmark.pedantic(rename_all, setup=setup)
 
 
 def test_remove_track_files(benchmark: BenchmarkFixture, library: SyntheticLibrary, fresh_library: Callable[[], str]):
     tracks = library.track_paths[::BATCH_STEP]
     benchmark.pedantic(
-        lambda lib: lib.remove_track_files(tracks, delete_files=False),
-        setup=lambda: ((Library(fresh_library()),), {}),
-        rounds=ROUNDS,
+        lambda lib: lib.remove_track_files(tracks, delete_files=False), setup=lambda: ((Library(fresh_library()),), {})
     )
 
 
 @pytest.fixture(scope="module")
 def small_mp3() -> bytes:
     """The test mp3's tags and the first of its audio, which is all mutagen reads, so a copy per track stays small."""
-    data = TEST_MP3.read_bytes()
+    data = Path(TEST_MP3).read_bytes()
     # the ID3 header's tag size is 4 bytes of 7 bits each, after the 10-byte header
     tag_size = sum(b << (7 * (3 - i)) for i, b in enumerate(data[6:10]))
     return data[: 10 + tag_size + 64 * 1024]
@@ -87,4 +85,4 @@ def test_set_db_tracks_tags(
             make_file(track, small_mp3)
         return (Library(serato_dir),), {}
 
-    benchmark.pedantic(lambda lib: lib.set_db_tracks_tags(tags), setup=setup, rounds=ROUNDS)
+    benchmark.pedantic(lambda lib: lib.set_db_tracks_tags(tags), setup=setup)

@@ -4,12 +4,11 @@ import itertools
 from pathlib import Path
 
 import pytest
-from pytest_benchmark.fixture import BenchmarkFixture
+from pytest_codspeed import BenchmarkFixture
 
 from serato_tools.database_v2 import DatabaseV2
 
 from benchmarks.helpers.library import TRACK_COUNT, SyntheticLibrary
-from benchmarks.helpers.timing import ROUNDS
 
 
 @pytest.fixture
@@ -66,11 +65,7 @@ def test_modify_tracks_unchanged(benchmark: BenchmarkFixture, database: Database
 
 def test_remove_tracks(benchmark: BenchmarkFixture, library: SyntheticLibrary):
     removed = library.track_paths[::100]
-    benchmark.pedantic(
-        lambda db: db.remove_tracks(removed),
-        setup=lambda: ((DatabaseV2(library.database_file),), {}),
-        rounds=ROUNDS,
-    )
+    benchmark.pedantic(lambda db: db.remove_tracks(removed), setup=lambda: ((DatabaseV2(library.database_file),), {}))
 
 
 def test_remove_duplicates(benchmark: BenchmarkFixture, database: DatabaseV2):

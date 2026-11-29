@@ -34,10 +34,9 @@ ruff format .                                                     # format, line
 ```
 
 ```bash
-python -m pytest benchmarks                                       # the benchmark suite, which the full suite leaves out
-python -m pytest benchmarks --benchmark-json=after.json           # ...saving its times
-python -m benchmarks.tools.compare after.json --baseline before.json    # check times against limits.toml, and against a baseline's
-SERATO_BENCHMARK_TRACKS=50000 python -m pytest benchmarks         # ...on a larger library than the default 10,000 tracks
+python -m pytest benchmarks                                       # the benchmark suite, each benchmark run once, which the full suite leaves out
+python -m pytest benchmarks --codspeed                            # ...timed, in wall-clock time (CI counts instructions instead)
+SERATO_BENCHMARK_TRACKS=50000 python -m pytest benchmarks --codspeed  # ...on a larger library than the default 10,000 tracks
 ```
 
 Tests import the installed `serato_tools` (editable locally, a regular install in CI) and open fixtures by paths relative to the repo root, so `python -m pytest` only works from there.
@@ -45,10 +44,10 @@ Tests import the installed `serato_tools` (editable locally, a regular install i
 CI (`.github/workflows/ci.yml`) runs two jobs: `Lint` (pyright, plus Ruff's lint and format checks once) on ubuntu-latest, and `Test` on windows-latest, macos-latest, and ubuntu-latest, both across Python 3.12-3.15.
 - **Required checks:** the `main` ruleset requires these checks by name, so renaming a job or matrix entry means updating the ruleset too.
 - **Releases:** `release.yml` calls `ci.yml` too (its `workflow_call` trigger), and publishes only if it passes.
-- **Benchmarks:** `.github/workflows/benchmark.yml` times `benchmarks/` on this version and on a baseline, twice each, alternating, in one job on ubuntu-latest. `benchmarks/tools/compare.py` then fails it if a benchmark is outside its accepted range in `benchmarks/limits.toml`, or more than that file's `max_regression` (10%) slower than the baseline. It takes minutes, so it doesn't run on PRs, only:
-  - on each push to `main`, against `main` before it, so a regression shows on the merge that made it;
-  - in `release.yml`, against the previous release, so a release that made the package slower isn't published. For a slowdown that's intended, create the release with `[skip benchmarks]` in its notes, which publishing replaces from the changelog;
-  - by hand (Actions → Benchmark → Run workflow), on any branch, against the latest release or a ref given, such as `main` for a PR's branch.
+- **Benchmarks:** `.github/workflows/benchmark.yml` runs `benchmarks/` under [CodSpeed](https://codspeed.io) on every PR and every push to `main`, on one job (ubuntu-latest, Python 3.13).
+  - **Counts, not times:** CodSpeed's simulation mode counts each benchmark's CPU instructions under Valgrind, which barely varies between runs or runners, where times on GitHub's runners varied by up to a third. It doesn't count time waiting on the disk, so the USB export's copying isn't measured.
+  - **Regressions:** CodSpeed compares a PR's counts with `main`'s, comments the change on the PR, and fails its check on a regression. Runs on `main` keep the history it compares with.
+  - **Library size:** the workflow uses 2,000 tracks (`SERATO_BENCHMARK_TRACKS`), since Valgrind makes each run many times slower; an instruction count shows a slowdown at any size.
 - **OS-specific tests** (drive letters, backslash separators, POSIX mount points): a parametrized test marks just its OS-specific cases, with `WINDOWS_ONLY` / `POSIX_ONLY` from `test.helpers.platforms`.
 
 A version's `CHANGELOG.md` entries are grouped by the part of the package they're in, so a reader can skip the parts they don't use. Follow these guidelines in a PR's entries; the maintainer may make exceptions in review, as some past versions' entries are:
@@ -209,15 +208,11 @@ Console scripts are declared in `[project.scripts]` in `pyproject.toml` and poin
   - `platforms`: `WINDOWS_ONLY` / `POSIX_ONLY`, marks for tests that only make sense on one OS family.
 
   Tests of a base class's behaviour go in the base's own module (`test_bin_file_base.py`, `test_track_tags.py`), driven through one subclass or looped over all of them, not repeated per subclass.
-- `benchmarks/` — the benchmark suite (pytest-benchmark), timing operations on a synthetic library of 10,000 tracks and 100 crates, from loading the database to a whole USB export. Its fixtures are in `benchmarks/conftest.py`, and its other helpers in `benchmarks/helpers/`, a module for each kind, as in `test/helpers/`:
-  - `library`: the synthetic library (`write_library`, `SyntheticLibrary`), and `TRACK_COUNT`, its size.
-  - `files`: `TEST_MP3` and `TEST_CUES_V2`, the fixtures' paths, named here rather than imported from `test/helpers/track_tags`, which imports `serato_tools` internals a baseline may lack; and `make_file`, for a benchmark that needs a track's file.
-  - `timing`: `ROUNDS`, the rounds of a benchmark with its own setup; `DEFAULT_TIMER`, CPU time, which `conftest.py` makes the timer unless the command line names one; and `calibration_workload`, which `test_calibration.py` times.
-  - **Commands** for the suite, rather than helpers its modules import, are in `benchmarks/tools/`: `compare`, which checks times against `limits.toml` and a baseline's, run as `python -m benchmarks.tools.compare`.
-  - **Times:** a benchmark's time is its fastest round, in CPU time: on GitHub's runners, wall-clock time varied a benchmark's by up to a third between runs on one machine, CPU time by a tenth.
-  - **Accepted ranges** (`limits.toml`): each benchmark's lowest and highest time, in multiples of the calibration workload's, since runners' CPUs differ by up to twice the speed, and those multiples by about a sixth. Outside its range, a benchmark fails `compare.py`: slower, fix it or raise the range; faster, lower the range, so the speedup isn't lost unnoticed. A new benchmark needs a range too, and `--suggest_ranges` prints one.
-  - **Run against older releases too:** the workflow runs this suite against the baseline's installed package, so it builds the library's files from the test fixtures' bytes (`database_v2_test.bin`'s tracks, copied with new paths, and `TestCrate.crate`'s sort and columns), not through `serato_tools`, and uses only public API. A benchmark of an API the baseline lacks just fails there and isn't compared.
-  - **Each round from the same state:** a benchmark that changes the library takes a fresh copy in `benchmark.pedantic`'s untimed `setup` (`fresh_library`); the session's `library` is only read.
+- `benchmarks/` — the benchmark suite (pytest-codspeed, whose `benchmark` fixture has pytest-benchmark's API), measuring operations on a synthetic library of 10,000 tracks and 100 crates, from loading the database to a whole USB export. Its fixtures are in `benchmarks/conftest.py`, and its other helpers in `benchmarks/helpers/`, a module for each kind, as in `test/helpers/`:
+  - `library`: the synthetic library (`write_library`, `SyntheticLibrary`), and `TRACK_COUNT`, its size. It copies the test fixtures' bytes together, entry by entry: each track is one of `TEST_DATABASE`'s four with a new path, and each crate starts with `TEST_CRATE`'s version, sort, and columns.
+  - `files`: `make_file`, for a benchmark that needs a track's file.
+  - **The test suite's helpers:** benchmarks import fixture paths and data from `test/helpers/` (`TEST_MP3`, `cues_v2_data`) rather than naming them again.
+  - **Each measurement from the same state:** a benchmark that changes the library takes a fresh copy in `benchmark.pedantic`'s untimed `setup` (`fresh_library`); the session's `library` is only read.
 - `test/data/` — fixtures for the test suite. Tests assert **byte-exact** round-trips (parse → serialize must reproduce the input), so regenerate fixtures deliberately, never to make a test pass.
 - `data/` — reference dumps of raw GEOB tags captured from real tracks, organized by container (`id3`, `flac`, `mp4`, `aif`, `ogg`) and scenario (`hotcue-colors`, `saved-loops`, `bpmlock`, ...). Used as evidence for the format writeups in `docs/`, not by the test suite. Committed as binary via `.gitattributes`.
 - `docs/` — per-tag format documentation; `docs/fileformats.md` covers how each container stores the tags.

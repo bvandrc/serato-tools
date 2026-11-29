@@ -1,7 +1,7 @@
 """A synthetic Serato library as large as a big real one: a database and crates, built from the test suite's fixtures.
 
-The files are copied together from the fixtures' bytes, rather than built through serato_tools, so the suite can time
-an older release of the package against the same library.
+The files are copied together from the fixtures' bytes, entry by entry, since the database has no method that adds a
+track.
 """
 
 import os
@@ -9,6 +9,10 @@ import struct
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
+
+from serato_tools.utils.bin_file_base import SeratoBinFile
+
+from test.helpers.bin_files import TEST_CRATE, TEST_DATABASE
 
 # how many tracks the database holds: about the size of a large DJ library, where a pass over every track starts to cost
 TRACK_COUNT = int(os.environ.get("SERATO_BENCHMARK_TRACKS", "10000"))
@@ -18,10 +22,6 @@ CRATE_SIZE = 300
 
 GENRES = ("House", "Techno", "Drum & Bass", "Dubstep", "Hip-Hop", "Downtempo", "Disco", "Garage")
 
-# the test suite's fixtures, as Serato wrote them: the database's tracks are the templates for the library's, and the
-# crate's version, sort, and columns head each of its crates
-DATABASE_FIXTURE = Path("test/data/database_v2_test.bin")
-CRATE_FIXTURE = Path("test/data/TestCrate.crate")
 
 type Entry = tuple[bytes, bytes]
 
@@ -43,12 +43,6 @@ def join_entries(entries: Sequence[Entry]) -> bytes:
     return b"".join(struct.pack(">4sI", field, len(payload)) + payload for field, payload in entries)
 
 
-def relative_path(path: str) -> str:
-    """`path` as Serato stores a track's: from its drive's root, `/`-separated."""
-    full = Path(path)
-    return full.relative_to(full.anchor).as_posix()
-
-
 def read_fixture(path: Path) -> tuple[list[Entry], list[bytes]]:
     """A fixture's entries other than its tracks, and each track's payload."""
     entries = split_entries(path.read_bytes())
@@ -56,14 +50,14 @@ def read_fixture(path: Path) -> tuple[list[Entry], list[bytes]]:
 
 
 def database_bytes(track_paths: Sequence[str]) -> bytes:
-    """A `database V2` file holding a track for each of `track_paths`, each a copy of one of the fixture's tracks."""
-    header, templates = read_fixture(DATABASE_FIXTURE)
+    """A `database V2` file holding a track for each of `track_paths`, each a copy of one of the test database's tracks."""
+    header, templates = read_fixture(Path(TEST_DATABASE))
     template_fields = [split_entries(t) for t in templates]
     tracks: list[Entry] = []
     for i, path in enumerate(track_paths):
         # the fixture's track with this one's path; every other field as Serato wrote it
         fields = [
-            (field, relative_path(path).encode("utf-16-be") if field == b"pfil" else payload)
+            (field, SeratoBinFile.get_relative_path(path).encode("utf-16-be") if field == b"pfil" else payload)
             for field, payload in template_fields[i % len(template_fields)]
         ]
         tracks.append((b"otrk", join_entries(fields)))
@@ -71,9 +65,12 @@ def database_bytes(track_paths: Sequence[str]) -> bytes:
 
 
 def crate_bytes(track_paths: Sequence[str]) -> bytes:
-    """A `.crate` file of `track_paths`, with the fixture's version, sort, and columns."""
-    header, _ = read_fixture(CRATE_FIXTURE)
-    tracks = [(b"otrk", join_entries([(b"ptrk", relative_path(p).encode("utf-16-be"))])) for p in track_paths]
+    """A `.crate` file of `track_paths`, with the test crate's version, sort, and columns."""
+    header, _ = read_fixture(Path(TEST_CRATE))
+    tracks = [
+        (b"otrk", join_entries([(b"ptrk", SeratoBinFile.get_relative_path(p).encode("utf-16-be"))]))
+        for p in track_paths
+    ]
     return join_entries([*header, *tracks])
 
 

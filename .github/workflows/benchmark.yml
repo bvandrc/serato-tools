@@ -1,108 +1,45 @@
 name: Benchmark
 
-# Times the benchmark suite (benchmarks/) on this version and on a baseline, on the same runner, and fails if a benchmark
-# is outside its accepted range or more than max_regression slower than the baseline, both in benchmarks/limits.toml.
-# It takes minutes, so it doesn't run on PRs: it runs on each merge to main (against main before it), before each
-# release is published (against the previous release, called from release.yml), and on demand (against the latest
-# release, or any ref given).
+# Runs the benchmark suite (benchmarks/) under CodSpeed, which counts each benchmark's CPU instructions rather than
+# timing it, so its results barely vary between runs or runners. CodSpeed compares a PR's results with main's, reports
+# the change on the PR, and fails its check on a regression; runs on main keep the history it compares with.
 on:
   push:
     branches: [ "main" ]
-  # TEMPORARY, removed before merge: to measure each benchmark's accepted range on a runner
   pull_request:
     branches: [ "main" ]
+  # lets CodSpeed run past commits, to fill in its history
   workflow_dispatch:
-    inputs:
-      baseline:
-        description: "Branch, tag, or commit to compare with (default: the latest release before this commit)"
-        required: false
-        default: ""
-  workflow_call:
-    inputs:
-      baseline:
-        description: "Branch, tag, or commit to compare with (default: the latest release before this commit)"
-        type: string
-        required: false
-        default: ""
 
 jobs:
   benchmark:
     name: "Benchmark"
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write # to authenticate with CodSpeed, which needs no token for a public repository
     steps:
     - name: Checkout repository
       uses: actions/checkout@v4
-      with:
-        # every commit and tag, for the baseline
-        fetch-depth: 0
 
-    # one version, since a regression shows on any
+    # one version, since instruction counts depend on the interpreter, and a regression shows on any
     - name: Set up Python
       uses: actions/setup-python@v5
       with:
         python-version: "3.13"
 
-    - name: Find the baseline
-      id: baseline
-      env:
-        INPUT: ${{ inputs.baseline }}
-        EVENT: ${{ github.event_name }}
-        BEFORE: ${{ github.event.before }}
-      run: |
-        if [ -n "$INPUT" ]; then
-          ref="$INPUT"
-        elif [ "$EVENT" = push ]; then
-          ref="$BEFORE"
-        else
-          ref=$(git describe --tags --abbrev=0 --match 'v*' HEAD^)
-        fi
-        # a branch is only checked out as origin/<branch>
-        sha=$(git rev-parse --verify --quiet "$ref^{commit}" || git rev-parse --verify "origin/$ref^{commit}")
-        echo "sha=$sha" >> "$GITHUB_OUTPUT"
-        echo "Comparing with \`$ref\` ($sha)." >> "$GITHUB_STEP_SUMMARY"
-
-    - name: Install this version
+    - name: Install Dependencies
       run: |
         python -m pip install --upgrade pip
         python -m pip install ".[track_tags,test]"
-        # the same pytest and pytest-benchmark for the baseline
-        python -m pip freeze | grep -iE '^(pytest|pytest-benchmark)==' > "$RUNNER_TEMP/benchmark-tools.txt"
 
-    # in its own venv, from its own checkout; the suite runs from this one, so both versions run the same benchmarks
-    - name: Install the baseline
+    - name: Run the benchmarks
+      uses: CodSpeedHQ/action@v5
       env:
-        SHA: ${{ steps.baseline.outputs.sha }}
-      run: |
-        git worktree add --detach "$RUNNER_TEMP/baseline" "$SHA"
-        python -m venv "$RUNNER_TEMP/baseline-venv"
-        "$RUNNER_TEMP/baseline-venv/bin/python" -m pip install "$RUNNER_TEMP/baseline[track_tags]" -r "$RUNNER_TEMP/benchmark-tools.txt"
-
-    # alternating, so a runner that slows down partway slows both versions alike, and twice each, since a benchmark's
-    # time is its fastest round across both of a version's runs. A benchmark of an API the baseline doesn't have fails
-    # there and isn't compared, so the baseline's runs can't fail the job.
-    - name: Time both versions
-      run: |
-        for i in 1 2; do
-          "$RUNNER_TEMP/baseline-venv/bin/python" -m pytest benchmarks -q --benchmark-json="$RUNNER_TEMP/baseline-$i.json" || true
-          python -m pytest benchmarks -q --benchmark-json="$RUNNER_TEMP/head-$i.json"
-        done
-
-    - name: Check the times
-      run: |
-        baseline=()
-        for file in "$RUNNER_TEMP"/baseline-*.json; do
-          [ -f "$file" ] && baseline+=("$file")
-        done
-        if [ ${#baseline[@]} -eq 0 ]; then
-          echo "::warning::The baseline recorded no times, so only the accepted ranges are checked."
-        fi
-        python -m benchmarks.tools.compare "$RUNNER_TEMP"/head-*.json --baseline "${baseline[@]}" --suggest_ranges \
-          | tee -a "$GITHUB_STEP_SUMMARY"
-
-    - name: Upload the times
-      if: ${{ !cancelled() }}
-      uses: actions/upload-artifact@v4
+        # smaller than the default 10,000 tracks, since CodSpeed runs each benchmark under Valgrind, many times slower;
+        # an instruction count shows a slowdown at any size
+        SERATO_BENCHMARK_TRACKS: "2000"
       with:
-        name: benchmarks
-        path: ${{ runner.temp }}/*.json
+        mode: simulation
+        run: python -m pytest benchmarks --codspeed
