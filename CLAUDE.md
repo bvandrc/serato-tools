@@ -33,10 +33,21 @@ ruff check --fix .                                                # lint, and so
 ruff format .                                                     # format, line-length 120
 ```
 
+```bash
+python -m pytest benchmarks                                       # the benchmark suite, which the full suite leaves out
+python -m pytest benchmarks --benchmark-autosave                  # ...saving its timings in .benchmarks/
+python -m pytest benchmarks --benchmark-compare --benchmark-compare-fail=min:20%  # ...failing on a regression since the last saved
+SERATO_BENCHMARK_TRACKS=50000 python -m pytest benchmarks         # ...on a larger library than the default 10,000 tracks
+```
+
 Tests import the installed `serato_tools` (editable locally, a regular install in CI) and open fixtures by paths relative to the repo root, so `python -m pytest` only works from there.
 
 CI (`.github/workflows/ci.yml`) runs two jobs: `Lint` (pyright, plus Ruff's lint and format checks once) on ubuntu-latest, and `Test` on windows-latest, macos-latest, and ubuntu-latest, both across Python 3.12-3.15.
 - **Required checks:** the `main` ruleset requires these checks by name, so renaming a job or matrix entry means updating the ruleset too.
+- **Benchmarks:** `.github/workflows/benchmark.yml` runs `benchmarks/` on this version and on a baseline, in one job on ubuntu-latest, and fails if any benchmark's fastest round is over 20% slower. It takes minutes, so it doesn't run on PRs, only:
+  - on each push to `main`, against `main` before it, so a regression shows on the merge that made it;
+  - in `release.yml`, against the previous release, so a release that made the package slower isn't published. For a slowdown that's intended, create the release with `[skip benchmarks]` in its notes, which publishing replaces from the changelog;
+  - by hand (Actions → Benchmark → Run workflow), on any branch, against the latest release or a ref given, such as `main` for a PR's branch.
 - **OS-specific tests** (drive letters, backslash separators, POSIX mount points): a parametrized test marks just its OS-specific cases, with `WINDOWS_ONLY` / `POSIX_ONLY` from `test.helpers.platforms`.
 
 A version's `CHANGELOG.md` entries are grouped by the part of the package they're in, so a reader can skip the parts they don't use. Follow these guidelines in a PR's entries; the maintainer may make exceptions in review, as some past versions' entries are:
@@ -197,6 +208,9 @@ Console scripts are declared in `[project.scripts]` in `pyproject.toml` and poin
   - `platforms`: `WINDOWS_ONLY` / `POSIX_ONLY`, marks for tests that only make sense on one OS family.
 
   Tests of a base class's behaviour go in the base's own module (`test_bin_file_base.py`, `test_track_tags.py`), driven through one subclass or looped over all of them, not repeated per subclass.
+- `benchmarks/` — the benchmark suite (pytest-benchmark), timing operations on a synthetic library of 10,000 tracks and 100 crates (`synthetic.py`), from loading the database to a whole USB export.
+  - **Run against older releases too:** the workflow runs this suite against the baseline's installed package, so it builds the library's files from the format alone, not through `serato_tools`, and uses only public API. A benchmark of an API the baseline lacks just fails there and isn't compared.
+  - **Each round from the same state:** a benchmark that changes the library takes a fresh copy in `benchmark.pedantic`'s untimed `setup` (`fresh_library`); the session's `library` is only read.
 - `test/data/` — fixtures for the test suite. Tests assert **byte-exact** round-trips (parse → serialize must reproduce the input), so regenerate fixtures deliberately, never to make a test pass.
 - `data/` — reference dumps of raw GEOB tags captured from real tracks, organized by container (`id3`, `flac`, `mp4`, `aif`, `ogg`) and scenario (`hotcue-colors`, `saved-loops`, `bpmlock`, ...). Used as evidence for the format writeups in `docs/`, not by the test suite. Committed as binary via `.gitattributes`.
 - `docs/` — per-tag format documentation; `docs/fileformats.md` covers how each container stores the tags.

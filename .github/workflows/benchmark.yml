@@ -1,0 +1,111 @@
+name: Benchmark
+
+# Times the benchmark suite (benchmarks/) on this version and on a baseline, one after the other on the same runner, and
+# fails if any benchmark's fastest round is more than MAX_REGRESSION slower than the baseline's. It takes minutes, so it
+# doesn't run on PRs: it runs on each merge to main (against main before it), before each release is published (against
+# the previous release, called from release.yml), and on demand (against the latest release, or any ref given).
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: "Branch, tag, or commit to compare with (default: the latest release before this commit)"
+        required: false
+        default: ""
+  workflow_call:
+    inputs:
+      baseline:
+        description: "Branch, tag, or commit to compare with (default: the latest release before this commit)"
+        type: string
+        required: false
+        default: ""
+
+env:
+  # the fastest round is the least noisy measure on a shared runner, and 20% is well above the noise between two runs
+  MAX_REGRESSION: "min:20%"
+
+jobs:
+  benchmark:
+    name: "Benchmark"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      with:
+        # every commit and tag, for the baseline
+        fetch-depth: 0
+
+    # one version, since a regression shows on any
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.13"
+
+    - name: Find the baseline
+      id: baseline
+      env:
+        INPUT: ${{ inputs.baseline }}
+        EVENT: ${{ github.event_name }}
+        BEFORE: ${{ github.event.before }}
+      run: |
+        if [ -n "$INPUT" ]; then
+          ref="$INPUT"
+        elif [ "$EVENT" = push ]; then
+          ref="$BEFORE"
+        else
+          ref=$(git describe --tags --abbrev=0 --match 'v*' HEAD^)
+        fi
+        # a branch is only checked out as origin/<branch>
+        sha=$(git rev-parse --verify --quiet "$ref^{commit}" || git rev-parse --verify "origin/$ref^{commit}")
+        echo "sha=$sha" >> "$GITHUB_OUTPUT"
+        echo "Comparing with \`$ref\` ($sha)." >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Install this version
+      run: |
+        python -m pip install --upgrade pip
+        python -m pip install ".[track_tags,test]"
+        # the same pytest and pytest-benchmark for the baseline
+        python -m pip freeze | grep -iE '^(pytest|pytest-benchmark)==' > "$RUNNER_TEMP/benchmark-tools.txt"
+
+    # in its own venv, from its own checkout; the suite runs from this one, so both versions run the same benchmarks
+    - name: Install the baseline
+      env:
+        SHA: ${{ steps.baseline.outputs.sha }}
+      run: |
+        git worktree add --detach "$RUNNER_TEMP/baseline" "$SHA"
+        python -m venv "$RUNNER_TEMP/baseline-venv"
+        "$RUNNER_TEMP/baseline-venv/bin/python" -m pip install "$RUNNER_TEMP/baseline[track_tags]" -r "$RUNNER_TEMP/benchmark-tools.txt"
+
+    # a benchmark of an API the baseline doesn't have fails, and isn't compared, so this step doesn't fail the run
+    - name: Time the baseline
+      continue-on-error: true
+      run: '"$RUNNER_TEMP/baseline-venv/bin/python" -m pytest benchmarks --benchmark-save=baseline --benchmark-sort=name'
+
+    - name: Time this version, and compare
+      run: |
+        if ls .benchmarks/*/0001_baseline.json > /dev/null 2>&1; then
+          compare=(--benchmark-compare=0001 --benchmark-compare-fail="$MAX_REGRESSION")
+        else
+          echo "::warning::The baseline saved no timings, so this run compares nothing."
+          compare=()
+        fi
+        python -m pytest benchmarks --benchmark-save=head --benchmark-sort=name "${compare[@]}"
+
+    - name: Summarize
+      if: ${{ !cancelled() }}
+      run: |
+        {
+          echo '```'
+          pytest-benchmark compare --sort=name --columns=min,median,max,rounds
+          echo '```'
+        } >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Upload the timings
+      if: ${{ !cancelled() }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: benchmarks
+        path: .benchmarks/
+        include-hidden-files: true
