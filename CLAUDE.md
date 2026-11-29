@@ -213,7 +213,7 @@ Console scripts are declared in `[project.scripts]` in `pyproject.toml` and poin
   - `library`: the synthetic library (`write_library`, `SyntheticLibrary`), and `TRACK_COUNT`, its size.
   - `files`: `make_file`, for a benchmark that needs a track's file.
   - `timing`: `ROUNDS`, the rounds of a benchmark with its own setup.
-  - **Run against older releases too:** the workflow runs this suite against the baseline's installed package, so it builds the library's files from the format alone, not through `serato_tools`, and uses only public API. A benchmark of an API the baseline lacks just fails there and isn't compared.
+  - **Run against older releases too:** the workflow runs this suite against the baseline's installed package, so it builds the library's files from the test fixtures' bytes (`database_v2_test.bin`'s tracks, copied with new paths, and `TestCrate.crate`'s sort and columns), not through `serato_tools`, and uses only public API. A benchmark of an API the baseline lacks just fails there and isn't compared.
   - **Each round from the same state:** a benchmark that changes the library takes a fresh copy in `benchmark.pedantic`'s untimed `setup` (`fresh_library`); the session's `library` is only read.
 - `test/data/` — fixtures for the test suite. Tests assert **byte-exact** round-trips (parse → serialize must reproduce the input), so regenerate fixtures deliberately, never to make a test pass.
 - `data/` — reference dumps of raw GEOB tags captured from real tracks, organized by container (`id3`, `flac`, `mp4`, `aif`, `ogg`) and scenario (`hotcue-colors`, `saved-loops`, `bpmlock`, ...). Used as evidence for the format writeups in `docs/`, not by the test suite. Committed as binary via `.gitattributes`.
