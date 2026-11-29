@@ -108,26 +108,26 @@ class Library:
     @cached_property
     def crates(self) -> list[Crate]:
         """The library's crates, from its `Subcrates` folder."""
-        return [Crate(path) for path in self._get_crate_files(Crate)]
+        return [Crate(str(path)) for path in self._get_crate_paths(Crate)]
 
     @cached_property
     def smart_crates(self) -> list[SmartCrate]:
         """The library's smart crates, from its `SmartCrates` folder."""
-        return [SmartCrate(path) for path in self._get_crate_files(SmartCrate)]
+        return [SmartCrate(str(path)) for path in self._get_crate_paths(SmartCrate)]
+
+    @property
+    def crate_paths(self) -> list[Path]:
+        """The library's crate and smart crate files, crates first, without parsing them.
+
+        Read from disk on each access, so it includes crates made since the Library was.
+        """
+        return self._get_crate_paths(Crate) + self._get_crate_paths(SmartCrate)
 
     # TODO(breaking): remove crate_files, once deprecated in favor of crate_paths
     @property
     def crate_files(self) -> list[str]:
-        """The paths of the library's crate and smart crate files, crates first, without parsing them.
-
-        Read from disk on each access, so it includes crates made since the Library was.
-        """
-        return self._get_crate_files(Crate) + self._get_crate_files(SmartCrate)
-
-    @property
-    def crate_paths(self) -> list[Path]:
-        """The library's crate and smart crate files, as `Path`s: `crate_files`, which are `str`s."""
-        return [Path(file) for file in self.crate_files]
+        """The paths of the library's crate and smart crate files, as `str`s: `crate_paths`."""
+        return [str(path) for path in self.crate_paths]
 
     def find_crate_files(self, pattern: str) -> list[Path]:
         """The paths of the library's crate and smart crate files whose name matches `pattern`, crates first.
@@ -173,10 +173,10 @@ class Library:
             return []
         return sorted(path.parent / name for name in names if pattern.fullmatch(name))
 
-    def _get_crate_files(self, crate_class: type[CrateBase]) -> list[str]:
+    def _get_crate_paths(self, crate_class: type[CrateBase]) -> list[Path]:
         crates_dir = self.serato_path / crate_class.DIR
         # Serato only creates the folder once the first crate of its kind is made
-        return crate_class.get_crate_files(str(crates_dir)) if crates_dir.is_dir() else []
+        return crate_class.get_crate_paths(crates_dir) if crates_dir.is_dir() else []
 
     def _get_bin_files(self) -> list[SeratoBinFile]:
         """Every file in the library that holds track paths: the database, crates, and smart crates."""

@@ -54,11 +54,11 @@ def main():
 
     if args.file_or_dir is None:
         print(f"must pass a file or dir, or --all!\nfiles in {Crate.DIR_PATH}:")
-        print("\n".join(Crate.get_crate_files()))
+        print("\n".join(map(str, Crate.get_crate_paths())))
         sys.exit()
 
-    for crate_path in Crate.get_crate_files(str(args.file_or_dir)):
-        crate = Crate(crate_path)
+    for crate_path in Crate.get_crate_paths(args.file_or_dir):
+        crate = Crate(str(crate_path))
         if args.find_missing:
             crate.find_missing()
         elif args.list_tracks or args.filenames_only:
