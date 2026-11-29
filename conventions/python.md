@@ -24,7 +24,7 @@ For every Python repo, whether an app run from its checkout or a package publish
   - **Structured data**: A `@dataclass` for a value the code builds, a `TypedDict` for a dict shaped from outside (an API response, a config file), and a `StrEnum` for a fixed set of strings.
 - **Style**
   - **Mapping a callable**: Generally, pass a call that takes an iterable `map(f, xs)` rather than `(f(x) for x in xs)`, e.g. `", ".join(map(str, ids))`. Generally, if it is needed to wrap in `list()` or `set()`, prefer a comprehension instead.
-    - A `map` with a `lambda` gets `# noqa: C417` and a reason.
+    - A `map` with a `lambda`, where it reads better than a comprehension, gets `# noqa: C417` and a reason.
 - **Layout**
   - **Apps run from their checkout**: List the packages and top-level modules in `[tool.setuptools]`, so the editable install makes them importable anywhere in the venv, and a script in a subfolder runs directly as well as with `python -m`.
 - **Testing**: pytest, with `testpaths` set in `pyproject.toml`, run from the repo root.
