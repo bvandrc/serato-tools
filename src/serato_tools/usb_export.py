@@ -253,12 +253,12 @@ def _copy_tracks(dest_paths: Mapping[str, str], dest_drive_root: Path) -> set[Pa
     """
     logger.info("copying files over...")
 
-    root = Path(LOCAL_SERATO_DRIVE, os.sep)
+    local_drive_root = Path(LOCAL_SERATO_DRIVE, os.sep)
     not_found: list[Path] = []
     meant_to_hold: set[Path] = set()
 
     for track_path, dest_relpath in tqdm(dest_paths.items(), desc="Copying tracks", unit="track"):
-        src_path = root / track_path
+        src_path = local_drive_root / track_path
         dest_path = dest_drive_root / dest_relpath
         # kept whether or not it's copied now, as a track missing from the library still is
         meant_to_hold.add(dest_path)
@@ -278,7 +278,7 @@ def _copy_tracks(dest_paths: Mapping[str, str], dest_drive_root: Path) -> set[Pa
             meant_to_hold.update(Library.find_stems_files(dest_path))
 
     if dest_paths and len(not_found) == len(dest_paths):
-        uniq_dirs = sorted({str((root / d).parent) for d in dest_paths})
+        uniq_dirs = sorted({str((local_drive_root / d).parent) for d in dest_paths})
         raise FileNotFoundError("none of the tracks were found, in these folders:\n    " + "\n    ".join(uniq_dirs))
 
     for n in not_found:
