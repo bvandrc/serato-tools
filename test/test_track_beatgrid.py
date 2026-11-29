@@ -125,7 +125,7 @@ def test_str_prints_an_invalid_grid():
     tags = TrackBeatgrid(read_bytes(DATA_FILES.BEATGRID))
     markers = (TrackBeatgrid.NonTerminalBeatgridMarkerEnhanced(1.0, 0, 120.0), Last(2.0, 120.0))
     tags.enhanced_entries = (*markers, Footer(0))
-    assert str(tags) == "\n".join(str(marker) for marker in markers)
+    assert str(tags) == "\n".join(map(str, markers))
 
 
 def test_bytes_after_the_footer_raise():
