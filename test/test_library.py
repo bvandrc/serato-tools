@@ -118,7 +118,7 @@ def test_find_crate_files(folders: LibraryFolders, names: list[str], pattern: st
         }
     )
     found = Library(folders.serato_dir).find_crate_files(pattern)
-    assert {os.path.basename(f) for f in found} == matched
+    assert {*map(os.path.basename, found)} == matched
 
 
 @pytest.mark.parametrize(
@@ -143,7 +143,7 @@ def test_find_crate_files(folders: LibraryFolders, names: list[str], pattern: st
 def test_find_stems_files(folders: LibraryFolders, files: list[str], found: list[str]):
     for name in files:
         folders.make_track(name)
-    assert Library.find_stems_files(folders.music_path("A.mp3")) == [folders.music_path(name) for name in found]
+    assert Library.find_stems_files(folders.music_path("A.mp3")) == [*map(folders.music_path, found)]
 
 
 def test_rename_track_file(folders: LibraryFolders, bin_file_writes: list[str]):
@@ -313,7 +313,7 @@ def test_batch_writes_each_changed_file_once(folders: LibraryFolders, bin_file_w
         assert not os.path.exists(removed), "track file deleted right away"
 
     assert sorted(bin_file_writes) == sorted([DatabaseV2.FILENAME, "With.crate", "Without.crate"]), "each once"
-    new_paths = [relpath(p) for p in [new_first, new_second]]
+    new_paths = [*map(relpath, [new_first, new_second])]
     db_paths = track_paths(library.database)
     for path in new_paths:
         assert path in db_paths, "db path updated"

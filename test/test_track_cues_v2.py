@@ -28,7 +28,7 @@ Colors = TrackCuesV2.TrackColors
 
 def test_parse():
     tags = TrackCuesV2(cues_v2_data())
-    assert [str(e) for e in tags.entries] == [
+    assert [*map(str, tags.entries)] == [
         "TrackCuesV2.ColorEntry(field1=b'\\x00', color=b'\\x99\\xff\\x99')",
         "TrackCuesV2.CueEntry(field1=b'\\x00', index=0, position=29, field4=b'\\x00', color=b'\\x88\\x00\\xcc', field6=b'\\x00\\x00', name='')",
         "TrackCuesV2.CueEntry(field1=b'\\x00', index=1, position=12829, field4=b'\\x00', color=b'\\x00\\xcc\\x00', field6=b'\\x00\\x00', name='LYRICS')",
@@ -58,7 +58,7 @@ def test_modify_entries():
 
     tags.modify_entries(rule)
 
-    assert [str(e) for e in tags.entries] == [
+    assert [*map(str, tags.entries)] == [
         "TrackCuesV2.ColorEntry(field1=b'\\x00', color=b'\\xff\\xbb\\x99')",
         "TrackCuesV2.CueEntry(field1=b'\\x00', index=0, position=29, field4=b'\\x00', color=b'\\xcc\\x00\\x00', field6=b'\\x00\\x00', name='NEW')",
         "TrackCuesV2.CueEntry(field1=b'\\x00', index=1, position=12829, field4=b'\\x00', color=b'\\xcc\\x00\\x00', field6=b'\\x00\\x00', name='LYRICS')",

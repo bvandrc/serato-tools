@@ -52,7 +52,7 @@ def test_add_tracks_from_dir(new_crate: Crate, tmp_dir: str):
     music = os.path.join(tmp_dir, "Music")
     # a hidden file, which isn't a track any more than the subfolder is
     a, b, _ = mock_files({music: ["A.mp3", "B.mp3", ".DS_Store", {"Subfolder": []}]})
-    in_music = [Crate.get_relative_path(path) for path in [a, b]]
+    in_music = [*map(Crate.get_relative_path, [a, b])]
     elsewhere = Crate.get_relative_path(os.path.join(tmp_dir, "Elsewhere.mp3"))
 
     new_crate.add_tracks([elsewhere, a])

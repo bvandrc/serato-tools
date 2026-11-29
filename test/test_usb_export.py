@@ -291,7 +291,7 @@ def test_copy_crates_to_usb_skips_an_order_file_it_cant_read(export: Export, cap
 
 def test_copy_crates_to_usb_copies_each_tracks_own_stems(export: Export):
     # the old prefix match took "A Extended"'s for "A.mp3" too
-    tracks = [export.make_track(name) for name in ["A.mp3", "A Extended.mp3", "D.mp3"]]
+    tracks = [*map(export.make_track, ["A.mp3", "A Extended.mp3", "D.mp3"])]
     stems = {
         name: export.make_track(name, name.encode())
         for name in [
@@ -345,7 +345,7 @@ def test_copy_crates_to_usb_deletes_unused_tracks_only_when_asked(export: Export
     assert os.path.exists(export.on_drive(DRIVE_TRACKS, "A.mp3")), "an exported track kept"
     assert read_bytes(export.on_drive(DRIVE_TRACKS, "A.serato-stems")) == read_bytes(stems), "its stems kept"
     unused = [export.on_drive(DRIVE_TRACKS, "Sub", "A.mp3"), other]
-    assert [os.path.exists(f) for f in unused] == [not delete_unused_tracks] * 2, "the rest deleted only when asked"
+    assert [*map(os.path.exists, unused)] == [not delete_unused_tracks] * 2, "the rest deleted only when asked"
     assert os.path.isdir(export.on_drive(DRIVE_TRACKS, "Sub")) != delete_unused_tracks, "and an emptied folder"
 
 
