@@ -418,7 +418,7 @@ def test_copy_crates_to_usb_refuses_to_delete_more_than_unused_tracks(export: Ex
     with pytest.raises(ValueError, match="delete_unused_tracks"):
         usb_export.copy_crates_to_usb(crates, export.drive, tracks_dir, delete_unused_tracks=True)
 
-    assert all(os.path.exists(f) for f in old_files), "nothing on the drive deleted"
+    assert all(map(os.path.exists, old_files)), "nothing on the drive deleted"
     assert os.listdir(export.on_drive("_Serato_")) == ["Old.txt"], "nor anything written"
 
 

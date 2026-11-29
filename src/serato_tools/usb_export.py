@@ -309,7 +309,7 @@ def get_crate_files(pattern: str) -> list[str]:
     warn_deprecated(
         "usb_export.get_crate_files is deprecated and will be removed in a future major version, call Library().find_crate_files instead"
     )
-    return list(map(str, Library(LOCAL_SERATO_DIR).find_crate_files(pattern)))
+    return [str(path) for path in Library(LOCAL_SERATO_DIR).find_crate_files(pattern)]
 
 
 def main():
