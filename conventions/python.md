@@ -23,7 +23,7 @@ For every Python repo, whether an app run from its checkout or a package publish
 - **Typing**
   - **Structured data**: A `@dataclass` for a value the code builds, a `TypedDict` for a dict shaped from outside (an API response, a config file), and a `StrEnum` for a fixed set of strings.
 - **Style**
-  - **Mapping a callable**: Where a comprehension only passes each item to an existing callable, with no `if`, pass a `map` to the type instead: `list(map(str, ids))`, not `[str(i) for i in ids]`, and `set(...)`, `tuple(...)`, and `frozenset(...)` the same way. A comprehension that filters (rather than `filter`) or builds a plain expression (`x * 2`, `p.name`) stays a comprehension. A `map` with a `lambda` is a call for each case.
+  - **Mapping a callable**: Where a comprehension or generator expression only passes each item to an existing callable, with no `if`, use a `map` instead: `list(map(str, ids))`, not `[str(i) for i in ids]`, with `set(...)`, `tuple(...)`, and `frozenset(...)` the same way, and `", ".join(map(str, ids))`, not `", ".join(str(i) for i in ids)`, wherever an iterable is passed. A comprehension that filters (rather than `filter`) or builds a plain expression (`x * 2`, `p.name`) stays a comprehension. A `map` with a `lambda` is a call for each case.
 - **Layout**
   - **Apps run from their checkout**: List the packages and top-level modules in `[tool.setuptools]`, so the editable install makes them importable anywhere in the venv, and a script in a subfolder runs directly as well as with `python -m`.
 - **Testing**: pytest, with `testpaths` set in `pyproject.toml`, run from the repo root.

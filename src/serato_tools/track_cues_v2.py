@@ -150,7 +150,7 @@ class TrackCuesV2(SeratoGeobTag):
         self._edits_keep_tags_v1: bool | None = None
 
     def __str__(self) -> str:
-        return "\n".join(str(entry) for entry in self.entries)
+        return "\n".join(map(str, self.entries))
 
     @staticmethod
     def _get_entry_class(entry_name: str):
