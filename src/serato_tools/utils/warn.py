@@ -7,9 +7,11 @@ import os
 import warnings
 from pathlib import Path
 
+import serato_tools
+
 # the package's folder: a warning skips its frames, to point at the caller's code even when it came through another of
 # the package's functions (Track.set_track_color calling TrackCuesV2's)
-_PACKAGE_DIR = str(Path(__file__).parent.parent) + os.sep
+_PACKAGE_DIR = str(Path(serato_tools.__file__).parent) + os.sep
 
 
 def warn_caller(message: str, category: type[Warning] = UserWarning):
