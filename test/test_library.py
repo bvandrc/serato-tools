@@ -119,7 +119,7 @@ def test_find_crate_files(folders: LibraryFolders, names: list[str], pattern: st
         }
     )
     found = Library(folders.serato_dir).find_crate_files(pattern)
-    assert {os.path.basename(f) for f in found} == matched
+    assert {f.name for f in found} == matched
 
 
 @pytest.mark.parametrize(
@@ -144,7 +144,7 @@ def test_find_crate_files(folders: LibraryFolders, names: list[str], pattern: st
 def test_find_stems_files(folders: LibraryFolders, files: list[str], found: list[str]):
     for name in files:
         folders.make_track(name)
-    assert Library.find_stems_files(folders.music_path("A.mp3")) == [folders.music_path(name) for name in found]
+    assert Library.find_stems_files(folders.music_path("A.mp3")) == [Path(folders.music_path(name)) for name in found]
 
 
 def test_rename_track_file(folders: LibraryFolders, file_writes: list[str]):
@@ -289,7 +289,9 @@ def test_remove_track_files_lists_each_file_as_its_path_was_given(folders: Libra
 
     result = Library(folders.serato_dir).remove_track_files([removed], delete_files=True)
 
-    assert result.files_deleted == [removed, os.path.join(folders.music_dir, ".", "Removed.1.2.serato-stems")]
+    assert result.files_deleted == [removed, os.path.join(folders.music_dir, "Removed.1.2.serato-stems")], (
+        "the track as given, and its stems file as found"
+    )
 
 
 def test_remove_track_files_refuses_missing_files(folders: LibraryFolders, file_writes: list[str]):

@@ -181,7 +181,7 @@ Both bases refuse unknown formats: `SeratoBinFile._check_version` rejects any `v
   - **Code run for every track** (12,000 is a large library) avoids a `Path` per item: `Library.find_stems_files` uses `os.listdir`, as `Path.iterdir` made a USB export twice as slow.
 - **Paths in the API:** a parameter taking one is typed `StrPath` (`utils/__init__.py`: a `str` or any `os.PathLike`), and every path it returns, or keeps in a released attribute or constant, stays a `str`.
   - A released attribute gets a read-only `Path` property beside it, which the class's own code uses (`SeratoBinFile.path`, `SeratoBinFile.Track.abspath`, `Library.serato_path`), rather than changing the attribute's type, which would break callers without warning. A `TODO(breaking)` at each, and at each constant (`SERATO_DIR`, ...), marks it for a breaking release.
-  - Code not yet released has only the `Path`, as the pref files do.
+  - Code not yet released has only the `Path`, in what it returns and keeps: the pref files' `path`, and `Library.find_crate_files` and `find_stems_files`. Its parameters still take a `StrPath`, as every other path parameter does.
 
 ### CLI conventions
 

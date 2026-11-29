@@ -252,7 +252,7 @@ def test_copy_crates_to_usb_logs_a_stems_file_gone_before_its_copied(export: Exp
 
     with (
         caplog.at_level(logging.ERROR),
-        mock.patch.object(usb_export.Library, "find_stems_files", return_value=[gone]),
+        mock.patch.object(usb_export.Library, "find_stems_files", return_value=[Path(gone)]),
     ):
         usb_export.copy_crates_to_usb([export.make_crate("House", [a])], export.drive, DRIVE_TRACKS)
 
