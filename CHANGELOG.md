@@ -9,11 +9,10 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Feature:** Every function and method that takes a file or folder's path also takes a path object, such as a `pathlib.Path`.
   - Paths it returns, or keeps in an attribute such as `filepath`, are still `str`, except where this release adds one that gives `pathlib.Path`s: `Library.find_crate_files` and `Library.find_stems_files`, and those in the entry below.
 - **Feature:** Properties and methods that give a path as a `pathlib.Path`:
-  - `path` on `DatabaseV2`, `Crate`, and `SmartCrate`, the file's path.
-    - `abspath` on their `Track`s (from `get_tracks()`), the track file's path.
+  - `path` on `DatabaseV2`, `Crate`, and `SmartCrate`, the file's path, and on the tag classes (`TrackCuesV2`, `TrackBeatgrid`, ...) and `MissingTagError`, the track file's path.
+    - `abspath` on the database's and crates' `Track`s (from `get_tracks()`), the track file's path.
   - `serato_path` on `Library`, its folder, and `crate_paths`, its crate and smart crate files.
   - `get_crate_paths()` on `Crate` and `SmartCrate`, the files `get_crate_files()` gives.
-  - `path` on the tag classes (`TrackCuesV2`, `TrackBeatgrid`, ...) and on `MissingTagError`, the track file's path.
 
 ### USB Export
 
