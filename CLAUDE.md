@@ -208,7 +208,10 @@ Console scripts are declared in `[project.scripts]` in `pyproject.toml` and poin
   - `platforms`: `WINDOWS_ONLY` / `POSIX_ONLY`, marks for tests that only make sense on one OS family.
 
   Tests of a base class's behaviour go in the base's own module (`test_bin_file_base.py`, `test_track_tags.py`), driven through one subclass or looped over all of them, not repeated per subclass.
-- `benchmarks/` — the benchmark suite (pytest-benchmark), timing operations on a synthetic library of 10,000 tracks and 100 crates (`synthetic.py`), from loading the database to a whole USB export.
+- `benchmarks/` — the benchmark suite (pytest-benchmark), timing operations on a synthetic library of 10,000 tracks and 100 crates, from loading the database to a whole USB export. Its fixtures are in `benchmarks/conftest.py`, and its other helpers in `benchmarks/helpers/`, a module for each kind, as in `test/helpers/`:
+  - `library`: the synthetic library (`write_library`, `SyntheticLibrary`), and `TRACK_COUNT`, its size.
+  - `files`: `make_file`, for a benchmark that needs a track's file.
+  - `timing`: `ROUNDS`, the rounds of a benchmark with its own setup.
   - **Run against older releases too:** the workflow runs this suite against the baseline's installed package, so it builds the library's files from the format alone, not through `serato_tools`, and uses only public API. A benchmark of an API the baseline lacks just fails there and isn't compared.
   - **Each round from the same state:** a benchmark that changes the library takes a fresh copy in `benchmark.pedantic`'s untimed `setup` (`fresh_library`); the session's `library` is only read.
 - `test/data/` — fixtures for the test suite. Tests assert **byte-exact** round-trips (parse → serialize must reproduce the input), so regenerate fixtures deliberately, never to make a test pass.

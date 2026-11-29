@@ -9,8 +9,8 @@ from pytest_benchmark.fixture import BenchmarkFixture
 
 from serato_tools.database_v2 import DatabaseV2
 
-from benchmarks.helpers import ROUNDS
-from benchmarks.synthetic import TRACK_COUNT, SyntheticLibrary
+from benchmarks.helpers.library import TRACK_COUNT, SyntheticLibrary
+from benchmarks.helpers.timing import ROUNDS
 
 
 @pytest.fixture

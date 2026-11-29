@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from benchmarks.synthetic import SyntheticLibrary, write_library
+from benchmarks.helpers.library import SyntheticLibrary, write_library
 
 
 @pytest.fixture(scope="session")

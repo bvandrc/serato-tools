@@ -8,7 +8,7 @@ from pytest_benchmark.fixture import BenchmarkFixture
 
 from serato_tools import usb_export
 
-from benchmarks.synthetic import SyntheticLibrary, write_library
+from benchmarks.helpers.library import SyntheticLibrary, write_library
 
 DRIVE_TRACKS = "Tracks"
 

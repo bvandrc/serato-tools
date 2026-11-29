@@ -12,8 +12,9 @@ from pytest_benchmark.fixture import BenchmarkFixture
 from serato_tools.library import Library
 from serato_tools.track_cues_v2 import TrackCuesV2
 
-from benchmarks.helpers import ROUNDS, make_file
-from benchmarks.synthetic import TRACK_COUNT, SyntheticLibrary
+from benchmarks.helpers.files import make_file
+from benchmarks.helpers.library import TRACK_COUNT, SyntheticLibrary
+from benchmarks.helpers.timing import ROUNDS
 
 # the tracks each batch operation changes: every 100th, so they're spread across the database and crates
 BATCH_STEP = 100

@@ -7,8 +7,8 @@ from pytest_benchmark.fixture import BenchmarkFixture
 
 from serato_tools.crate import Crate
 
-from benchmarks.helpers import ROUNDS
-from benchmarks.synthetic import SyntheticLibrary
+from benchmarks.helpers.library import SyntheticLibrary
+from benchmarks.helpers.timing import ROUNDS
 
 
 def test_load_every_crate(benchmark: BenchmarkFixture, library: SyntheticLibrary):
