@@ -211,7 +211,7 @@ Console scripts are declared in `[project.scripts]` in `pyproject.toml` and poin
   Tests of a base class's behaviour go in the base's own module (`test_bin_file_base.py`, `test_track_tags.py`), driven through one subclass or looped over all of them, not repeated per subclass.
 - `benchmarks/` — the benchmark suite (pytest-benchmark), timing operations on a synthetic library of 10,000 tracks and 100 crates, from loading the database to a whole USB export. Its fixtures are in `benchmarks/conftest.py`, and its other helpers in `benchmarks/helpers/`, a module for each kind, as in `test/helpers/`:
   - `library`: the synthetic library (`write_library`, `SyntheticLibrary`), and `TRACK_COUNT`, its size.
-  - `files`: `make_file`, for a benchmark that needs a track's file.
+  - `files`: `TEST_MP3` and `TEST_CUES_V2`, the fixtures' paths, named here rather than imported from `test/helpers/track_tags`, which imports `serato_tools` internals a baseline may lack; and `make_file`, for a benchmark that needs a track's file.
   - `timing`: `ROUNDS`, the rounds of a benchmark with its own setup; `DEFAULT_TIMER`, CPU time, which `conftest.py` makes the timer unless the command line names one; and `calibration_workload`, which `test_calibration.py` times.
   - **Commands** for the suite, rather than helpers its modules import, are in `benchmarks/tools/`: `compare`, which checks times against `limits.toml` and a baseline's, run as `python -m benchmarks.tools.compare`.
   - **Times:** a benchmark's time is its fastest round, in CPU time: on GitHub's runners, wall-clock time varied a benchmark's by up to a third between runs on one machine, CPU time by a tenth.

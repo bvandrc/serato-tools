@@ -12,7 +12,7 @@ from pytest_benchmark.fixture import BenchmarkFixture
 from serato_tools.library import Library
 from serato_tools.track_cues_v2 import TrackCuesV2
 
-from benchmarks.helpers.files import make_file
+from benchmarks.helpers.files import TEST_MP3, make_file
 from benchmarks.helpers.library import TRACK_COUNT, SyntheticLibrary
 from benchmarks.helpers.timing import ROUNDS
 
@@ -70,7 +70,7 @@ def test_remove_track_files(benchmark: BenchmarkFixture, library: SyntheticLibra
 @pytest.fixture(scope="module")
 def small_mp3() -> bytes:
     """The test mp3's tags and the first of its audio, which is all mutagen reads, so a copy per track stays small."""
-    with open("test/data/test_mp3.mp3", "rb") as f:
+    with open(TEST_MP3, "rb") as f:
         data = f.read()
     # the ID3 header's tag size is 4 bytes of 7 bits each, after the 10-byte header
     tag_size = sum(b << (7 * (3 - i)) for i, b in enumerate(data[6:10]))
