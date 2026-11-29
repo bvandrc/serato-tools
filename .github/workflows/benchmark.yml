@@ -1,11 +1,15 @@
 name: Benchmark
 
-# Times the benchmark suite (benchmarks/) on this version and on a baseline, one after the other on the same runner, and
-# fails if any benchmark's fastest round is more than MAX_REGRESSION slower than the baseline's. It takes minutes, so it
-# doesn't run on PRs: it runs on each merge to main (against main before it), before each release is published (against
-# the previous release, called from release.yml), and on demand (against the latest release, or any ref given).
+# Times the benchmark suite (benchmarks/) on this version and on a baseline, on the same runner, and fails if a benchmark
+# is outside its accepted range or more than max_regression slower than the baseline, both in benchmarks/limits.toml.
+# It takes minutes, so it doesn't run on PRs: it runs on each merge to main (against main before it), before each
+# release is published (against the previous release, called from release.yml), and on demand (against the latest
+# release, or any ref given).
 on:
   push:
+    branches: [ "main" ]
+  # TEMPORARY, removed before merge: to measure each benchmark's accepted range on a runner
+  pull_request:
     branches: [ "main" ]
   workflow_dispatch:
     inputs:
@@ -21,15 +25,11 @@ on:
         required: false
         default: ""
 
-env:
-  # the fastest round is the least noisy measure on a shared runner, and 20% is well above the noise between two runs
-  MAX_REGRESSION: "min:20%"
-
 jobs:
   benchmark:
     name: "Benchmark"
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
     - name: Checkout repository
       uses: actions/checkout@v4
@@ -78,34 +78,31 @@ jobs:
         python -m venv "$RUNNER_TEMP/baseline-venv"
         "$RUNNER_TEMP/baseline-venv/bin/python" -m pip install "$RUNNER_TEMP/baseline[track_tags]" -r "$RUNNER_TEMP/benchmark-tools.txt"
 
-    # a benchmark of an API the baseline doesn't have fails, and isn't compared, so this step doesn't fail the run
-    - name: Time the baseline
-      continue-on-error: true
-      run: '"$RUNNER_TEMP/baseline-venv/bin/python" -m pytest benchmarks --benchmark-save=baseline --benchmark-sort=name'
-
-    - name: Time this version, and compare
+    # alternating, so a runner that slows down partway slows both versions alike, and twice each, since a benchmark's
+    # time is its fastest round across both of a version's runs. A benchmark of an API the baseline doesn't have fails
+    # there and isn't compared, so the baseline's runs can't fail the job.
+    - name: Time both versions
       run: |
-        if ls .benchmarks/*/0001_baseline.json > /dev/null 2>&1; then
-          compare=(--benchmark-compare=0001 --benchmark-compare-fail="$MAX_REGRESSION")
-        else
-          echo "::warning::The baseline saved no timings, so this run compares nothing."
-          compare=()
+        for i in 1 2; do
+          "$RUNNER_TEMP/baseline-venv/bin/python" -m pytest benchmarks -q --benchmark-json="$RUNNER_TEMP/baseline-$i.json" || true
+          python -m pytest benchmarks -q --benchmark-json="$RUNNER_TEMP/head-$i.json"
+        done
+
+    - name: Check the times
+      run: |
+        baseline=()
+        for file in "$RUNNER_TEMP"/baseline-*.json; do
+          [ -f "$file" ] && baseline+=("$file")
+        done
+        if [ ${#baseline[@]} -eq 0 ]; then
+          echo "::warning::The baseline recorded no times, so only the accepted ranges are checked."
         fi
-        python -m pytest benchmarks --benchmark-save=head --benchmark-sort=name "${compare[@]}"
+        python -m benchmarks.compare "$RUNNER_TEMP"/head-*.json --baseline "${baseline[@]}" --suggest_ranges \
+          | tee -a "$GITHUB_STEP_SUMMARY"
 
-    - name: Summarize
-      if: ${{ !cancelled() }}
-      run: |
-        {
-          echo '```'
-          pytest-benchmark compare --sort=name --columns=min,median,max,rounds
-          echo '```'
-        } >> "$GITHUB_STEP_SUMMARY"
-
-    - name: Upload the timings
+    - name: Upload the times
       if: ${{ !cancelled() }}
       uses: actions/upload-artifact@v4
       with:
         name: benchmarks
-        path: .benchmarks/
-        include-hidden-files: true
+        path: ${{ runner.temp }}/*.json

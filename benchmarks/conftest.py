@@ -1,4 +1,7 @@
-"""The fixtures the benchmarks share: a synthetic library as large as a big real one, and fresh copies of it."""
+"""The fixtures the benchmarks share: a synthetic library as large as a big real one, and fresh copies of it.
+
+Also makes CPU time the benchmarks' timer, unless the command line names another.
+"""
 
 import shutil
 from collections.abc import Callable
@@ -7,6 +10,17 @@ from pathlib import Path
 import pytest
 
 from benchmarks.helpers.library import SyntheticLibrary, write_library
+from benchmarks.helpers.timing import DEFAULT_TIMER
+
+# pytest-benchmark's own default, which a command line that doesn't name a timer leaves the option at
+_PLUGIN_DEFAULT_TIMER = "time.perf_counter"
+
+
+# before pytest-benchmark's own pytest_configure, which reads the option
+@pytest.hookimpl(tryfirst=True)
+def pytest_configure(config: pytest.Config):
+    if config.getoption("benchmark_timer") == _PLUGIN_DEFAULT_TIMER:
+        config.option.benchmark_timer = DEFAULT_TIMER
 
 
 @pytest.fixture(scope="session")
