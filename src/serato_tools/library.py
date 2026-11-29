@@ -88,7 +88,7 @@ class Library:
 
     def __init__(self, serato_dir: str = SERATO_DIR, database: DatabaseV2 | None = None):
         """Pass `database` to use one already loaded, along with any unsaved changes it has, instead of parsing it."""
-        # TODO(breaking): remove serato_dir, once deprecated in favor of serato_path
+        # TODO(breaking): remove, once deprecated in favor of serato_path
         self.serato_dir = serato_dir
         self._database = database
         # how many batch() blocks are open; while any is, this class's methods leave saving to the outermost one
@@ -123,7 +123,7 @@ class Library:
         """
         return self._get_crate_paths(Crate) + self._get_crate_paths(SmartCrate)
 
-    # TODO(breaking): remove crate_files, once deprecated in favor of crate_paths
+    # TODO(breaking): remove, once deprecated in favor of crate_paths
     @property
     def crate_files(self) -> list[str]:
         """The paths of the library's crate and smart crate files, as `str`s: `crate_paths`."""

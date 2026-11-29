@@ -192,7 +192,7 @@ class SeratoBinFile:
         not in `TESTED_VERSIONS`.
         """
         path = Path(file)
-        # TODO(breaking): remove filepath, once deprecated in favor of path
+        # TODO(breaking): remove, once deprecated in favor of path
         # abspath, since unlike Path.absolute it collapses "..", and unlike Path.resolve it doesn't follow symlinks
         self.filepath = os.path.abspath(path)  # noqa: PTH100
 
@@ -447,7 +447,7 @@ class SeratoBinFile:
             """The track's path as stored: without its drive, `/`-separated."""
             return self.get_value(self.path_key, str)
 
-        # TODO(breaking): remove full_path, once deprecated in favor of abspath
+        # TODO(breaking): remove, once deprecated in favor of abspath
         @property
         def full_path(self) -> str:
             """The track's absolute path, which is its `relpath` on `SERATO_DRIVE`."""
