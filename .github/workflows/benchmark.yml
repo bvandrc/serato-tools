@@ -97,7 +97,7 @@ jobs:
         if [ ${#baseline[@]} -eq 0 ]; then
           echo "::warning::The baseline recorded no times, so only the accepted ranges are checked."
         fi
-        python -m benchmarks.compare "$RUNNER_TEMP"/head-*.json --baseline "${baseline[@]}" --suggest_ranges \
+        python -m benchmarks.tools.compare "$RUNNER_TEMP"/head-*.json --baseline "${baseline[@]}" --suggest_ranges \
           | tee -a "$GITHUB_STEP_SUMMARY"
 
     - name: Upload the times

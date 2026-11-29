@@ -36,7 +36,7 @@ ruff format .                                                     # format, line
 ```bash
 python -m pytest benchmarks                                       # the benchmark suite, which the full suite leaves out
 python -m pytest benchmarks --benchmark-json=after.json           # ...saving its times
-python -m benchmarks.compare after.json --baseline before.json    # check times against limits.toml, and against a baseline's
+python -m benchmarks.tools.compare after.json --baseline before.json    # check times against limits.toml, and against a baseline's
 SERATO_BENCHMARK_TRACKS=50000 python -m pytest benchmarks         # ...on a larger library than the default 10,000 tracks
 ```
 
@@ -45,7 +45,7 @@ Tests import the installed `serato_tools` (editable locally, a regular install i
 CI (`.github/workflows/ci.yml`) runs two jobs: `Lint` (pyright, plus Ruff's lint and format checks once) on ubuntu-latest, and `Test` on windows-latest, macos-latest, and ubuntu-latest, both across Python 3.12-3.15.
 - **Required checks:** the `main` ruleset requires these checks by name, so renaming a job or matrix entry means updating the ruleset too.
 - **Releases:** `release.yml` calls `ci.yml` too (its `workflow_call` trigger), and publishes only if it passes.
-- **Benchmarks:** `.github/workflows/benchmark.yml` times `benchmarks/` on this version and on a baseline, twice each, alternating, in one job on ubuntu-latest. `benchmarks/compare.py` then fails it if a benchmark is outside its accepted range in `benchmarks/limits.toml`, or more than that file's `max_regression` (10%) slower than the baseline. It takes minutes, so it doesn't run on PRs, only:
+- **Benchmarks:** `.github/workflows/benchmark.yml` times `benchmarks/` on this version and on a baseline, twice each, alternating, in one job on ubuntu-latest. `benchmarks/tools/compare.py` then fails it if a benchmark is outside its accepted range in `benchmarks/limits.toml`, or more than that file's `max_regression` (10%) slower than the baseline. It takes minutes, so it doesn't run on PRs, only:
   - on each push to `main`, against `main` before it, so a regression shows on the merge that made it;
   - in `release.yml`, against the previous release, so a release that made the package slower isn't published. For a slowdown that's intended, create the release with `[skip benchmarks]` in its notes, which publishing replaces from the changelog;
   - by hand (Actions → Benchmark → Run workflow), on any branch, against the latest release or a ref given, such as `main` for a PR's branch.
@@ -213,6 +213,7 @@ Console scripts are declared in `[project.scripts]` in `pyproject.toml` and poin
   - `library`: the synthetic library (`write_library`, `SyntheticLibrary`), and `TRACK_COUNT`, its size.
   - `files`: `make_file`, for a benchmark that needs a track's file.
   - `timing`: `ROUNDS`, the rounds of a benchmark with its own setup; `DEFAULT_TIMER`, CPU time, which `conftest.py` makes the timer unless the command line names one; and `calibration_workload`, which `test_calibration.py` times.
+  - **Commands** for the suite, rather than helpers its modules import, are in `benchmarks/tools/`: `compare`, which checks times against `limits.toml` and a baseline's, run as `python -m benchmarks.tools.compare`.
   - **Times:** a benchmark's time is its fastest round, in CPU time: on GitHub's runners, wall-clock time varied a benchmark's by up to a third between runs on one machine, CPU time by a tenth.
   - **Accepted ranges** (`limits.toml`): each benchmark's lowest and highest time, in multiples of the calibration workload's, since runners' CPUs differ by up to twice the speed, and those multiples by about a sixth. Outside its range, a benchmark fails `compare.py`: slower, fix it or raise the range; faster, lower the range, so the speedup isn't lost unnoticed. A new benchmark needs a range too, and `--suggest_ranges` prints one.
   - **Run against older releases too:** the workflow runs this suite against the baseline's installed package, so it builds the library's files from the test fixtures' bytes (`database_v2_test.bin`'s tracks, copied with new paths, and `TestCrate.crate`'s sort and columns), not through `serato_tools`, and uses only public API. A benchmark of an API the baseline lacks just fails there and isn't compared.

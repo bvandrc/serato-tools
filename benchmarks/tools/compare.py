@@ -1,6 +1,6 @@
 """Checks benchmark timings against their accepted ranges in limits.toml, and against a baseline's, and prints a table.
 
-Run as `python -m benchmarks.compare HEAD.json [HEAD.json ...] [--baseline BASE.json ...]`, with the JSON files
+Run as `python -m benchmarks.tools.compare HEAD.json [HEAD.json ...] [--baseline BASE.json ...]`, with the JSON files
 `pytest --benchmark-json` writes. A benchmark's time is its fastest round across all of a version's files, so timing each
 version more than once, alternating between them, takes the noise of any one run out.
 
