@@ -30,6 +30,7 @@ class DbTrackTagsResult:
 
     database_changed: bool
     """Whether the database changed. Inside `batch()`, it's saved when the block ends."""
+    # TODO(breaking): change to list[Path], with every other path result
     files_written: list[str]
     """The track files whose tags changed, so were written, as their paths were passed, in the order given."""
 
@@ -38,9 +39,11 @@ class DbTrackTagsResult:
 class RemoveTrackFilesResult:
     """What `Library.remove_track_files` changed."""
 
+    # TODO(breaking): change to list[Path], with every other path result
     files_deleted: list[str]
     """The track files deleted, as their paths were passed, in the order given, each followed by its stems files. A
     file already gone isn't listed, and none are with `delete_files=False`."""
+    # TODO(breaking): change to list[Path], with every other path result
     library_files_changed: list[str]
     """The paths of the database, crates, and smart crates that held one of the tracks, so had it removed.
 
@@ -54,6 +57,7 @@ class DeleteAnalysisResult:
 
     database_changed: bool
     """Whether the database changed. Inside `batch()`, it's saved when the block ends."""
+    # TODO(breaking): change to list[Path], with every other path result
     files_written: list[str]
     """The track files that had analysis to delete, so were written, as their paths were passed, in the order given."""
 
@@ -111,6 +115,7 @@ class Library:
         """The library's smart crates, from its `SmartCrates` folder."""
         return [SmartCrate(path) for path in self._get_crate_files(SmartCrate)]
 
+    # TODO(breaking): change to list[Path], with every other path result
     @property
     def crate_files(self) -> list[str]:
         """The paths of the library's crate and smart crate files, crates first, without parsing them.
@@ -186,6 +191,7 @@ class Library:
             *parsed.get("smart_crates", []),
         ]
 
+    # TODO(breaking): change to list[Path], with every other path result
     def save(self) -> list[str]:
         """Writes every parsed file that has changed, and returns the paths of the ones written.
 
@@ -231,6 +237,7 @@ class Library:
                 changed.append(file.filepath)
         return changed
 
+    # TODO(breaking): change to list[Path], with every other path result
     def rename_track_file(self, src: StrPath, dest: StrPath) -> list[str]:
         """Renames the file, and points the database and crates at the new path, so the track isn't missing in Serato.
 

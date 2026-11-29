@@ -108,6 +108,7 @@ class CrateBase(SeratoBinFile):
         """
         return cls(file, _new=True)
 
+    # TODO(breaking): change to list[Path], with every other path result
     @classmethod
     def get_crate_files(cls, file_or_dir: StrPath | None = None) -> list[str]:
         """The paths of this class's crate files directly in `file_or_dir`, or just `file_or_dir` if it's a file.
