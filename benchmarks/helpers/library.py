@@ -4,7 +4,6 @@ The files are copied together from the fixtures' bytes, entry by entry, since th
 track.
 """
 
-import os
 import struct
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -14,11 +13,12 @@ from serato_tools.utils.bin_file_base import SeratoBinFile
 
 from test.helpers.bin_files import TEST_CRATE, TEST_DATABASE
 
-# how many tracks the database holds: about the size of a large DJ library, where a pass over every track starts to cost
-TRACK_COUNT = int(os.environ.get("SERATO_BENCHMARK_TRACKS", "10000"))
-CRATE_COUNT = 100
-# each crate holds this many tracks, overlapping the next crates', so most tracks are in several crates
-CRATE_SIZE = 300
+# how many tracks the database holds: fewer than a large DJ library's 10,000 or more, since CodSpeed runs each benchmark
+# under Valgrind, many times slower, and an instruction count shows a slowdown at any size
+TRACK_COUNT = 2000
+CRATE_COUNT = 50
+# each crate holds this many tracks, overlapping the next crates', so most tracks are in more than one crate
+CRATE_SIZE = 100
 
 GENRES = ("House", "Techno", "Drum & Bass", "Dubstep", "Hip-Hop", "Downtempo", "Disco", "Garage")
 

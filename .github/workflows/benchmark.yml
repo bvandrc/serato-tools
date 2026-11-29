@@ -36,10 +36,6 @@ jobs:
 
     - name: Run the benchmarks
       uses: CodSpeedHQ/action@v5
-      env:
-        # smaller than the default 10,000 tracks, since CodSpeed runs each benchmark under Valgrind, many times slower;
-        # an instruction count shows a slowdown at any size
-        SERATO_BENCHMARK_TRACKS: "2000"
       with:
         mode: simulation
         run: python -m pytest benchmarks --codspeed

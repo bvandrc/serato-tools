@@ -36,7 +36,6 @@ ruff format .                                                     # format, line
 ```bash
 python -m pytest benchmarks                                       # the benchmark suite, each benchmark run once, which the full suite leaves out
 python -m pytest benchmarks --codspeed                            # ...timed, in wall-clock time (CI counts instructions instead)
-SERATO_BENCHMARK_TRACKS=50000 python -m pytest benchmarks --codspeed  # ...on a larger library than the default 10,000 tracks
 ```
 
 Tests import the installed `serato_tools` (editable locally, a regular install in CI) and open fixtures by paths relative to the repo root, so `python -m pytest` only works from there.
@@ -47,7 +46,7 @@ CI (`.github/workflows/ci.yml`) runs two jobs: `Lint` (pyright, plus Ruff's lint
 - **Benchmarks:** `.github/workflows/benchmark.yml` runs `benchmarks/` under [CodSpeed](https://codspeed.io) on every PR and every push to `main`, on one job (ubuntu-latest, Python 3.13).
   - **Counts, not times:** CodSpeed's simulation mode counts each benchmark's CPU instructions under Valgrind, which barely varies between runs or runners, where times on GitHub's runners varied by up to a third. It doesn't count time waiting on the disk, so the USB export's copying isn't measured.
   - **Regressions:** CodSpeed compares a PR's counts with `main`'s, comments the change on the PR, and fails its check on a regression. Runs on `main` keep the history it compares with.
-  - **Library size:** the workflow uses 2,000 tracks (`SERATO_BENCHMARK_TRACKS`), since Valgrind makes each run many times slower; an instruction count shows a slowdown at any size.
+  - **Library size:** 2,000 tracks (`TRACK_COUNT`), fewer than a large library's, since Valgrind makes each run many times slower; an instruction count shows a slowdown at any size.
 - **OS-specific tests** (drive letters, backslash separators, POSIX mount points): a parametrized test marks just its OS-specific cases, with `WINDOWS_ONLY` / `POSIX_ONLY` from `test.helpers.platforms`.
 
 A version's `CHANGELOG.md` entries are grouped by the part of the package they're in, so a reader can skip the parts they don't use. Follow these guidelines in a PR's entries; the maintainer may make exceptions in review, as some past versions' entries are:
@@ -208,7 +207,7 @@ Console scripts are declared in `[project.scripts]` in `pyproject.toml` and poin
   - `platforms`: `WINDOWS_ONLY` / `POSIX_ONLY`, marks for tests that only make sense on one OS family.
 
   Tests of a base class's behaviour go in the base's own module (`test_bin_file_base.py`, `test_track_tags.py`), driven through one subclass or looped over all of them, not repeated per subclass.
-- `benchmarks/` — the benchmark suite (pytest-codspeed, whose `benchmark` fixture has pytest-benchmark's API), measuring operations on a synthetic library of 10,000 tracks and 100 crates, from loading the database to a whole USB export. Its fixtures are in `benchmarks/conftest.py`, and its other helpers in `benchmarks/helpers/`, a module for each kind, as in `test/helpers/`:
+- `benchmarks/` — the benchmark suite (pytest-codspeed, whose `benchmark` fixture has pytest-benchmark's API), measuring operations on a synthetic library of 2,000 tracks and 50 crates, from loading the database to a whole USB export. Its fixtures are in `benchmarks/conftest.py`, and its other helpers in `benchmarks/helpers/`, a module for each kind, as in `test/helpers/`:
   - `library`: the synthetic library (`write_library`, `SyntheticLibrary`), and `TRACK_COUNT`, its size. It copies the test fixtures' bytes together, entry by entry: each track is one of `TEST_DATABASE`'s four with a new path, and each crate starts with `TEST_CRATE`'s version, sort, and columns.
   - `files`: `make_file`, for a benchmark that needs a track's file.
   - **The test suite's helpers:** benchmarks import fixture paths and data from `test/helpers/` (`TEST_MP3`, `cues_v2_data`) rather than naming them again.
