@@ -430,7 +430,7 @@ def test_change_track_path(new_crate: Crate, tmp_dir: str):
     new_crate.add_tracks([src, other])
 
     assert new_crate.change_track_path(src, dest) is True, "reports that the file had the track"
-    assert new_crate.get_track_paths() == [*map(SeratoBinFile.get_relative_path, [dest, other])], "in its place"
+    assert new_crate.get_track_paths() == list(map(SeratoBinFile.get_relative_path, [dest, other])), "in its place"
 
 
 def test_change_track_path_of_a_track_the_file_doesnt_have(crate_file: str, tmp_dir: str):

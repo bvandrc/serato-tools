@@ -21,7 +21,7 @@ def _get_texts_from_frame(frame: Frame) -> list[str]:
     """Every value of a text frame, as text."""
     # str(), since some frames hold other types (TDRC holds ID3TimeStamps); mutagen sets a frame's attributes from its
     # specs at runtime, so its types don't declare `text`
-    return [*map(str, frame.text)]  # pyright: ignore[reportAttributeAccessIssue]
+    return list(map(str, frame.text))  # pyright: ignore[reportAttributeAccessIssue]
 
 
 def _get_texts(tagfile: ID3File, key: str) -> list[str]:

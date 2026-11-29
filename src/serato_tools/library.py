@@ -97,12 +97,12 @@ class Library:
     @cached_property
     def crates(self) -> list[Crate]:
         """The library's crates, from its `Subcrates` folder."""
-        return [*map(Crate, self._get_crate_files(Crate))]
+        return list(map(Crate, self._get_crate_files(Crate)))
 
     @cached_property
     def smart_crates(self) -> list[SmartCrate]:
         """The library's smart crates, from its `SmartCrates` folder."""
-        return [*map(SmartCrate, self._get_crate_files(SmartCrate))]
+        return list(map(SmartCrate, self._get_crate_files(SmartCrate)))
 
     @property
     def crate_files(self) -> list[str]:
