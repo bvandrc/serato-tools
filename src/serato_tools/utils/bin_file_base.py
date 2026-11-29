@@ -583,7 +583,7 @@ class SeratoBinFile:
         return header + data
 
     def _serialize_entries(self, entries: EntryList):
-        return b"".join(self._serialize_item(entry) for entry in entries)
+        return b"".join(map(self._serialize_item, entries))
 
     def to_bytes(self) -> bytes:
         """

@@ -221,7 +221,7 @@ def test_rename_track_file_not_in_the_library(folders: LibraryFolders, bin_file_
 
 
 def test_remove_track_files(folders: LibraryFolders, bin_file_writes: list[str]):
-    removed, missing, kept = (folders.make_track(name) for name in ["Removed.mp3", "Missing.mp3", "Kept.mp3"])
+    removed, missing, kept = map(folders.make_track, ["Removed.mp3", "Missing.mp3", "Kept.mp3"])
     folders.add_to_database(removed, missing, kept)
     folders.make_crate("With", [removed, kept])
     folders.make_crate("Without", [kept])
@@ -273,7 +273,7 @@ def test_remove_track_files_deletes_their_stems_files(folders: LibraryFolders):
 
     result = Library(folders.serato_dir).remove_track_files([removed, missing], delete_files=True)
 
-    assert not any(os.path.exists(path) for path in stems), "every stems file deleted, even the missing track's"
+    assert not any(map(os.path.exists, stems)), "every stems file deleted, even the missing track's"
     assert result.files_deleted == [removed, *stems], "each track's file, then its stems files"
 
 
@@ -291,14 +291,14 @@ def test_remove_track_files_refuses_missing_files(folders: LibraryFolders, bin_f
 
 
 def test_batch_writes_each_changed_file_once(folders: LibraryFolders, bin_file_writes: list[str]):
-    first, second, removed = (folders.make_track(name) for name in ["First.mp3", "Second.mp3", "Removed.mp3"])
+    first, second, removed = map(folders.make_track, ["First.mp3", "Second.mp3", "Removed.mp3"])
     folders.add_to_database(first, second, removed)
     folders.make_crate("With", [first, second])
     folders.make_crate("Without", [removed])
     bin_file_writes.clear()
 
     library = Library(folders.serato_dir)
-    new_first, new_second = (folders.music_path(name) for name in ["New First.mp3", "New Second.mp3"])
+    new_first, new_second = map(folders.music_path, ["New First.mp3", "New Second.mp3"])
     with library.batch():
         library.rename_track_file(first, new_first)
         library.rename_track_file(second, new_second)

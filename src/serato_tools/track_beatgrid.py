@@ -82,7 +82,7 @@ class TrackBeatgrid(SeratoGeobTag):
         if not self.enhanced_entries:
             raise ValueError("no enhanced_entries set")
         # unchecked, so that a grid set in memory prints even when it's invalid
-        return "\n".join(str(marker) for marker in self.enhanced_entries[:-1])
+        return "\n".join(map(str, self.enhanced_entries[:-1]))
 
     @property
     def is_dynamic(self) -> bool:
