@@ -22,8 +22,6 @@ For every Python repo, whether an app run from its checkout or a package publish
   - **Silencing a finding**: `# pyright: ignore[rule]` with a reason, never a bare `# type: ignore`.
 - **Typing**
   - **Structured data**: A `@dataclass` for a value the code builds, a `TypedDict` for a dict shaped from outside (an API response, a config file), and a `StrEnum` for a fixed set of strings.
-- **Style**
-  - **Mapping a callable**: Where a comprehension or generator expression only passes each item to an existing callable, with no `if`, use a `map` instead: `list(map(str, ids))`, not `[str(i) for i in ids]`, with `set(...)`, `tuple(...)`, and `frozenset(...)` the same way, and `", ".join(map(str, ids))`, not `", ".join(str(i) for i in ids)`, wherever an iterable is passed. A comprehension that filters (rather than `filter`) or builds a plain expression (`x * 2`, `p.name`) stays a comprehension. Ruff's `C417` flags a `map` with a `lambda`; where one reads better, keep it with `# noqa: C417` and a reason.
 - **Layout**
   - **Apps run from their checkout**: List the packages and top-level modules in `[tool.setuptools]`, so the editable install makes them importable anywhere in the venv, and a script in a subfolder runs directly as well as with `python -m`.
 - **Testing**: pytest, with `testpaths` set in `pyproject.toml`, run from the repo root.
