@@ -6,15 +6,16 @@ from pytest_codspeed import BenchmarkFixture
 
 from serato_tools.crate import Crate
 
-from benchmarks.helpers.library import SyntheticLibrary, crate_bytes
+from benchmarks.helpers.library import SyntheticLibrary
 
 
 def test_load_crate(benchmark: BenchmarkFixture, library: SyntheticLibrary, tmp_path: Path):
     # a crate of every track, so its time grows with the library's, as the database's does; loading all of a library's
     # crates is in the Library benchmarks
-    path = tmp_path / "All.crate"
-    path.write_bytes(crate_bytes(library.track_paths))
-    benchmark(Crate, str(path))
+    crate = Crate.new(str(tmp_path / "All.crate"))
+    crate.add_tracks(library.track_paths)
+    crate.save()
+    benchmark(Crate, crate.filepath)
 
 
 def test_add_every_track_to_a_new_crate(benchmark: BenchmarkFixture, library: SyntheticLibrary, tmp_path: Path):
