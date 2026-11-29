@@ -224,6 +224,27 @@ def test_copy_crates_to_usb_logs_a_missing_file(export: Export, caplog: pytest.L
     assert read_bytes(export.on_drive(DRIVE_TRACKS, "A.mp3")) == b"a", "the other track still copied"
 
 
+def test_copy_crates_to_usb_skips_a_track_it_cant_read(
+    export: Export, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+):
+    a, unreadable = export.make_track("A.mp3", b"a"), export.make_track("Unreadable.mp3", b"u")
+    crates = [export.make_crate("House", [a, unreadable])]
+    real_stat = Path.stat
+
+    def stat_unless_unreadable(path: Path, *, follow_symlinks: bool = True) -> os.stat_result:
+        # as for a folder the export may not read, such as one macOS keeps private
+        if path == Path(unreadable):
+            raise PermissionError(f"not permitted: {path}")
+        return real_stat(path, follow_symlinks=follow_symlinks)
+
+    monkeypatch.setattr(Path, "stat", stat_unless_unreadable)
+    with caplog.at_level(logging.ERROR):
+        usb_export.copy_crates_to_usb(crates, export.drive, DRIVE_TRACKS)
+
+    assert f"does not exist - {unreadable}" in caplog.text, "skipped as missing"
+    assert read_bytes(export.on_drive(DRIVE_TRACKS, "A.mp3")) == b"a", "the export finished"
+
+
 def test_copy_crates_to_usb_logs_a_stems_file_gone_before_its_copied(export: Export, caplog: pytest.LogCaptureFixture):
     a = export.make_track("A.mp3", b"a")
     # found, then moved away by another program before it's copied

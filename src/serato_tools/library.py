@@ -148,15 +148,19 @@ class Library:
         one. A name without the version (`A.serato-stems`) counts too. Lists the track's folder, so it finds them whether
         or not the track's own file exists.
         """
-        path = Path(track_path)
+        folder = os.path.dirname(track_path)  # noqa: PTH120
         # the version is two numbers, so another track's never matches: A.1.mp3's A.1.1.2.serato-stems has three after
         # "A". Ignoring case, since Serato runs on case-insensitive filesystems, where the library's path for a track
         # may differ in case from its file's.
-        pattern = re.compile(rf"{re.escape(path.stem)}(?:\.\d+\.\d+)?{re.escape(STEMS_EXTENSION)}", re.IGNORECASE)
+        pattern = re.compile(
+            rf"{re.escape(Path(track_path).stem)}(?:\.\d+\.\d+)?{re.escape(STEMS_EXTENSION)}", re.IGNORECASE
+        )
         try:
             # listdir's names, rather than iterdir's Paths: the USB export calls this for every track, and a Path for
-            # every file in each track's folder made exporting a 12,000-track library twice as slow
-            return sorted(str(path.parent / name) for name in os.listdir(path.parent) if pattern.fullmatch(name))  # noqa: PTH208
+            # every file in each track's folder made exporting a 12,000-track library twice as slow. Joined onto the
+            # folder as the caller spelled it, which a Path would rewrite (its separators on Windows, a "./" anywhere).
+            names = os.listdir(folder or os.curdir)  # noqa: PTH208
+            return sorted(os.path.join(folder, name) for name in names if pattern.fullmatch(name))  # noqa: PTH118
         except OSError:
             # its folder is gone, so it has none
             return []
@@ -264,18 +268,19 @@ class Library:
         anything. Only the files that contain one of the tracks are saved, or, inside `batch()`, left for it to save
         once.
         """
-        paths = [Path(p) for p in filepaths]
-        if delete_files and not missing_ok and (missing := [p for p in paths if not p.exists()]):
-            raise FileNotFoundError(f"Track files not found: {', '.join(map(str, missing))}")
+        if delete_files and not missing_ok and (missing := [p for p in filepaths if not Path(p).exists()]):
+            raise FileNotFoundError(f"Track files not found: {', '.join(missing)}")
         changed = self._change_bin_files(lambda file: file.remove_tracks(filepaths))
         deleted: list[str] = []
         if delete_files:
-            for path in paths:
-                for file in (path, *map(Path, self.find_stems_files(str(path)))):
-                    if file.exists():
-                        file.unlink()
+            # each reported as the caller spelled it, which a Path would rewrite
+            for filepath in filepaths:
+                for file in (filepath, *self.find_stems_files(filepath)):
+                    path = Path(file)
+                    if path.exists():
+                        path.unlink()
                         logger.info(f"deleted {file}")
-                        deleted.append(str(file))
+                        deleted.append(file)
         return RemoveTrackFilesResult(files_deleted=deleted, library_files_changed=changed)
 
     def set_db_track_tags(
