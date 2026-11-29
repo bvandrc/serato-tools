@@ -42,7 +42,7 @@ Tests import the installed `serato_tools` (editable locally, a regular install i
 
 CI (`.github/workflows/ci.yml`) runs two jobs: `Lint` (pyright, plus Ruff's lint and format checks once) on ubuntu-latest, and `Test` on windows-latest, macos-latest, and ubuntu-latest, both across Python 3.12-3.15.
 - **Required checks:** the `main` ruleset requires these checks by name, so renaming a job or matrix entry means updating the ruleset too.
-- **Releases:** `release.yml` calls `ci.yml` too (its `workflow_call` trigger), and publishes only if it passes.
+- **Releases:** `release.yml` publishes only if `ci.yml` passes, which it calls (its `workflow_call` trigger), and if CodSpeed's check on the release's commit passed, which its `benchmark` job reads through the GitHub API. For a slowdown that's intended, accept it or raise the threshold in CodSpeed, then re-run that job.
 - **Benchmarks:** `.github/workflows/benchmark.yml` runs `benchmarks/` under [CodSpeed](https://codspeed.io) on every PR and every push to `main`, on one job (ubuntu-latest, Python 3.13).
   - **Counts, not times:** CodSpeed's simulation mode counts each benchmark's CPU instructions under Valgrind, which barely varies between runs or runners, where times on GitHub's runners varied by up to a third. It doesn't count time waiting on the disk, so the USB export's copying isn't measured.
   - **Regressions:** CodSpeed compares a PR's counts with `main`'s, comments the change on the PR, and fails its check on a regression. Runs on `main` keep the history it compares with.
