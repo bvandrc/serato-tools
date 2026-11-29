@@ -371,7 +371,7 @@ def main():
         args.dest_dir = Path(f"{args.dest_dir}:\\")
 
     copy_crates_to_usb(
-        crate_files=list(map(str, crate_files)),
+        crate_files=map(str, crate_files),
         dest_drive_root=str(args.dest_dir),
         root_crate=args.root_crate,
         delete_unused_tracks=args.delete_unused_tracks,
