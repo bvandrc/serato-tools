@@ -10,10 +10,8 @@ from benchmarks.helpers.files import TEST_CUES_V2, TEST_MP3
 
 def test_read_track(benchmark: BenchmarkFixture):
     # reads the fixture itself, which a Track that isn't saved leaves as it was
-    benchmark(Track, TEST_MP3)
+    benchmark(Track, str(TEST_MP3))
 
 
 def test_parse_cues(benchmark: BenchmarkFixture):
-    with open(TEST_CUES_V2, "rb") as f:
-        data = f.read()
-    benchmark(TrackCuesV2, data)
+    benchmark(TrackCuesV2, TEST_CUES_V2.read_bytes())

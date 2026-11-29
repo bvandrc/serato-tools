@@ -14,8 +14,9 @@ import sys
 import tomllib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
-LIMITS_FILE = "benchmarks/limits.toml"
+LIMITS_FILE = Path("benchmarks/limits.toml")
 CALIBRATION = "test_calibration"
 # how much wider than a benchmark's time --suggest-ranges makes its range, either way, when it has no data on how much
 # the benchmark varies between machines
@@ -31,9 +32,8 @@ class Limits:
     ranges: Mapping[str, tuple[float, float]]
 
     @classmethod
-    def load(cls, path: str = LIMITS_FILE) -> "Limits":
-        with open(path, "rb") as f:
-            data = tomllib.load(f)
+    def load(cls, path: Path = LIMITS_FILE) -> "Limits":
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
         return cls(data["max_regression"], {name: (low, high) for name, (low, high) in data["ranges"].items()})
 
 
@@ -41,10 +41,9 @@ def fastest_times(files: Sequence[str]) -> dict[str, float]:
     """Each benchmark's fastest round, in seconds, across `files`: those a run that raised didn't record are left out."""
     times: dict[str, float] = {}
     for file in files:
-        with open(file, encoding="utf-8") as f:
-            for benchmark in json.load(f)["benchmarks"]:
-                name, fastest = benchmark["name"], benchmark["stats"]["min"]
-                times[name] = min(fastest, times.get(name, fastest))
+        for benchmark in json.loads(Path(file).read_text(encoding="utf-8"))["benchmarks"]:
+            name, fastest = benchmark["name"], benchmark["stats"]["min"]
+            times[name] = min(fastest, times.get(name, fastest))
     return times
 
 

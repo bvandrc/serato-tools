@@ -8,6 +8,7 @@ import os
 import struct
 from collections.abc import Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
 # how many tracks the database holds: about the size of a large DJ library, where a pass over every track starts to cost
 TRACK_COUNT = int(os.environ.get("SERATO_BENCHMARK_TRACKS", "10000"))
@@ -19,8 +20,8 @@ GENRES = ("House", "Techno", "Drum & Bass", "Dubstep", "Hip-Hop", "Downtempo", "
 
 # the test suite's fixtures, as Serato wrote them: the database's tracks are the templates for the library's, and the
 # crate's version, sort, and columns head each of its crates
-DATABASE_FIXTURE = "test/data/database_v2_test.bin"
-CRATE_FIXTURE = "test/data/TestCrate.crate"
+DATABASE_FIXTURE = Path("test/data/database_v2_test.bin")
+CRATE_FIXTURE = Path("test/data/TestCrate.crate")
 
 type Entry = tuple[bytes, bytes]
 
@@ -44,13 +45,13 @@ def join_entries(entries: Sequence[Entry]) -> bytes:
 
 def relative_path(path: str) -> str:
     """`path` as Serato stores a track's: from its drive's root, `/`-separated."""
-    return os.path.splitdrive(path)[1].replace(os.sep, "/").lstrip("/")
+    full = Path(path)
+    return full.relative_to(full.anchor).as_posix()
 
 
-def read_fixture(path: str) -> tuple[list[Entry], list[bytes]]:
+def read_fixture(path: Path) -> tuple[list[Entry], list[bytes]]:
     """A fixture's entries other than its tracks, and each track's payload."""
-    with open(path, "rb") as f:
-        entries = split_entries(f.read())
+    entries = split_entries(path.read_bytes())
     return [e for e in entries if e[0] != b"otrk"], [payload for field, payload in entries if field == b"otrk"]
 
 
@@ -80,38 +81,36 @@ def crate_bytes(track_paths: Sequence[str]) -> bytes:
 class SyntheticLibrary:
     """A library folder (`_Serato_`) and the music folder its tracks' paths point into.
 
-    The track files themselves aren't created, except by `make_track_files`.
+    The track files themselves aren't created, except by `make_track_files`. The paths of the tracks and crates are
+    `str`, as serato_tools takes them, so a benchmark passes them as they are rather than converting them as it's timed.
     """
 
-    serato_dir: str
-    music_dir: str
+    serato_dir: Path
+    music_dir: Path
     track_paths: tuple[str, ...]
     crate_files: tuple[str, ...]
 
     @property
     def database_file(self) -> str:
-        return os.path.join(self.serato_dir, "database V2")
+        return str(self.serato_dir / "database V2")
 
     def make_track_files(self):
         """Creates a small file for each track, for the operations that read or move the tracks themselves."""
-        for path in self.track_paths:
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "wb") as f:
-                f.write(os.path.basename(path).encode())
+        for path in map(Path, self.track_paths):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(path.name.encode())
 
 
-def write_library(root: str, track_count: int = TRACK_COUNT) -> SyntheticLibrary:
+def write_library(root: Path, track_count: int = TRACK_COUNT) -> SyntheticLibrary:
     """Writes a library of `track_count` tracks, in genre folders, and `CRATE_COUNT` crates of them, under `root`."""
-    serato_dir = os.path.join(root, "_Serato_")
-    music_dir = os.path.join(root, "Music")
+    serato_dir = root / "_Serato_"
+    music_dir = root / "Music"
     track_paths = tuple(
-        os.path.join(music_dir, GENRES[i % len(GENRES)], f"Artist {i % 1500} - Track {i}.mp3")
-        for i in range(track_count)
+        str(music_dir / GENRES[i % len(GENRES)] / f"Artist {i % 1500} - Track {i}.mp3") for i in range(track_count)
     )
-    subcrates_dir = os.path.join(serato_dir, "Subcrates")
-    os.makedirs(subcrates_dir)
-    with open(os.path.join(serato_dir, "database V2"), "wb") as f:
-        f.write(database_bytes(track_paths))
+    subcrates_dir = serato_dir / "Subcrates"
+    subcrates_dir.mkdir(parents=True)
+    (serato_dir / "database V2").write_bytes(database_bytes(track_paths))
 
     crate_files: list[str] = []
     step = max(1, track_count // CRATE_COUNT)
@@ -119,9 +118,8 @@ def write_library(root: str, track_count: int = TRACK_COUNT) -> SyntheticLibrary
         start = c * step
         tracks = [track_paths[(start + t) % track_count] for t in range(min(CRATE_SIZE, track_count))]
         # Serato names a subcrate's file with its parents' names, joined by %%
-        crate_file = os.path.join(subcrates_dir, f"{GENRES[c % len(GENRES)]}%%Crate {c}.crate")
-        with open(crate_file, "wb") as f:
-            f.write(crate_bytes(tracks))
-        crate_files.append(crate_file)
+        crate_file = subcrates_dir / f"{GENRES[c % len(GENRES)]}%%Crate {c}.crate"
+        crate_file.write_bytes(crate_bytes(tracks))
+        crate_files.append(str(crate_file))
 
     return SyntheticLibrary(serato_dir, music_dir, track_paths, tuple(crate_files))

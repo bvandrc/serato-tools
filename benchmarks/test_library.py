@@ -3,8 +3,8 @@
 Each round starts from a fresh copy of the library, in its untimed setup, and a Library that hasn't parsed anything.
 """
 
-import os
 from collections.abc import Callable
+from pathlib import Path
 
 import pytest
 from pytest_benchmark.fixture import BenchmarkFixture
@@ -21,7 +21,8 @@ BATCH_STEP = 100
 
 
 def renamed(path: str) -> str:
-    return path.replace(".mp3", " (Renamed).mp3")
+    track = Path(path)
+    return str(track.with_stem(f"{track.stem} (Renamed)"))
 
 
 def test_rename_track_file(benchmark: BenchmarkFixture, library: SyntheticLibrary, fresh_library: Callable[[], str]):
@@ -30,8 +31,7 @@ def test_rename_track_file(benchmark: BenchmarkFixture, library: SyntheticLibrar
     def setup():
         serato_dir = fresh_library()
         make_file(src)
-        if os.path.exists(renamed(src)):
-            os.remove(renamed(src))
+        Path(renamed(src)).unlink(missing_ok=True)
         return (Library(serato_dir),), {}
 
     benchmark.pedantic(lambda lib: lib.rename_track_file(src, renamed(src)), setup=setup, rounds=ROUNDS)
@@ -46,8 +46,7 @@ def test_rename_track_files_in_a_batch(
         serato_dir = fresh_library()
         for track in tracks:
             make_file(track)
-            if os.path.exists(renamed(track)):
-                os.remove(renamed(track))
+            Path(renamed(track)).unlink(missing_ok=True)
         return (Library(serato_dir),), {}
 
     def rename_all(lib: Library):
@@ -70,8 +69,7 @@ def test_remove_track_files(benchmark: BenchmarkFixture, library: SyntheticLibra
 @pytest.fixture(scope="module")
 def small_mp3() -> bytes:
     """The test mp3's tags and the first of its audio, which is all mutagen reads, so a copy per track stays small."""
-    with open(TEST_MP3, "rb") as f:
-        data = f.read()
+    data = TEST_MP3.read_bytes()
     # the ID3 header's tag size is 4 bytes of 7 bits each, after the 10-byte header
     tag_size = sum(b << (7 * (3 - i)) for i, b in enumerate(data[6:10]))
     return data[: 10 + tag_size + 64 * 1024]
