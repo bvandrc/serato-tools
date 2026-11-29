@@ -127,7 +127,7 @@ class CrateBase(SeratoBinFile):
             return [path]
         raise FileNotFoundError(f"does not exist: {path}")
 
-    # TODO(breaking): remove get_crate_files, once deprecated in favor of get_crate_paths
+    # TODO(breaking): remove, once deprecated in favor of get_crate_paths
     @classmethod
     def get_crate_files(cls, file_or_dir: StrPath | None = None) -> list[str]:
         """The paths `get_crate_paths` gives, as `str`s: just `file_or_dir`, as given, if it's a file."""

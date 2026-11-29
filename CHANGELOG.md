@@ -13,6 +13,7 @@ Each release groups its changes by the part of the package they're in. Within ea
     - `abspath` on their `Track`s (from `get_tracks()`), the track file's path.
   - `serato_path` on `Library`, its folder, and `crate_paths`, its crate and smart crate files.
   - `get_crate_paths()` on `Crate` and `SmartCrate`, the files `get_crate_files()` gives.
+  - `path` on the tag classes (`TrackCuesV2`, `TrackBeatgrid`, ...) and on `MissingTagError`, the track file's path.
 
 ### USB Export
 
