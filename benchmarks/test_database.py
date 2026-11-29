@@ -1,7 +1,6 @@
 """How long the database's own operations take on a large library."""
 
 import itertools
-import os
 from pathlib import Path
 
 import pytest
@@ -39,7 +38,7 @@ def test_save_unchanged(benchmark: BenchmarkFixture, database: DatabaseV2):
 
 
 def test_save_as(benchmark: BenchmarkFixture, database: DatabaseV2, tmp_path: Path):
-    benchmark(database.save, os.path.join(tmp_path, DatabaseV2.FILENAME))
+    benchmark(database.save, str(tmp_path / DatabaseV2.FILENAME))
 
 
 def test_get_track_paths(benchmark: BenchmarkFixture, database: DatabaseV2):
