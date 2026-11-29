@@ -26,7 +26,7 @@ Each release groups its changes by the part of the package they're in. Within ea
   - A track with more than one stems file has them all copied, rather than failing the export.
 - **Performance:** Exporting again to a FAT32 or exFAT drive is much faster when few tracks have changed, since unchanged tracks are no longer read in full.
 - **[BREAKING] Removed:** `usb_export.get_crate_files`, replaced by `Library.find_crate_files`.
-  - **Upgrading:** Call `Library().find_crate_files(pattern)`, or pass `Library` a library folder to search another.
+  - **Upgrading:** Call `Library().find_crate_files(pattern)`, which gives `pathlib.Path`s rather than `str`s, or pass `Library` a library folder to search another.
 - **[BREAKING]** `copy_crates_to_usb`'s `dest_drive_dir` and `dest_tracks_dir` are renamed `dest_drive_root` and `dest_tracks_relpath`, saying that one is the drive's top-level folder and the other is relative to it.
   - **Upgrading:** Pass them by their new names, or by position, which is unchanged.
 
@@ -43,8 +43,8 @@ Each release groups its changes by the part of the package they're in. Within ea
   - With `delete_files=False`, it removes the tracks from the database and crates and leaves their files.
 - **Fix:** `Library.remove_track_files` with `delete_files=True` deletes the tracks' stems files too, and lists them in `files_deleted`.
 - **Feature:** `Library.remove_track_files` takes `missing_ok`, and with `delete_files=True, missing_ok=False` raises `FileNotFoundError` for track files that don't exist, before changing anything.
-- **Feature:** Add `Library.find_stems_files(track_path)`, which finds the stems files Serato keeps beside a track.
-- **Feature:** Add `Library.find_crate_files(pattern)`, which finds the library's crate and smart crate files by name, with a glob or a regex.
+- **Feature:** Add `Library.find_stems_files(track_path)`, which finds the stems files Serato keeps beside a track, as `pathlib.Path`s.
+- **Feature:** Add `Library.find_crate_files(pattern)`, which finds the library's crate and smart crate files by name, with a glob or a regex, as `pathlib.Path`s.
 
 ## [6.0.2] - 2026-11-24
 

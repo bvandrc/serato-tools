@@ -119,14 +119,14 @@ class Library:
         """
         return self._get_crate_files(Crate) + self._get_crate_files(SmartCrate)
 
-    def find_crate_files(self, pattern: str) -> list[str]:
+    def find_crate_files(self, pattern: str) -> list[Path]:
         """The paths of the library's crate and smart crate files whose name matches `pattern`, crates first.
 
         The name is the filename without its extension, so `"*crate*"` matches only crates with "crate" in their name. A
         subcrate's name includes its parents' (`Bass%%DnB`), so `"Bass*"` matches a crate and its subcrates. `pattern` is
         tried as a glob, and if nothing matches it, as a regex.
         """
-        names = {f: Path(f).stem for f in self.crate_files}
+        names = {path: path.stem for path in map(Path, self.crate_files)}
 
         # try the pattern as a glob first: most globs (e.g. "house*") are also valid regexes, so
         # checking re.compile first would silently give glob-looking patterns regex semantics
@@ -140,7 +140,7 @@ class Library:
         return files
 
     @staticmethod
-    def find_stems_files(track_path: str) -> list[str]:
+    def find_stems_files(track_path: str) -> list[Path]:
         """The stems files Serato keeps beside the track at `track_path`, sorted: empty if it has none.
 
         Serato names one after the track without its extension, with the version of the separation before the
@@ -148,22 +148,20 @@ class Library:
         one. A name without the version (`A.serato-stems`) counts too. Lists the track's folder, so it finds them whether
         or not the track's own file exists.
         """
-        folder = os.path.dirname(track_path)  # noqa: PTH120
+        path = Path(track_path)
         # the version is two numbers, so another track's never matches: A.1.mp3's A.1.1.2.serato-stems has three after
         # "A". Ignoring case, since Serato runs on case-insensitive filesystems, where the library's path for a track
         # may differ in case from its file's.
-        pattern = re.compile(
-            rf"{re.escape(Path(track_path).stem)}(?:\.\d+\.\d+)?{re.escape(STEMS_EXTENSION)}", re.IGNORECASE
-        )
+        pattern = re.compile(rf"{re.escape(path.stem)}(?:\.\d+\.\d+)?{re.escape(STEMS_EXTENSION)}", re.IGNORECASE)
         try:
             # listdir's names, rather than iterdir's Paths: the USB export calls this for every track, and a Path for
-            # every file in each track's folder made exporting a 12,000-track library twice as slow. Joined onto the
-            # folder as the caller spelled it, which a Path would rewrite (its separators on Windows, a "./" anywhere).
-            names = os.listdir(folder or os.curdir)  # noqa: PTH208
-            return sorted(os.path.join(folder, name) for name in names if pattern.fullmatch(name))  # noqa: PTH118
+            # every file in each track's folder made exporting a 12,000-track library twice as slow, so only a match
+            # gets one
+            names = os.listdir(path.parent)  # noqa: PTH208
         except OSError:
             # its folder is gone, so it has none
             return []
+        return sorted(path.parent / name for name in names if pattern.fullmatch(name))
 
     def _get_crate_files(self, crate_class: type[CrateBase]) -> list[str]:
         crates_dir = self.serato_path / crate_class.DIR
@@ -273,9 +271,9 @@ class Library:
         changed = self._change_bin_files(lambda file: file.remove_tracks(filepaths))
         deleted: list[str] = []
         if delete_files:
-            # each reported as the caller spelled it, which a Path would rewrite
+            # each track's own file reported as the caller spelled it, which a Path would rewrite
             for filepath in filepaths:
-                for file in (filepath, *self.find_stems_files(filepath)):
+                for file in (filepath, *map(str, self.find_stems_files(filepath))):
                     path = Path(file)
                     if path.exists():
                         path.unlink()
