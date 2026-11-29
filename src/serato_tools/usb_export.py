@@ -312,7 +312,7 @@ def get_crate_files(pattern: str) -> list[str]:
         DeprecationWarning,
         skip_file_prefixes=(_PACKAGE_DIR,),
     )
-    return [str(path) for path in Library(LOCAL_SERATO_DIR).find_crate_files(pattern)]
+    return list(map(str, Library(LOCAL_SERATO_DIR).find_crate_files(pattern)))
 
 
 def main():
