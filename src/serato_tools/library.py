@@ -115,7 +115,7 @@ class Library:
         """The library's smart crates, from its `SmartCrates` folder."""
         return [SmartCrate(path) for path in self._get_crate_files(SmartCrate)]
 
-    # TODO(breaking): change to list[Path], with every other path result
+    # TODO(breaking): remove crate_files, once deprecated in favor of crate_paths
     @property
     def crate_files(self) -> list[str]:
         """The paths of the library's crate and smart crate files, crates first, without parsing them.
@@ -124,6 +124,11 @@ class Library:
         """
         return self._get_crate_files(Crate) + self._get_crate_files(SmartCrate)
 
+    @property
+    def crate_paths(self) -> list[Path]:
+        """The library's crate and smart crate files, as `Path`s: `crate_files`, which are `str`s."""
+        return [Path(file) for file in self.crate_files]
+
     def find_crate_files(self, pattern: str) -> list[Path]:
         """The paths of the library's crate and smart crate files whose name matches `pattern`, crates first.
 
@@ -131,7 +136,7 @@ class Library:
         subcrate's name includes its parents' (`Bass%%DnB`), so `"Bass*"` matches a crate and its subcrates. `pattern` is
         tried as a glob, and if nothing matches it, as a regex.
         """
-        names = {path: path.stem for path in map(Path, self.crate_files)}
+        names = {path: path.stem for path in self.crate_paths}
 
         # try the pattern as a glob first: most globs (e.g. "house*") are also valid regexes, so
         # checking re.compile first would silently give glob-looking patterns regex semantics
