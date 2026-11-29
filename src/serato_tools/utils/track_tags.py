@@ -45,6 +45,7 @@ class MissingTagError(ValueError):
 
     def __init__(self, filename: str | None = None):
         """`filename` is the track's, or None for a tag read from bytes."""
+        # TODO(breaking): change to a Path, with every other path result
         self.filename = filename
         super().__init__(f"no {self.GEOB_KEY} tag" + (f": {filename}" if filename else ""))
 
@@ -203,6 +204,7 @@ class SeratoGeobTag(ID3FileTag):
     def __repr__(self) -> str:
         return str(self._raw_data)
 
+    # TODO(breaking): change to a Path, with every other path result
     @property
     def filename(self) -> str | None:
         """The track file's path, or None for a tag read from bytes."""
