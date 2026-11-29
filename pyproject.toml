@@ -91,7 +91,6 @@ ignore = [
     "PLR2004",  # magic values: the binary formats' constants
     "PLR09",  # too many branches, arguments, or statements
     "TC006",  # quoting the type in cast()
-    "C417",  # map with a lambda: whether one reads better than a comprehension is a call for each case
     # takes any UPPER_CASE name for a constant, so it would swap `assert cls.DEFAULT_ENTRIES == default` to put the
     # expected value first
     "SIM300",
