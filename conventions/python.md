@@ -22,6 +22,8 @@ For every Python repo, whether an app run from its checkout or a package publish
   - **Silencing a finding**: `# pyright: ignore[rule]` with a reason, never a bare `# type: ignore`.
 - **Typing**
   - **Structured data**: A `@dataclass` for a value the code builds, a `TypedDict` for a dict shaped from outside (an API response, a config file), and a `StrEnum` for a fixed set of strings.
+- **Style**
+  - **Mapping a callable**: Where a comprehension only passes each item to an existing callable, with no `if`, unpack a `map` instead: `[*map(str, ids)]`, not `[str(i) for i in ids]`, and `{*map(Path, names)}` for a set. Other types take the `map` directly: `tuple(map(str, ids))`, `frozenset(map(Path, names))`. A comprehension that filters, builds an expression, or would need a `lambda` stays a comprehension.
 - **Layout**
   - **Apps run from their checkout**: List the packages and top-level modules in `[tool.setuptools]`, so the editable install makes them importable anywhere in the venv, and a script in a subfolder runs directly as well as with `python -m`.
 - **Testing**: pytest, with `testpaths` set in `pyproject.toml`, run from the repo root.
