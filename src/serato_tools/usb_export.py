@@ -42,22 +42,22 @@ _STEMS_CRATE_NAME = "Stems"
 def copy_crates_to_usb(
     crate_files: Iterable[str],
     dest_drive_root: str,
-    dest_tracks_dir: str = DEFAULT_DRIVE_TRACKS_DIR,
+    dest_tracks_relpath: str = DEFAULT_DRIVE_TRACKS_DIR,
     root_crate: str | None = None,
     delete_unused_tracks: bool = False,
 ):
     """Copies the crates in `crate_files`, and their tracks, to the drive whose top-level folder is `dest_drive_root`.
 
-    - Every track goes in `dest_tracks_dir` on the drive, `Tracks` by default. Of tracks that share a filename, a later
-      one goes in a subfolder named after its own folder.
+    - Every track goes in `dest_tracks_relpath`, a folder relative to `dest_drive_root`, `Tracks` by default. Of tracks
+      that share a filename, a later one goes in a subfolder named after its own folder.
     - The drive's `_Serato_` folder is replaced by one holding these crates and a database of just their tracks, all
       pointed at the new paths. Smart crates become regular crates of the tracks they hold, keeping their sort,
       columns, and place in the crate order but not their rules, since Serato can't use a smart crate on a drive.
     - A track whose file is already on the drive, unchanged, isn't copied again. Its stems files are copied too.
     - Given `root_crate`, every crate goes inside a crate of that name.
-    - Given `delete_unused_tracks`, every other file under `dest_tracks_dir`, such as a track since taken out of the
-      crates, is deleted. Raises ValueError, before writing anything, if `dest_tracks_dir` isn't a folder inside the
-      drive or there's no track to export, since that would delete more than unused tracks.
+    - Given `delete_unused_tracks`, every other file under `dest_tracks_relpath`, such as a track since taken out of
+      the crates, is deleted. Raises ValueError, before writing anything, if `dest_tracks_relpath` isn't a folder inside
+      the drive or there's no track to export, since that would delete more than unused tracks.
     - A track whose file is missing is skipped, logging an error. Raises FileNotFoundError if every one is missing, such
       as when the library's music is on a drive that isn't plugged in.
     """
@@ -77,9 +77,9 @@ def copy_crates_to_usb(
     # unlike the crate order, a library doesn't necessarily have one
     collapsed_crates = _load_pref_file(CollapsedCrates, missing_level=logging.INFO)
     dest_paths = _dest_track_paths(
-        [os.path.normpath(p) for crate, _ in crates for p in crate.get_track_paths()], dest_tracks_dir
+        [os.path.normpath(p) for crate, _ in crates for p in crate.get_track_paths()], dest_tracks_relpath
     )
-    dest_tracks_path = dest_drive_root_path / dest_tracks_dir
+    dest_tracks_path = dest_drive_root_path / dest_tracks_relpath
     # checked before anything is written, so deleting what the export doesn't hold deletes only unused tracks
     if delete_unused_tracks:
         # not the drive itself, which holds its _Serato_ folder
@@ -164,10 +164,10 @@ def _load_pref_file[T: (CrateOrder, CollapsedCrates)](cls: type[T], missing_leve
         return None
 
 
-def _dest_track_paths(track_paths: list[str], dest_tracks_dir: str) -> dict[str, str]:
+def _dest_track_paths(track_paths: list[str], dest_tracks_relpath: str) -> dict[str, str]:
     """Where on the drive each of `track_paths` goes, relative to its root, by its path as Serato stores it.
 
-    Each goes in `dest_tracks_dir`, unless an earlier one has its filename, when it goes in a subfolder named after
+    Each goes in `dest_tracks_relpath`, unless an earlier one has its filename, when it goes in a subfolder named after
     its own folder. Filenames are compared ignoring case, as a drive formatted FAT32 or exFAT does.
     """
     # strings, as Serato's stored track paths stay: three Paths per track made this four times slower
@@ -177,11 +177,11 @@ def _dest_track_paths(track_paths: list[str], dest_tracks_dir: str) -> dict[str,
         if path in dest_paths:
             continue
         basename = os.path.basename(path)  # noqa: PTH119
-        dest = os.path.join(dest_tracks_dir, basename)  # noqa: PTH118
+        dest = os.path.join(dest_tracks_relpath, basename)  # noqa: PTH118
         folder = os.path.basename(os.path.dirname(path)) or "_"  # noqa: PTH119, PTH120
         subfolders = itertools.chain([folder], (f"{folder} ({n})" for n in itertools.count(2)))
         while dest.casefold() in taken:
-            dest = os.path.join(dest_tracks_dir, next(subfolders), basename)  # noqa: PTH118
+            dest = os.path.join(dest_tracks_relpath, next(subfolders), basename)  # noqa: PTH118
         taken.add(dest.casefold())
         dest_paths[path] = dest
     return dest_paths
