@@ -140,7 +140,7 @@ class Library:
         return files
 
     @staticmethod
-    def find_stems_files(track_path: str) -> list[Path]:
+    def find_stems_files(track_path: str | Path) -> list[Path]:
         """The stems files Serato keeps beside the track at `track_path`, sorted: empty if it has none.
 
         Serato names one after the track without its extension, with the version of the separation before the
