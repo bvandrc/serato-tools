@@ -43,6 +43,7 @@ class MissingTagError(ValueError):
 
     GEOB_KEY: ClassVar[GeobKeys]
 
+    # TODO(breaking): rename filename to path, as the attribute it sets is being renamed
     def __init__(self, filename: str | None = None):
         """`filename` is the track's path, or None for a tag read from bytes."""
         # TODO(breaking): remove, once deprecated in favor of path
