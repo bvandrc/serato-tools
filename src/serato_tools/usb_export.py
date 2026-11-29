@@ -300,6 +300,7 @@ def _delete_unused_tracks(dest_tracks_path: Path, keep: Iterable[Path]):
     remove_empty_folders(dest_tracks_path)
 
 
+# TODO(breaking): remove, as deprecated in favor of Library.find_crate_files
 def get_crate_files(pattern: str) -> list[str]:
     """The crate and smart crate files in the default Serato folder whose name matches `pattern`, as `str`s.
 
