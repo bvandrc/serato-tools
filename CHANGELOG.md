@@ -7,10 +7,11 @@ Each release groups its changes by the part of the package they're in. Within ea
 ### General
 
 - **Feature:** Properties and methods that give a path as a `pathlib.Path`:
-  - `path` on `DatabaseV2`, `Crate`, and `SmartCrate`, the file's path, and on the tag classes (`TrackCuesV2`, `TrackBeatgrid`, ...) and `MissingTagError`, the track file's path.
-    - `abspath` on the database's and crates' `Track`s (from `get_tracks()`), the track file's path.
-  - `serato_path` on `Library`, its folder, and `crate_paths`, its crate and smart crate files.
-  - `get_crate_paths()` on `Crate` and `SmartCrate`, the files `get_crate_files()` gives.
+  - `DatabaseV2`, `Crate`, and `SmartCrate`: `path` — the file's path.
+    - Database's and crates' `Track`s (from `get_tracks()`): `abspath` — the track file's path.
+  - The tag classes (`TrackCuesV2`, `TrackBeatgrid`, ...) and `MissingTagError`: `path` — the track file's path.
+  - `Library`: `serato_path`— its folder, and `crate_paths`— its crate and smart crate files.
+  - `Crate` and `SmartCrate`: `get_crate_paths()`, the files `get_crate_files()` gives.
 
 ### USB Export
 
