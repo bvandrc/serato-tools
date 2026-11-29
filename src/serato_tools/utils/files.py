@@ -55,7 +55,7 @@ def files_not_in(folder: str, keep: Iterable[str]) -> list[str]:
     Paths are compared as a drive compares them, ignoring case and Unicode normalization, so a file in `keep` under a
     name differing only in those isn't listed.
     """
-    keep_keys = set(map(_path_key, keep))
+    keep_keys = {_path_key(path) for path in keep}
     return [
         path
         for dirpath, _, filenames in os.walk(folder)
