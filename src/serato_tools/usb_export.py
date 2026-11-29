@@ -10,7 +10,6 @@ import logging
 import os
 import platform
 import shutil
-import warnings
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -30,6 +29,7 @@ from serato_tools.utils import (
 )
 from serato_tools.utils.bin_file_base import SeratoBinFile
 from serato_tools.utils.files import copy_if_changed, files_not_in, is_inside_dir, remove_empty_folders
+from serato_tools.utils.warn import warn_deprecated
 
 # the local library's files the export reads, besides its crates
 LOCAL_SERATO_DATABASE_PATH = Path(LOCAL_SERATO_DIR, DatabaseV2.FILENAME)
@@ -38,8 +38,6 @@ LOCAL_SERATO_STEMS_CRATE_PATH = Path(LOCAL_SERATO_DIR, Crate.SERATO_STEMS_CRATE_
 DEFAULT_DRIVE_TRACKS_DIR = "Tracks"
 # the crate Serato keeps tracks with stems in, named so in the crate order, never inside a root crate
 _STEMS_CRATE_NAME = "Stems"
-# where a deprecation warning isn't pointed at, so it names the caller's code
-_PACKAGE_DIR = str(Path(__file__).parent) + os.sep
 
 
 def copy_crates_to_usb(
@@ -307,10 +305,8 @@ def get_crate_files(pattern: str) -> list[str]:
     Deprecated, to be removed in the next major version: call `Library().find_crate_files(pattern)` instead, which gives
     `Path`s.
     """
-    warnings.warn(
-        "usb_export.get_crate_files is deprecated and will be removed in a future major version, call Library().find_crate_files instead",
-        DeprecationWarning,
-        skip_file_prefixes=(_PACKAGE_DIR,),
+    warn_deprecated(
+        "usb_export.get_crate_files is deprecated and will be removed in a future major version, call Library().find_crate_files instead"
     )
     return list(map(str, Library(LOCAL_SERATO_DIR).find_crate_files(pattern)))
 

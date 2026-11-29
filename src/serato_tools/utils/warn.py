@@ -1,0 +1,22 @@
+"""Warnings pointed at the caller's code, for something it passed or called that the package warns about.
+
+Internal to the package, not part of its API: these names can change in any release, as `_`-prefixed ones can.
+"""
+
+import os
+import warnings
+from pathlib import Path
+
+# the package's folder: a warning skips its frames, to point at the caller's code even when it came through another of
+# the package's functions (Track.set_track_color calling TrackCuesV2's)
+_PACKAGE_DIR = str(Path(__file__).parent.parent) + os.sep
+
+
+def warn_caller(message: str, category: type[Warning] = UserWarning):
+    """Warns with `message`, pointed at the first frame outside the package: the code that called into it."""
+    warnings.warn(message, category, skip_file_prefixes=(_PACKAGE_DIR,))
+
+
+def warn_deprecated(message: str):
+    """Warns that something the caller used is deprecated, as a `DeprecationWarning` pointed at its code."""
+    warn_caller(message, DeprecationWarning)
