@@ -274,12 +274,14 @@ class Library:
         deleted: list[str] = []
         if delete_files:
             for filepath in given:
-                for file in (filepath, *map(str, self.find_stems_files(filepath))):
-                    path = Path(file)
+                # each file with the path it's reported as: the track's own as the caller spelled it, which str(Path)
+                # would rewrite, and its stems files as found
+                files = [(Path(filepath), filepath), *((path, str(path)) for path in self.find_stems_files(filepath))]
+                for path, reported in files:
                     if path.exists():
                         path.unlink()
-                        logger.info(f"deleted {file}")
-                        deleted.append(file)
+                        logger.info(f"deleted {reported}")
+                        deleted.append(reported)
         return RemoveTrackFilesResult(files_deleted=deleted, library_files_changed=changed)
 
     def set_db_track_tags(
