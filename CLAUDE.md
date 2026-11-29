@@ -44,6 +44,7 @@ Tests import the installed `serato_tools` (editable locally, a regular install i
 
 CI (`.github/workflows/ci.yml`) runs two jobs: `Lint` (pyright, plus Ruff's lint and format checks once) on ubuntu-latest, and `Test` on windows-latest, macos-latest, and ubuntu-latest, both across Python 3.12-3.15.
 - **Required checks:** the `main` ruleset requires these checks by name, so renaming a job or matrix entry means updating the ruleset too.
+- **Releases:** `release.yml` calls `ci.yml` too (its `workflow_call` trigger), and publishes only if it passes.
 - **Benchmarks:** `.github/workflows/benchmark.yml` runs `benchmarks/` on this version and on a baseline, in one job on ubuntu-latest, and fails if any benchmark's fastest round is over 20% slower. It takes minutes, so it doesn't run on PRs, only:
   - on each push to `main`, against `main` before it, so a regression shows on the merge that made it;
   - in `release.yml`, against the previous release, so a release that made the package slower isn't published. For a slowdown that's intended, create the release with `[skip benchmarks]` in its notes, which publishing replaces from the changelog;

@@ -24,6 +24,11 @@ jobs:
         id: build
         uses: bvandrc/bvandrc-conventions/.github/actions/pypi-build@main
 
+  # the lint and tests, as on a PR, so a release is published only from a commit that passes them
+  ci:
+    name: "CI"
+    uses: ./.github/workflows/ci.yml
+
   # the benchmark suite against the previous release, so a release that made the package slower isn't published. For a
   # slowdown that's intended, create the release with "[skip benchmarks]" in its notes, which publishing then replaces
   # from the changelog.
@@ -35,9 +40,9 @@ jobs:
   # in its own job, so only these steps get the publish token
   publish:
     name: "Publish"
-    needs: [build, benchmark]
+    needs: [build, ci, benchmark]
     # also when the benchmarks were skipped, which would otherwise skip this too, but not when they failed
-    if: ${{ !cancelled() && needs.build.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.benchmark.result) }}
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.ci.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.benchmark.result) }}
     runs-on: ubuntu-latest
     environment:
       name: pypi
