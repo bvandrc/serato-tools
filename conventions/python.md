@@ -13,7 +13,7 @@ For every Python repo, whether an app run from its checkout or a package publish
   - **Line length**: Each repo picks its own, set once in `[tool.ruff]`.
   - **Rules**: `select = ["ALL"]`, with an `ignore` list giving each entry's reason in a comment. Whole families first, then single rules from families otherwise on. `extend-select` brings back a rule a family ignore would turn off.
     - **The usual ignores**: Each still needs its own reason in the repo.
-      - **Everywhere**: `D` (docstrings follow `all.md` instead), `CPY`, `COM` and `ISC001` (they conflict with the formatter), and `E501` (the formatter wraps code; what's left is long strings).
+      - **Everywhere**: `D` (docstrings follow `all.md` instead), `CPY`, `COM` and `ISC001` (they conflict with the formatter), `E501` (the formatter wraps code; what's left is long strings), and `C417` (it flags every `map` with a `lambda`, which is a call for each case here).
       - **More than a thin wrapper's code**: usually also `ANN` (pyright checks the types), `PTH`, `FBT`, `EM`, `TD`, `FIX`, `C90`, `N`, `S101`, `TRY003`, `PLR2004`, `PLR09`, and `TC006`.
   - **One-off findings**: A finding that's right as it is gets `# noqa: RULE` and a reason on its own line, not an ignore-list entry. A rule ignored for a set of files (`SLF001` for tests reaching into internals, `T201` for a CLI module that prints) goes in `[tool.ruff.lint.per-file-ignores]`, with a reason.
   - **Imports**: Absolute from the package or repo root. No `sys.path` hacks.
@@ -23,7 +23,7 @@ For every Python repo, whether an app run from its checkout or a package publish
 - **Typing**
   - **Structured data**: A `@dataclass` for a value the code builds, a `TypedDict` for a dict shaped from outside (an API response, a config file), and a `StrEnum` for a fixed set of strings.
 - **Style**
-  - **Mapping a callable**: Where a comprehension only passes each item to an existing callable, with no `if`, pass a `map` to the type instead: `list(map(str, ids))`, not `[str(i) for i in ids]`, and `set(...)`, `tuple(...)`, and `frozenset(...)` the same way. A comprehension that filters, builds an expression, or would need a `lambda` stays a comprehension.
+  - **Mapping a callable**: Where a comprehension only passes each item to an existing callable, with no `if`, pass a `map` to the type instead: `list(map(str, ids))`, not `[str(i) for i in ids]`, and `set(...)`, `tuple(...)`, and `frozenset(...)` the same way. A comprehension that filters (rather than `filter`) or builds a plain expression (`x * 2`, `p.name`) stays a comprehension. A `map` with a `lambda` is a call for each case.
 - **Layout**
   - **Apps run from their checkout**: List the packages and top-level modules in `[tool.setuptools]`, so the editable install makes them importable anywhere in the venv, and a script in a subfolder runs directly as well as with `python -m`.
 - **Testing**: pytest, with `testpaths` set in `pyproject.toml`, run from the repo root.
