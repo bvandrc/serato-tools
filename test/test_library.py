@@ -143,7 +143,28 @@ def test_find_crate_files(folders: LibraryFolders, names: list[str], pattern: st
 def test_find_stems_files(folders: LibraryFolders, files: list[str], found: list[str]):
     for name in files:
         folders.make_track(name)
-    assert Library.find_stems_files(folders.music_path("A.mp3")) == [folders.music_path(name) for name in found]
+    library, track = Library(folders.serato_dir), folders.music_path("A.mp3")
+    assert library.find_stems_files(track) == [folders.music_path(name) for name in found]
+    assert library.find_stems_files(track, use_cached=True) == library.find_stems_files(track), "same when cached"
+
+
+def test_find_stems_files_cached_lists_each_folder_once(folders: LibraryFolders):
+    stems = folders.make_track("A.1.2.serato-stems")
+    library, a, b = Library(folders.serato_dir), folders.music_path("A.mp3"), folders.music_path("B.mp3")
+
+    with mock.patch("serato_tools.library.os.listdir", wraps=os.listdir) as listdir:
+        assert library.find_stems_files(a, use_cached=True) == [stems]
+        assert library.find_stems_files(b, use_cached=True) == []
+        assert listdir.call_count == 1, "cached: the folder listed once, for both of its tracks"
+        library.find_stems_files(a)
+        library.find_stems_files(a)
+        assert listdir.call_count == 3, "not cached: listed again on each call"
+
+    added = folders.make_track("B.1.2.serato-stems")
+    assert library.find_stems_files(b, use_cached=True) == [], (
+        "cached: one added after the folder was listed isn't found"
+    )
+    assert library.find_stems_files(b) == [added]
 
 
 def test_rename_track_file(folders: LibraryFolders, bin_file_writes: list[str]):
@@ -275,10 +296,14 @@ def test_remove_track_files_deletes_their_stems_files(folders: LibraryFolders):
         folders.make_track("Missing.1.2.serato-stems"),
     ]
 
-    result = Library(folders.serato_dir).remove_track_files([removed, missing], delete_files=True)
+    library = Library(folders.serato_dir)
+    assert library.find_stems_files(removed, use_cached=True) == stems[:2]
+
+    result = library.remove_track_files([removed, missing], delete_files=True)
 
     assert not any(map(os.path.exists, stems)), "every stems file deleted, even the missing track's"
     assert result.files_deleted == [removed, *stems], "each track's file, then its stems files"
+    assert library.find_stems_files(removed, use_cached=True) == [], "a cached lookup sees them deleted"
 
 
 def test_remove_track_files_refuses_missing_files(folders: LibraryFolders, bin_file_writes: list[str]):
