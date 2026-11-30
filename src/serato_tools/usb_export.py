@@ -129,9 +129,22 @@ def _copy_crates_to_usb(
     root_crate: str | None = None,
 ) -> None:
     """`copy_crates_to_usb`, taking its arguments by position or by name, and by the deprecated names."""
-    dest_drive_root = _renamed_arg("dest_drive_root", dest_drive_root, "dest_drive_dir", dest_drive_dir)
-    dest_tracks_relpath = _renamed_arg("dest_tracks_relpath", dest_tracks_relpath, "dest_tracks_dir", dest_tracks_dir)
-    dest_root_crate = _renamed_arg("dest_root_crate", dest_root_crate, "root_crate", root_crate)
+
+    def renamed_arg[T](name: str, value: T | None, old_name: str, old_value: T | None) -> T | None:
+        """The argument `name`, given by it or by its deprecated `old_name`, warning for the old one."""
+        if old_value is None:
+            return value
+        if value is not None:
+            raise TypeError(f"copy_crates_to_usb() got {name} and its deprecated name, {old_name}: pass only {name}")
+        warn_deprecated(
+            f"copy_crates_to_usb's {old_name} is deprecated and will be removed in the next major version, "
+            f"pass {name} instead"
+        )
+        return old_value
+
+    dest_drive_root = renamed_arg("dest_drive_root", dest_drive_root, "dest_drive_dir", dest_drive_dir)
+    dest_tracks_relpath = renamed_arg("dest_tracks_relpath", dest_tracks_relpath, "dest_tracks_dir", dest_tracks_dir)
+    dest_root_crate = renamed_arg("dest_root_crate", dest_root_crate, "root_crate", root_crate)
     if dest_drive_root is None:
         raise TypeError("copy_crates_to_usb() missing required argument: 'dest_drive_root'")
     _UsbExport(
@@ -142,18 +155,6 @@ def _copy_crates_to_usb(
         dest_root_crate=dest_root_crate,
         delete_unused_tracks=delete_unused_tracks,
     ).write()
-
-
-def _renamed_arg[T](name: str, value: T | None, old_name: str, old_value: T | None) -> T | None:
-    """`copy_crates_to_usb`'s argument `name`, given by it or by its deprecated `old_name`, warning for the old one."""
-    if old_value is None:
-        return value
-    if value is not None:
-        raise TypeError(f"copy_crates_to_usb() got {name} and its deprecated name, {old_name}: pass only {name}")
-    warn_deprecated(
-        f"copy_crates_to_usb's {old_name} is deprecated and will be removed in the next major version, pass {name} instead"
-    )
-    return old_value
 
 
 @dataclass(frozen=True)
