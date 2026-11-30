@@ -244,7 +244,7 @@ def _with_parents(names: Iterable[str]) -> set[str]:
     return result
 
 
-def _copy_tracks(dest_paths: Mapping[str, str], dest_drive_root: Path) -> set[Path]:
+def _copy_tracks(dest_paths: Mapping[str, str], dest_drive_root: Path) -> set[str]:
     """Copies each track, and its stems files, to its path in `dest_paths` on the drive, unless it's there unchanged.
 
     Returns the paths on the drive of the tracks and stems files it's meant to hold, copied now or before, or whose
@@ -252,16 +252,19 @@ def _copy_tracks(dest_paths: Mapping[str, str], dest_drive_root: Path) -> set[Pa
     """
     logger.info("copying files over...")
 
-    local_drive_root = Path(LOCAL_SERATO_DRIVE, os.sep)
-    not_found: list[Path] = []
-    meant_to_hold: set[Path] = set()
+    # strings, as the track paths are: a Path for each track's file and its copy made this loop four times slower for
+    # 12,000 tracks, so only a stems file, found as a Path, has one
+    local_drive_root = LOCAL_SERATO_DRIVE + os.sep if LOCAL_SERATO_DRIVE else os.sep
+    drive_root = str(dest_drive_root)
+    not_found: list[str] = []
+    meant_to_hold: set[str] = set()
     # one each for the library's folders and the drive's, so each folder is listed once, however many of its tracks
     # there are, rather than once for every track
     src_stems, dest_stems = StemsFinder(), StemsFinder()
 
     for track_path, dest_relpath in tqdm(dest_paths.items(), desc="Copying tracks", unit="track"):
-        src_path = local_drive_root / track_path
-        dest_path = dest_drive_root / dest_relpath
+        src_path = os.path.join(local_drive_root, track_path)  # noqa: PTH118
+        dest_path = os.path.join(drive_root, dest_relpath)  # noqa: PTH118
         # kept whether or not it's copied now, as a track missing from the library still is
         meant_to_hold.add(dest_path)
         found = copy_if_changed(src_path, dest_path)
@@ -270,17 +273,17 @@ def _copy_tracks(dest_paths: Mapping[str, str], dest_drive_root: Path) -> set[Pa
 
         stems_files = src_stems.find(src_path)
         for stems_file in stems_files:
-            stems_dest = dest_path.parent / stems_file.name
+            stems_dest = os.path.join(os.path.dirname(dest_path), stems_file.name)  # noqa: PTH118, PTH120
             meant_to_hold.add(stems_dest)
             if not copy_if_changed(stems_file, stems_dest):
                 # found just now, so gone since; not counted with the tracks, which it isn't one of
                 logger.error(f"does not exist - {stems_file}")
         if not stems_files and not found:
             # a missing track's file on the drive is kept, so its stems files there are too
-            meant_to_hold.update(dest_stems.find(dest_path))
+            meant_to_hold.update(map(str, dest_stems.find(dest_path)))
 
     if dest_paths and len(not_found) == len(dest_paths):
-        uniq_dirs = sorted({str((local_drive_root / d).parent) for d in dest_paths})
+        uniq_dirs = sorted({os.path.dirname(os.path.join(local_drive_root, d)) for d in dest_paths})  # noqa: PTH118, PTH120
         raise FileNotFoundError("none of the tracks were found, in these folders:\n    " + "\n    ".join(uniq_dirs))
 
     for n in not_found:
@@ -288,7 +291,7 @@ def _copy_tracks(dest_paths: Mapping[str, str], dest_drive_root: Path) -> set[Pa
     return meant_to_hold
 
 
-def _delete_unused_tracks(dest_tracks_path: Path, keep: Iterable[Path]):
+def _delete_unused_tracks(dest_tracks_path: Path, keep: Iterable[str]):
     """Deletes every file under `dest_tracks_path` that isn't in `keep`, and any folder left empty.
 
     A file or folder it can't delete is logged as an error and left, and the rest are still deleted.
