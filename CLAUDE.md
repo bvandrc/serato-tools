@@ -28,7 +28,7 @@ pip install -e ".[all,dev]"                                  # all optional deps
 python -m pytest                                                  # full suite
 python -m pytest test/test_crate.py                               # one module
 python -m pytest test/test_crate.py::test_saving_needs_the_crate_extension  # one test
-pyright                                                           # type check (config in pyproject.toml)
+pyright                                                           # type check (config in pyproject.toml); private access is allowed in test/
 ruff check --fix .                                                # lint, and sort imports (config in pyproject.toml); private access is allowed in test/
 ruff format .                                                     # format, line-length 120
 ```
@@ -150,7 +150,7 @@ Each of these accepts *either* a file path / mutagen tagfile *or* raw `bytes` (`
 
 `TrackCuesV2` exposes each entry kind (`CueEntry`, `LoopEntry`, `ColorEntry`, `FlipEntry`, `BpmLockEntry`) as a dataclass, aggregated into `TrackCuesInfo`.
 - **Editing:** `modify_entries(callback)` hands the callback the whole `TrackCuesInfo` and expects a new one back (use `dataclasses.replace`) or `None` for no change.
-- **Converting:** each entry class (and `TrackCuesV1.Entry`) converts with `_parse()` / `_serialize()`, which are internal to its module. Callers go through `modify_entries` and `save()`, so the tag class is the only user, and each call is marked `# noqa: SLF001`, Ruff's check for access to another class's private members.
+- **Converting:** each entry class (and `TrackCuesV1.Entry`) converts with `_parse()` / `_serialize()`, which are internal to its module. Callers go through `modify_entries` and `save()`, so the tag class is the only user, and each call is marked `# noqa: SLF001  # pyright: ignore[reportPrivateUsage]`, Ruff's and pyright's checks for access to another class's private members.
 
 ### Version gating
 
@@ -164,7 +164,7 @@ Both bases refuse unknown formats: `SeratoBinFile._check_version` rejects any `v
   - **The `serato_snap_cues_v2` CLI** (`track_cues_v2:main`) reads a `TrackBeatgrid` from its open file only for `--snap_cues`.
 - `Library` (`library.py`) holds one library folder's `DatabaseV2`, `Crate`s, and `SmartCrate`s, each parsed on first use and then kept.
   - **Whole-library operations:** `rename_track_file` and `remove_track_files` change the files on disk (`remove_track_files` only with `delete_files=True`, which callers must pass, so each call says whether it deletes) and update every one of them that contains the track, saving only those.
-    - With `delete_files=True`, `remove_track_files` deletes each track's stems files too, found by `find_stems_files`, which the USB export also uses: Serato finds a track's stems only by name, beside the track, as `<track name>.<version>.serato-stems`. `rename_track_file` leaves them as they are, until how Serato takes a renamed one is known (#257).
+    - With `delete_files=True`, `remove_track_files` deletes each track's stems files too, found as `find_stems_files` finds them: Serato finds a track's stems only by name, beside the track, as `<track name>.<version>.serato-stems`. The lookup is `StemsFinder`, beside `Library` in `library.py`, which lists each folder once however many of its tracks are looked up; `find_stems_files`, `remove_track_files`, and the USB export all use it, keeping one for a pass over many tracks. `rename_track_file` leaves them as they are, until how Serato takes a renamed one is known (#257).
     - Each returns the paths of the library files it changed, which inside `batch()` aren't written until the block ends: `rename_track_file` as a list, and `remove_track_files` as its `RemoveTrackFilesResult`'s `library_files_changed`, beside `files_deleted`. `rename_track_file` raises `FileExistsError` rather than overwrite a different file at `dest`.
     - Smart crates are included because Serato re-adds a missing path from a smart crate to the database as a blank "?" entry.
     - New operations that have to reach the whole library (database and every crate) belong on `Library`, not on `DatabaseV2`.

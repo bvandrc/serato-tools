@@ -3,6 +3,7 @@
 import fnmatch
 import os
 import re
+from collections import defaultdict
 from collections.abc import Callable, Collection, Generator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -140,19 +141,10 @@ class Library:
         extension: `A.1.2.serato-stems` for `A.mp3`. A track separated again with a newer version can have more than
         one. A name without the version (`A.serato-stems`) counts too. Lists the track's folder, so it finds them whether
         or not the track's own file exists.
+
+        Lists the folder again on each call: for many tracks, keep one `StemsFinder`, which lists each folder once.
         """
-        folder, filename = os.path.split(track_path)
-        name = os.path.splitext(filename)[0]
-        # the version is two numbers, so another track's never matches: A.1.mp3's A.1.1.2.serato-stems has three after
-        # "A". Ignoring case, since Serato runs on case-insensitive filesystems, where the library's path for a track
-        # may differ in case from its file's.
-        pattern = re.compile(rf"{re.escape(name)}(?:\.\d+\.\d+)?{re.escape(STEMS_EXTENSION)}", re.IGNORECASE)
-        try:
-            filenames = os.listdir(folder or os.curdir)
-        except OSError:
-            # its folder is gone, so it has none
-            return []
-        return sorted(os.path.join(folder, f) for f in filenames if pattern.fullmatch(f))
+        return StemsFinder().find(track_path)
 
     def _get_crate_files(self, crate_class: type[CrateBase]) -> list[str]:
         crates_dir = os.path.join(self.serato_dir, crate_class.DIR)
@@ -261,8 +253,10 @@ class Library:
         changed = self._change_bin_files(lambda file: file.remove_tracks(filepaths))
         deleted: list[str] = []
         if delete_files:
+            # one for every track, so each folder is listed once, however many of its tracks there are
+            stems = StemsFinder()
             for filepath in filepaths:
-                for path in (filepath, *self.find_stems_files(filepath)):
+                for path in (filepath, *stems.find(filepath)):
                     if os.path.exists(path):
                         os.remove(path)
                         logger.info(f"deleted {path}")
@@ -361,3 +355,49 @@ class Library:
         if changed:
             self._save_unless_batching(self.database)
         return DeleteAnalysisResult(database_changed=changed, files_written=files_written)
+
+
+class StemsFinder:
+    """Finds tracks' stems files, listing each folder once, the first time one of its tracks is looked up.
+
+    Keep one for a pass over many tracks, which otherwise lists each track's folder once for every track in it. A
+    folder's files are read only once, so a stems file added to it later isn't found.
+    """
+
+    # a stems file's name without its extension, as the track's name and the separation's version after it. The
+    # version is two numbers, so another track's never matches: A.1.mp3's A.1.1.2.serato-stems has three after "A".
+    _VERSIONED_NAME = re.compile(r"(.*)\.\d+\.\d+")
+
+    def __init__(self):
+        # each folder's stems files, by the casefolded name of each track they can belong to
+        self._folders: dict[str, dict[str, list[str]]] = {}
+
+    def find(self, track_path: str) -> list[str]:
+        """The stems files beside the track at `track_path`, sorted, as `Library.find_stems_files` finds them."""
+        folder, filename = os.path.split(track_path)
+        if folder not in self._folders:
+            self._folders[folder] = self._stems_by_track_name(folder)
+        return sorted(self._folders[folder].get(os.path.splitext(filename)[0].casefold(), []))
+
+    @staticmethod
+    def _stems_by_track_name(folder: str) -> dict[str, list[str]]:
+        """Each stems file in `folder`, under the casefolded name of each track it can belong to."""
+        try:
+            filenames = os.listdir(folder or os.curdir)
+        except OSError:
+            # its folder is gone, so it has none
+            return {}
+        by_name: defaultdict[str, list[str]] = defaultdict(list)
+        for filename in filenames:
+            name, extension = os.path.splitext(filename)
+            # ignoring case, since Serato runs on case-insensitive filesystems, where the library's path for a track may
+            # differ in case from its file's
+            if extension.casefold() != STEMS_EXTENSION:
+                continue
+            path = os.path.join(folder, filename)
+            by_name[name.casefold()].append(path)
+            # Serato names it with the separation's version, `A.1.2.serato-stems` for `A.mp3`, so it's also the stems
+            # of the track named without the version
+            if versioned := StemsFinder._VERSIONED_NAME.fullmatch(name):
+                by_name[versioned[1].casefold()].append(path)
+        return by_name

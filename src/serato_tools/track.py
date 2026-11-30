@@ -167,9 +167,9 @@ class Track:
         # a set built in full, not any() over a generator, so that every tag puts its changes in before the one write
         changed = {
             (
-                tag._write_to_tagfile(delete_tags_v1)  # noqa: SLF001
+                tag._write_to_tagfile(delete_tags_v1)  # noqa: SLF001  # pyright: ignore[reportPrivateUsage]
                 if isinstance(tag, TrackCuesV2)
-                else tag._write_to_tagfile()  # noqa: SLF001
+                else tag._write_to_tagfile()  # noqa: SLF001  # pyright: ignore[reportPrivateUsage]
             )
             for tag in self._parsed_tags()
         }
