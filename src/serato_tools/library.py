@@ -156,7 +156,7 @@ class Library:
         return files
 
     def find_stems_files(self, track_path: StrPath, *, use_cached: bool = False) -> list[Path]:
-        """The stems files Serato keeps beside the track at `track_path`, sorted: empty if it has none.
+        """The stems files Serato keeps beside the track at `track_path`, named as on disk and sorted: empty if it has none.
 
         Serato names one after the track without its extension, with the version of the separation before the
         extension: `A.1.2.serato-stems` for `A.mp3`. A track separated again with a newer version can have more than
@@ -433,7 +433,7 @@ class StemsFinder:
         self._folders: dict[str, dict[str, list[Path]]] = {}
 
     def find(self, track_path: StrPath) -> list[Path]:
-        """The stems files beside the track at `track_path`, sorted, as `Library.find_stems_files` finds them."""
+        """The stems files beside the track at `track_path`, as `Library.find_stems_files` finds them."""
         # split as a str, rather than with a Path, since a caller may call find_stems_files for every track
         folder, filename = os.path.split(os.fspath(track_path))
         if folder not in self._folders:
