@@ -38,7 +38,7 @@ class DatabaseV2(SeratoBinFile):
         for track in self.get_tracks():
             if fields.CORRUPT in track.fields and track.get_value(fields.CORRUPT, bool):
                 reason = track.get_value(fields.CORRUPT_REASON, str) if fields.CORRUPT_REASON in track.fields else ""
-                # get_full_path's str, which the result is keyed by, rather than abspath's Path
+                # full_path's str, which the result is keyed by, rather than abspath's Path
                 corrupt[track.full_path] = reason
         return corrupt
 

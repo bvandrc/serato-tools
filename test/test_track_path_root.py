@@ -10,7 +10,7 @@ from serato_tools.library import Library
 from serato_tools.utils import SERATO_TRACK_PATH_ROOT
 from serato_tools.utils.bin_file_base import get_track_path_root
 
-from test.helpers.bin_files import TEST_DATABASE
+from test.helpers.bin_files import TEST_DATABASE, home_relpath
 from test.helpers.files import copy_into, mock_files
 from test.helpers.platforms import POSIX_ONLY, WINDOWS_ONLY
 
@@ -63,17 +63,26 @@ def test_root_of_file_outside_a_serato_folder_is_home_library_root(drive: str, a
     assert get_track_path_root(os.path.join(drive, "Music", "Exported.crate")) == SERATO_TRACK_PATH_ROOT
 
 
-def test_paths_relative_to_given_root(drive: str):
+def drive_crate(serato_dir: str) -> Crate:
+    """A new crate in `serato_dir`, a library folder, so its track paths are relative to that library's drive."""
+    return Crate.new(os.path.join(serato_dir, Crate.DIR, "USB.crate"))
+
+
+def test_paths_relative_to_the_files_drive(drive: str, as_mount: AsMount):
+    as_mount(drive)
+    crate = drive_crate(os.path.join(drive, "_Serato_"))
     track = os.path.join(drive, "Music", "Track.mp3")
-    assert DatabaseV2.get_relative_path(track, drive) == "Music/Track.mp3"
-    assert DatabaseV2.get_full_path("Music/Track.mp3", drive) == track
+    assert crate.get_relative_path(track) == "Music/Track.mp3"
+    assert crate.get_full_path("Music/Track.mp3") == track
 
 
-def test_path_in_a_sibling_of_the_root_is_outside_it(drive: str):
-    # a sibling folder whose name starts with the root's isn't inside it
+def test_path_in_a_sibling_of_the_drive_is_outside_it(drive: str, as_mount: AsMount):
+    as_mount(drive)
+    crate = drive_crate(os.path.join(drive, "_Serato_"))
+    # a sibling folder whose name starts with the drive's isn't inside it
     sibling_track = os.path.join(drive + "2", "Music", "Track.mp3")
-    assert DatabaseV2.get_relative_path(sibling_track, drive) == DatabaseV2.get_relative_path(sibling_track), (
-        "outside root, only the drive is dropped"
+    assert crate.get_relative_path(sibling_track) == home_relpath(sibling_track), (
+        "outside the drive, only the drive letter is dropped"
     )
 
 
@@ -93,10 +102,11 @@ def test_path_in_a_sibling_of_the_root_is_outside_it(drive: str):
     ],
 )
 def test_external_drive_paths(as_mount: AsMount, drive_root: str, track: str, serato_file: str):
-    assert DatabaseV2.get_relative_path(track, drive_root) == "Music/Track.mp3"
-    assert DatabaseV2.get_full_path("Music/Track.mp3", drive_root) == track
     as_mount(drive_root)
     assert get_track_path_root(serato_file) == Path(drive_root)
+    crate = drive_crate(os.path.dirname(serato_file))
+    assert crate.get_relative_path(track) == "Music/Track.mp3"
+    assert crate.get_full_path("Music/Track.mp3") == track
 
 
 def test_external_drive_library_tracks(drive: str, as_mount: AsMount):

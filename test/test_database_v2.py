@@ -2,7 +2,7 @@
 
 from serato_tools.database_v2 import DatabaseV2
 
-from test.helpers.bin_files import MP3_FILENAMES, TEST_DATABASE, TRACKS_DIR
+from test.helpers.bin_files import MP3_FILENAMES, TEST_DATABASE, TRACKS_DIR, home_full_path, home_relpath
 from test.helpers.files import read_bytes, read_text
 
 # the test database parsed, as its __str__ prints it
@@ -29,8 +29,8 @@ def test_get_corrupt_tracks():
         (fields.TRACK, [(fields.FILE_PATH, "Music/Fine.mp3"), (fields.CORRUPT, False)]),
     ]
     assert db.get_corrupt_tracks() == {
-        DatabaseV2.get_full_path("Music/Bad.mp3"): "why",
-        DatabaseV2.get_full_path("Music/No Reason.mp3"): "",
+        home_full_path("Music/Bad.mp3"): "why",
+        home_full_path("Music/No Reason.mp3"): "",
     }
 
 
@@ -43,9 +43,9 @@ def test_set_unanalyzed():
         return [t.relpath for t in db.get_tracks() if not t.get_value(overview_built)]
 
     before = unanalyzed()
-    assert DatabaseV2.get_relative_path(target) not in before
+    assert home_relpath(target) not in before
 
     assert db.set_unanalyzed([target]) is True
-    assert sorted(unanalyzed()) == sorted([*before, DatabaseV2.get_relative_path(target)]), "only the given track"
+    assert sorted(unanalyzed()) == sorted([*before, home_relpath(target)]), "only the given track"
 
     assert db.set_unanalyzed([target]) is False, "no change when it's already marked"

@@ -20,8 +20,9 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** Support libraries on an external drive (e.g. `E:\_Serato_` or `/Volumes/USB/_Serato_`), whose track paths Serato stores relative to that drive's root rather than the home library's drive.
   - Each database and crate finds that root from where its file is, as `track_path_root`.
-  - `get_relative_path` and `get_full_path` take it as an optional `root`.
   - `Library`'s methods, and `copy_crates_to_usb` given such a library as `library`, find and change its tracks there.
+- **[BREAKING]** `get_relative_path` and `get_full_path` are now methods of a database or crate, converting a track path as that file stores it, rather than static methods that assumed the home library's drive.
+  - **Upgrading:** Call them on the database or crate the path is for (`database.get_relative_path(path)`), rather than on its class (`DatabaseV2.get_relative_path(path)`).
 
 ### USB Export
 

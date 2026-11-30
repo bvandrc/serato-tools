@@ -100,6 +100,30 @@ def get_track_path_root(file: StrPath) -> Path:
     return Path(serato_dir.drive, os.sep)
 
 
+def _relative_track_path(filepath: StrPath, root: StrPath) -> str:
+    """`filepath` as Serato stores a track path: relative to `root`, and `/`-separated.
+
+    A path outside `root` just has its drive dropped.
+    """
+    # strings rather than Path, which costs far more per track and doesn't collapse ".." as normpath does
+    path = os.path.normpath(filepath)
+    # with a trailing separator, so "/Volumes/USB" doesn't match "/Volumes/USB2/..."
+    root_prefix = os.path.join(os.path.normpath(root), "")  # noqa: PTH118
+    if os.path.normcase(path).startswith(os.path.normcase(root_prefix)):
+        path = path[len(root_prefix) :]
+    return os.path.splitdrive(path)[1].replace(os.path.sep, "/").lstrip("/")
+
+
+def _full_track_path(filepath: StrPath, root: StrPath) -> str:
+    """The absolute, normalized form of a track path: kept if it has a drive or UNC share, otherwise resolved from
+    `root`."""
+    # strings rather than Path, which costs far more per track and doesn't collapse ".." as normpath does
+    path = os.fspath(filepath)
+    # with no drive, splitdrive's path half is the whole of filepath, so filepath serves both branches
+    drive = os.path.splitdrive(path)[0]
+    return os.path.normpath(path if drive else os.path.join(root, path))  # noqa: PTH118
+
+
 class SeratoBinFile:
     """A Serato database or crate file, parsed into `entries`, a list of (field name, value) pairs.
 
@@ -471,7 +495,7 @@ class SeratoBinFile:
             super().__init__(entries)
 
             self.path_key = path_key
-            # a str, which get_full_path joins faster for every track than a Path
+            # a str, which _full_track_path joins faster for every track than a Path
             self.track_path_root: Final = os.fspath(track_path_root)
 
         @property
@@ -483,7 +507,7 @@ class SeratoBinFile:
         @property
         def full_path(self) -> str:
             """The track's absolute path, which is its `relpath` resolved from `track_path_root`."""
-            return SeratoBinFile.get_full_path(self.relpath, self.track_path_root)
+            return _full_track_path(self.relpath, self.track_path_root)
 
         @property
         def abspath(self) -> Path:
@@ -513,18 +537,28 @@ class SeratoBinFile:
 
         def set_path(self, path: StrPath):
             """Points the track at `path`, stored relative to `track_path_root`, as Serato stores paths."""
-            self.set_value(self.path_key, SeratoBinFile.get_relative_path(path, self.track_path_root))
+            self.set_value(self.path_key, _relative_track_path(path, self.track_path_root))
 
     def _get_track(self, entries: "SeratoBinFile.EntryList"):
         return SeratoBinFile.Track(entries, path_key=self.TRACK_PATH_KEY, track_path_root=self.track_path_root)
 
-    def _relative_path(self, filepath: StrPath) -> str:
-        """`filepath` as this file stores track paths, relative to its `track_path_root`."""
-        return SeratoBinFile.get_relative_path(filepath, self.track_path_root)
+    def get_relative_path(self, filepath: StrPath) -> str:
+        """`filepath` as this file stores a track path: relative to its `track_path_root`, and `/`-separated.
 
-    def _full_path(self, filepath: StrPath) -> str:
-        """The absolute form of a track path stored in this file, resolved from its `track_path_root`."""
-        return SeratoBinFile.get_full_path(filepath, self.track_path_root)
+        A path outside `track_path_root` (on another drive) just has its drive dropped.
+        """
+        return _relative_track_path(filepath, self.track_path_root)
+
+    # TODO(breaking): rename to get_abspath, as a track's abspath is named
+    def get_full_path(self, filepath: StrPath) -> str:
+        """The absolute, normalized form of a track path, as this file resolves it.
+
+        - A path with a drive or UNC share keeps it.
+        - A path without one, which is how Serato stores track paths, is resolved from this file's `track_path_root`.
+
+        Doesn't check that the file exists.
+        """
+        return _full_track_path(filepath, self.track_path_root)
 
     @staticmethod
     def _get_entry_value(entries: "SeratoBinFile.EntryList", field: str) -> "SeratoBinFile.ValueOrNone":
@@ -697,7 +731,7 @@ class SeratoBinFile:
     def get_track_paths(self, include_drive: bool = False) -> list[str]:
         """Each track's path: as stored, with no drive, or with `include_drive`, as an absolute path."""
         # get_full_path's str rather than abspath's Path, which costs more for every track
-        return [self._full_path(t.relpath) if include_drive else t.relpath for t in self.get_tracks()]
+        return [self.get_full_path(t.relpath) if include_drive else t.relpath for t in self.get_tracks()]
 
     def modify_tracks(self, func: Callable[[Track], Track], files: Iterable[StrPath] | None = None) -> bool:
         """
@@ -708,7 +742,7 @@ class SeratoBinFile:
         hold. If this or `func` raises for any track, no track is changed.
         """
         # upper(), as NTFS, FAT32, and exFAT match names ignoring case
-        relpaths = None if files is None else {self._relative_path(f).upper() for f in files}
+        relpaths = None if files is None else {self.get_relative_path(f).upper() for f in files}
         replaced: list[tuple[int, SeratoBinFile.EntryList]] = []
         for i, value in self._entry_lists(SeratoBinFile.Fields.TRACK):
             if relpaths is not None:
@@ -739,7 +773,7 @@ class SeratoBinFile:
 
         Paths match whatever their case, as `modify_tracks` matches its `files`.
         """
-        relpaths = {self._relative_path(f).upper() for f in filepaths}
+        relpaths = {self.get_relative_path(f).upper() for f in filepaths}
         return self.filter_tracks(lambda track: track.relpath.upper() not in relpaths)
 
     def remove_duplicates(self) -> bool:
@@ -794,38 +828,6 @@ class SeratoBinFile:
                 f"invalid field: {field} must be one of: {', '.join(sorted(cls.FIELDS))}\n(see {__file__} for what these keys map to)"
             )
 
-    @staticmethod
-    def get_relative_path(filepath: StrPath, root: StrPath = SERATO_TRACK_PATH_ROOT) -> str:
-        """`filepath` as Serato stores a track path: relative to `root`, and `/`-separated.
-
-        `root` is the folder the library's track paths are relative to, which is a file's `track_path_root`, and
-        defaults to the home library's drive root. A path outside `root` just has its drive dropped.
-        """
-        # strings rather than Path, which costs far more per track and doesn't collapse ".." as normpath does
-        path = os.path.normpath(filepath)
-        # with a trailing separator, so "/Volumes/USB" doesn't match "/Volumes/USB2/..."
-        root_prefix = os.path.join(os.path.normpath(root), "")  # noqa: PTH118
-        if os.path.normcase(path).startswith(os.path.normcase(root_prefix)):
-            path = path[len(root_prefix) :]
-        return os.path.splitdrive(path)[1].replace(os.path.sep, "/").lstrip("/")
-
-    # TODO(breaking): rename to get_abspath, as a track's abspath is named
-    @staticmethod
-    def get_full_path(filepath: StrPath, root: StrPath = SERATO_TRACK_PATH_ROOT) -> str:
-        """Get the absolute, normalized form of a track path.
-
-        - A path with a drive or UNC share keeps it.
-        - A path without one, which is how Serato stores track paths, is resolved from `root`: the folder the library's
-          track paths are relative to, which is a file's `track_path_root`. Defaults to the home library's drive root.
-
-        Doesn't check that the file exists.
-        """
-        # strings rather than Path, which costs far more per track and doesn't collapse ".." as normpath does
-        path = os.fspath(filepath)
-        # with no drive, splitdrive's path half is the whole of filepath, so filepath serves both branches
-        drive = os.path.splitdrive(path)[0]
-        return os.path.normpath(path if drive else os.path.join(root, path))  # noqa: PTH118
-
     def get_entries(self, track_matcher: str | Pattern[str] | None = None) -> Generator[EntryFull, None, None]:
         """Each entry with its field's readable name, as is each entry in a nested entry list.
 
@@ -876,7 +878,7 @@ class SeratoBinFile:
         rules = [cast("SeratoBinFile.ModifyRule", dict(rule)) for rule in rules]
         for rule in rules:
             if "files" in rule:
-                rule["files"] = [self._relative_path(file).upper() for file in rule["files"]]
+                rule["files"] = [self.get_relative_path(file).upper() for file in rule["files"]]
 
         # if every rule is limited to certain files, no other track can change, so skip them entirely
         every_rule_limited = all("files" in rule for rule in rules)
@@ -905,9 +907,9 @@ class SeratoBinFile:
                 if field == self.TRACK_PATH_KEY:
                     maybe_new_val = expect_type(maybe_new_val, str, field)
                     # a str rather than a Path, as modify is often called in a caller's own loop over tracks
-                    if not os.path.exists(self._full_path(maybe_new_val)):  # noqa: PTH110
+                    if not os.path.exists(self.get_full_path(maybe_new_val)):  # noqa: PTH110
                         raise FileNotFoundError(f"set track location to {maybe_new_val}, but doesn't exist")
-                    maybe_new_val = self._relative_path(maybe_new_val)
+                    maybe_new_val = self.get_relative_path(maybe_new_val)
 
                 logger.info(
                     f"Set {field}({self.get_field_name(field)})={maybe_new_val!s} in library for {track.relpath}"

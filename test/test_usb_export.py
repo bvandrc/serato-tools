@@ -18,7 +18,7 @@ from serato_tools.library import Library
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.utils import StrPath, cli, files
 
-from test.helpers.bin_files import LibraryFolders
+from test.helpers.bin_files import LibraryFolders, home_relpath
 from test.helpers.cli import cli_args
 from test.helpers.files import copy_into, mock_files, read_bytes
 from test.helpers.platforms import POSIX_ONLY, WINDOWS_ONLY
@@ -441,7 +441,7 @@ def test_copy_crates_to_usb_copies_a_track_listed_in_two_cases_once(export: Expo
     crate = Crate.new(os.path.join(export.serato_dir, Crate.DIR, "House.crate"))
     # add_tracks skips a path the crate lists in another case
     crate._entries.extend(
-        (Crate.Fields.TRACK, [(Crate.Fields.TRACK_PATH, Crate.get_relative_path(path))]) for path in (track, other_case)
+        (Crate.Fields.TRACK, [(Crate.Fields.TRACK_PATH, home_relpath(path))]) for path in (track, other_case)
     )
     crate.save()
 
