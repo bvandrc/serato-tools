@@ -18,6 +18,7 @@ from re import Pattern
 from typing import (
     Any,
     ClassVar,
+    Final,
     NotRequired,
     TypedDict,
     cast,
@@ -214,9 +215,9 @@ class SeratoBinFile:
         path = Path(file)
         # TODO(breaking): remove, once deprecated in favor of path
         # abspath, since unlike Path.absolute it collapses "..", and unlike Path.resolve it doesn't follow symlinks
-        self.filepath = os.path.abspath(path)  # noqa: PTH100
+        self.filepath: Final = os.path.abspath(path)  # noqa: PTH100
         # the folder this file's track paths are relative to: the root of the drive its library is on
-        self.track_path_root = get_track_path_root(self.filepath)
+        self.track_path_root: Final = get_track_path_root(self.filepath)
 
         # every value's type matches its field's, as checked wherever one comes in (parsing, JSON, set_value), so
         # code reading a value can rely on its field's type rather than check it
@@ -469,7 +470,7 @@ class SeratoBinFile:
 
             self.path_key = path_key
             # a str, which get_full_path joins faster for every track than a Path
-            self.track_path_root = os.fspath(track_path_root)
+            self.track_path_root: Final = os.fspath(track_path_root)
 
         @property
         def relpath(self) -> str:
