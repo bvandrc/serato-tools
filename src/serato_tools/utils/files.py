@@ -24,17 +24,17 @@ def copy_if_changed(src_path: Path, dest_path: Path) -> bool:
     """
     # each file stat'd once, rather than checking exists() before stat(), since this runs for every exported track and
     # a USB drive is slow to answer
-    src = _stat_or_none(src_path)
-    if src is None:
+    src_stat = _stat_or_none(src_path)
+    if src_stat is None:
         return False
-    dest = _stat_or_none(dest_path)
+    dest_stat = _stat_or_none(dest_path)
     if (
-        dest is None
-        or src.st_size != dest.st_size
+        dest_stat is None
+        or src_stat.st_size != dest_stat.st_size
         # copy2 gives the copy src's modification time, but FAT32 stores it to 2 seconds (exFAT to 10 ms), so it
         # rarely matches exactly, which made filecmp's quick check fail and read both files in full on every copy
         or (
-            abs(src.st_mtime - dest.st_mtime) > _COPY_MTIME_TOLERANCE
+            abs(src_stat.st_mtime - dest_stat.st_mtime) > _COPY_MTIME_TOLERANCE
             and not filecmp.cmp(src_path, dest_path, shallow=False)
         )
     ):
