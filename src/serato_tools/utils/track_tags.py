@@ -74,8 +74,7 @@ class NoWaveformError(MissingTagError):
     GEOB_KEY = GeobKeys.WAVEFORM
 
 
-# the track file types open_tagfile opens, by extension
-# uppercase, as each is matched against a file's extension uppercased
+# the track file types open_tagfile opens, by extension, in uppercase, as a file's extension is matched uppercased
 _MP3_EXTENSIONS = (".MP3",)
 _AIFF_EXTENSIONS = (".AIFF", ".AIF")
 TAGFILE_EXTENSIONS = _MP3_EXTENSIONS + _AIFF_EXTENSIONS
