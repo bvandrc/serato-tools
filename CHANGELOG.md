@@ -30,6 +30,8 @@ Each release groups its changes by the part of the package they're in. Within ea
   - A crate order file it can't read is skipped with a warning, as a missing one is, so the drive lists its crates in Serato's default order.
 - **Fix:** Stems files named with their separation's version, as Serato names them (`Track.1.2.serato-stems`), are copied with their track.
   - A track with more than one stems file has them all copied, rather than failing the export.
+- **Fix:** `copy_crates_to_usb` stores tracks' paths relative to the drive when the tracks folder is given as an absolute path on it.
+  - Before, on macOS, `/Volumes/USB/Tracks` was stored as `Volumes/USB/Tracks/...`.
 - **Performance:** Exporting again to a FAT32 or exFAT drive is much faster when few tracks have changed, since unchanged tracks are no longer read in full.
 - **[BREAKING]** `copy_crates_to_usb`'s arguments are renamed to say where each is on the drive:
   - `dest_drive_dir` → `dest_drive_root`: the drive's top-level folder.

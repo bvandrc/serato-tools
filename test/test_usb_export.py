@@ -490,6 +490,17 @@ def test_copy_crates_to_usb_refuses_to_delete_more_than_unused_tracks(export: Ex
     assert os.listdir(export.on_drive("_Serato_")) == ["Old.txt"], "nor anything written"
 
 
+def test_copy_crates_to_usb_stores_an_absolute_tracks_folders_paths_relative_to_the_drive(export: Export):
+    a = export.make_track("A.mp3")
+    export.add_to_database(a)
+
+    export.copy_to_drive([export.make_crate("House", [a])], export.on_drive("DJ", "Tracks"))
+
+    assert os.path.isfile(export.on_drive("DJ", "Tracks", "A.mp3")), "copied"
+    assert Crate(export.on_drive("_Serato_", Crate.DIR, "House.crate")).get_track_paths() == ["DJ/Tracks/A.mp3"]
+    assert export.exported_database().get_track_paths() == ["DJ/Tracks/A.mp3"]
+
+
 def test_copy_crates_to_usb_keeps_a_track_the_drive_lists_decomposed(
     export: Export, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ):
