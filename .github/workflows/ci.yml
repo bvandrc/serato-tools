@@ -3,8 +3,9 @@ name: CI
 on:
   push:
     branches: [ "main" ]
+  # on every PR, whatever its base, so one stacked on another PR's branch is checked before that one merges. The main
+  # ruleset's required checks apply only to PRs into main, so this doesn't change them
   pull_request:
-    branches: [ "main" ]
   workflow_dispatch:
   # from release.yml, so a release is published only from a commit that passes
   workflow_call:

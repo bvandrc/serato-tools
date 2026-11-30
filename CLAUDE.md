@@ -40,7 +40,7 @@ python -m pytest benchmarks --codspeed                            # ...timed, in
 
 Tests import the installed `serato_tools` (editable locally, a regular install in CI) and open fixtures by paths relative to the repo root, so `python -m pytest` only works from there.
 
-CI (`.github/workflows/ci.yml`) runs two jobs: `Lint` (pyright, plus Ruff's lint and format checks once) on ubuntu-latest, and `Test` on windows-latest, macos-latest, and ubuntu-latest, both across Python 3.12-3.15.
+CI (`.github/workflows/ci.yml`) runs two jobs: `Lint` (pyright, plus Ruff's lint and format checks once) on ubuntu-latest, and `Test` on windows-latest, macos-latest, and ubuntu-latest, both across Python 3.12-3.15. It runs on every push to `main` and on every PR, whatever its base, so a PR stacked on another PR's branch is checked before that one merges.
 - **Required checks:** the `main` ruleset requires these checks by name, so renaming a job or matrix entry means updating the ruleset too.
 - **Releases:** `release.yml` publishes only if `ci.yml` passes, which it calls (its `workflow_call` trigger), and if CodSpeed's check on the release's commit passed, which its `benchmark` job reads through the GitHub API. For a slowdown that's intended, accept it or raise the threshold in CodSpeed, then re-run that job.
 - **Benchmarks:** `.github/workflows/benchmark.yml` runs `benchmarks/` under [CodSpeed](https://codspeed.io) on every push to `main`, and on a PR only once it has the `run benchmarks` label (then on each push to it), on one job (ubuntu-latest, Python 3.13). A run takes several times longer than any CI job, which is why a PR has to ask for one. A push to a PR cancels that PR's run still going.
