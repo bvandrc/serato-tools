@@ -11,7 +11,7 @@ from benchmarks.helpers.library import SyntheticLibrary, write_library
 
 @pytest.fixture(scope="session")
 def library(tmp_path_factory: pytest.TempPathFactory) -> SyntheticLibrary:
-    """The synthetic library, written once for the session, which benchmarks only read: use `fresh_library` to change it.
+    """The synthetic library, written once for the session, which benchmarks only read; `fresh_library` changes a copy.
 
     Its track files don't exist, except any a benchmark creates.
     """

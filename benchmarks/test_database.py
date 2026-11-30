@@ -17,8 +17,8 @@ def database(library: SyntheticLibrary) -> DatabaseV2:
     return DatabaseV2(library.database_file)
 
 
-def new_comments():
-    """A different comment on each call, so every round of a benchmark changes the tracks it edits."""
+def unique_comment_func():
+    """A `modify` rule's `func` giving a different comment on each call, so each round changes the tracks it edits."""
     numbers = itertools.count()
     return lambda *_: f"Comment {next(numbers)}"
 
@@ -51,11 +51,11 @@ def test_search_tracks(benchmark: BenchmarkFixture, database: DatabaseV2):
 
 def test_modify_one_track(benchmark: BenchmarkFixture, database: DatabaseV2, library: SyntheticLibrary):
     track = library.track_paths[TRACK_COUNT // 2]
-    benchmark(database.modify, [{"field": DatabaseV2.Fields.COMMENT, "files": [track], "func": new_comments()}])
+    benchmark(database.modify, [{"field": DatabaseV2.Fields.COMMENT, "files": [track], "func": unique_comment_func()}])
 
 
 def test_modify_every_track(benchmark: BenchmarkFixture, database: DatabaseV2):
-    benchmark(database.modify, [{"field": DatabaseV2.Fields.COMMENT, "func": new_comments()}])
+    benchmark(database.modify, [{"field": DatabaseV2.Fields.COMMENT, "func": unique_comment_func()}])
 
 
 def test_modify_tracks_unchanged(benchmark: BenchmarkFixture, database: DatabaseV2):
