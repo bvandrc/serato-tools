@@ -81,6 +81,20 @@ def copy_crates_to_usb(
     ).write()
 
 
+@dataclass(frozen=True)
+class _ExportedCrate:
+    """A crate the export writes to the drive."""
+
+    crate: Crate | SmartCrate
+    # its name on the drive, under the root crate if given
+    dest_name: str
+
+    @property
+    def dest_path(self) -> Path:
+        """Its path in the drive's `_Serato_` folder."""
+        return Path(Crate.DIR, self.dest_name + Crate.EXTENSION)
+
+
 class _UsbExport:
     """One export of crates to a drive, as `copy_crates_to_usb` describes it.
 
@@ -114,17 +128,17 @@ class _UsbExport:
         self.dest_root_crate: Final = dest_root_crate
         self.delete_unused_tracks: Final = delete_unused_tracks
 
-        # each crate, with its name on the drive, which needs dest_root_crate
+        # their names on the drive need dest_root_crate
         self.crates: Final = tuple(
-            (open_crate_file(file), self._dest_crate_name(file.stem))
+            _ExportedCrate(crate=open_crate_file(file), dest_name=self._dest_crate_name(file.stem))
             for file in map(Path, crate_files)
             if not file.is_dir()
         )
         # the names of the exported crates on the drive, and of every crate they're subcrates of
-        self.dest_crate_names: Final = frozenset(self._with_parents(name for _, name in self.crates))
+        self.dest_crate_names: Final = frozenset(self._with_parents(c.dest_name for c in self.crates))
         # where on the drive each track goes, relative to its root, by its path as Serato stores it
         self.dest_paths: Final[Mapping[str, str]] = self._dest_track_paths(
-            [os.path.normpath(p) for crate, _ in self.crates for p in crate.get_track_paths()], dest_tracks_relpath
+            [os.path.normpath(p) for c in self.crates for p in c.crate.get_track_paths()], dest_tracks_relpath
         )
 
         # checked before anything is written, so deleting what the export doesn't hold deletes only unused tracks
@@ -146,7 +160,7 @@ class _UsbExport:
         Reads the rest of the library first, so a file that can't be read leaves the drive as it was.
         """
         # each crate to write to the drive, with its path in the drive's _Serato_ folder
-        dest_crates = [(crate, Path(Crate.DIR, name + Crate.EXTENSION)) for crate, name in self.crates]
+        dest_crates = [(c.crate, c.dest_path) for c in self.crates]
         # parsed afresh rather than taken from library.database and library.crates: the export filters and re-points
         # the tracks of what it parses, which in the Library's own copies a later library.save() would write over its
         # files
