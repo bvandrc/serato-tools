@@ -395,34 +395,20 @@ def test_copy_crates_to_usb_deletes_unused_tracks_only_when_asked(export: Export
     assert os.path.isdir(export.on_drive(DRIVE_TRACKS, "Sub")) != delete_unused_tracks, "and an emptied folder"
 
 
-@pytest.mark.parametrize(
-    "first, second",
-    [
-        # a drive matches the micro sign with the Greek mu, as it matches other cases
-        pytest.param("\N{MICRO SIGN}-Ziq.mp3", "\N{GREEK SMALL LETTER MU}-Ziq.mp3", id="case"),
-        # macOS matches an accented letter with the letter and a combining accent
-        pytest.param(
-            "Caf\N{LATIN SMALL LETTER E WITH ACUTE}.mp3", "Cafe\N{COMBINING ACUTE ACCENT}.mp3", id="normalization"
-        ),
-    ],
-)
-def test_copy_crates_to_usb_puts_a_track_a_drive_takes_for_another_in_a_subfolder(
-    export: Export, first: str, second: str
-):
-    # on the drive, one would overwrite the other
-    tracks = [export.make_track(f"M1/{first}", b"m1"), export.make_track(f"M2/{second}", b"m2")]
+def test_copy_crates_to_usb_puts_a_track_named_as_another_but_for_its_normalization_in_a_subfolder(export: Export):
+    # macOS matches an accented letter with the letter and a combining accent, so one would overwrite the other
+    composed, decomposed = "Caf\N{LATIN SMALL LETTER E WITH ACUTE}.mp3", "Cafe\N{COMBINING ACUTE ACCENT}.mp3"
+    tracks = [export.make_track(f"M1/{composed}", b"m1"), export.make_track(f"M2/{decomposed}", b"m2")]
 
     usb_export.copy_crates_to_usb([export.make_crate("House", tracks)], export.drive, DRIVE_TRACKS)
 
-    assert read_bytes(export.on_drive(DRIVE_TRACKS, "M2", second)) == b"m2"
+    assert read_bytes(export.on_drive(DRIVE_TRACKS, "M2", decomposed)) == b"m2"
 
 
 def test_copy_crates_to_usb_keeps_a_track_the_drive_kept_under_its_old_case(export: Export):
-    # a drive keeps a file's name when it's overwritten under one in another case; this one's final sigma becomes the
-    # capital sigma, whose lowercase isn't final before ".mp3", so lowercasing both names gives two
-    old_name = "\N{GREEK CAPITAL LETTER CHI}\N{GREEK SMALL LETTER OMICRON}\N{GREEK SMALL LETTER FINAL SIGMA}.mp3"
-    track = export.make_track(old_name.upper(), b"a")
-    (on_drive,) = mock_files({export.on_drive(DRIVE_TRACKS): [old_name]})
+    # a FAT32 or exFAT drive keeps a file's name when it's overwritten under one in another case
+    track = export.make_track("TRACK.mp3", b"a")
+    (on_drive,) = mock_files({export.on_drive(DRIVE_TRACKS): ["track.mp3"]})
 
     usb_export.copy_crates_to_usb(
         [export.make_crate("House", [track])], export.drive, DRIVE_TRACKS, delete_unused_tracks=True

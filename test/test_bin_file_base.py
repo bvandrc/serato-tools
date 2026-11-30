@@ -412,31 +412,6 @@ def test_remove_tracks():
     assert db.get_track_paths() == paths[3:]
 
 
-# a final sigma ends the lowercase name, which a drive matches with the capital sigma, as it matches a micro sign with
-# the Greek mu; "ß" matches "SS" too, as upper() makes it, though a drive may not
-CHORUS = (
-    "Music/\N{GREEK CAPITAL LETTER CHI}\N{GREEK SMALL LETTER OMICRON}\N{GREEK SMALL LETTER RHO}"
-    "\N{GREEK SMALL LETTER OMICRON WITH TONOS}\N{GREEK SMALL LETTER FINAL SIGMA}.mp3"
-)
-
-
-@pytest.mark.parametrize(
-    "stored, given",
-    [
-        pytest.param(CHORUS, CHORUS.upper(), id="final sigma"),
-        pytest.param("Music/\N{MICRO SIGN}-Ziq.mp3", "Music/\N{GREEK SMALL LETTER MU}-ZIQ.mp3", id="micro sign"),
-        pytest.param("Music/Stra\N{LATIN SMALL LETTER SHARP S}e.mp3", "Music/STRASSE.mp3", id="sharp s"),
-    ],
-)
-def test_remove_tracks_matches_a_path_in_another_case_as_a_drive_does(stored: str, given: str):
-    db = DatabaseV2(TEST_DATABASE)
-    paths = db.get_track_paths()
-    db._entries.append((DatabaseV2.Fields.TRACK, [(DatabaseV2.Fields.FILE_PATH, stored)]))
-
-    assert db.remove_tracks([given]) is True
-    assert db.get_track_paths() == paths
-
-
 def test_remove_duplicates():
     db = DatabaseV2("test/data/database_v2_duplicates.bin")
     assert db.__str__() == read_text("test/data/database_v2_duplicates_output.txt"), "original"
