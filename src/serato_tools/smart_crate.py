@@ -323,16 +323,18 @@ def main():
             help=f"COMPARISON VALUE for the {field.name.lower()} rule, or DELETE",
         )
     parser.set_defaults(rule_args=[])
-    # argparse matches options by case, so lowercase a rule field option given in another case (--GROUPING); only
-    # exact field names are touched, so a value is never changed
-    option_by_upper = {option.upper(): option for option in option_by_field.values()}
-    args = Args(**vars(parser.parse_args([option_by_upper.get(arg.upper(), arg) for arg in sys.argv[1:]])))
+    # argparse matches options by case, so lowercase any argument that is a rule field option in another case
+    # (--GROUPING), as the options are; every other argument is left as it is
+    options = set(option_by_field.values())
+    args = Args(
+        **vars(parser.parse_args([arg.casefold() if arg.casefold() in options else arg for arg in sys.argv[1:]]))
+    )
 
     # each rule's field, and its comparison and value, or None to delete it; checked before any crate is changed
     rules: list[tuple[SmartCrate.RuleField, tuple[SmartCrate.RuleComparison, str] | None]] = []
     for field, rule_arg in args.rule_args:
         option = option_by_field[field]
-        if len(rule_arg) == 1 and rule_arg[0].upper() == "DELETE":
+        if len(rule_arg) == 1 and rule_arg[0].casefold() == "delete":
             rules.append((field, None))
         elif len(rule_arg) == 2:
             comparison_name, value = rule_arg

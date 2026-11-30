@@ -28,7 +28,13 @@ from serato_tools.utils import (
     logger,
 )
 from serato_tools.utils.bin_file_base import SeratoBinFile
-from serato_tools.utils.files import copy_if_changed, files_not_in, is_inside_dir, remove_empty_folders
+from serato_tools.utils.files import (
+    copy_if_changed,
+    drive_path_key,
+    files_not_in,
+    is_inside_dir,
+    remove_empty_folders,
+)
 from serato_tools.utils.warn import warn_deprecated
 
 # the folder on the drive the tracks go in, unless the caller names another
@@ -164,7 +170,7 @@ def _dest_track_paths(track_paths: list[str], dest_tracks_relpath: StrPath) -> d
     """Where on the drive each of `track_paths` goes, relative to its root, by its path as Serato stores it.
 
     Each goes in `dest_tracks_relpath`, unless an earlier one has its filename, when it goes in a subfolder named after
-    its own folder. Filenames are compared ignoring case, as a drive formatted FAT32 or exFAT does.
+    its own folder. Filenames are compared as a drive compares them, ignoring case and Unicode normalization.
     """
     # strings, as Serato's stored track paths stay: three Paths per track made this four times slower
     dest_paths: dict[str, str] = {}
@@ -176,9 +182,9 @@ def _dest_track_paths(track_paths: list[str], dest_tracks_relpath: StrPath) -> d
         dest = os.path.join(dest_tracks_relpath, basename)  # noqa: PTH118
         folder = os.path.basename(os.path.dirname(path)) or "_"  # noqa: PTH119, PTH120
         subfolders = itertools.chain([folder], (f"{folder} ({n})" for n in itertools.count(2)))
-        while dest.casefold() in taken:
+        while drive_path_key(dest) in taken:
             dest = os.path.join(dest_tracks_relpath, next(subfolders), basename)  # noqa: PTH118
-        taken.add(dest.casefold())
+        taken.add(drive_path_key(dest))
         dest_paths[path] = dest
     return dest_paths
 

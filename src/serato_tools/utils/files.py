@@ -1,4 +1,5 @@
-"""Copying files to a drive only when they've changed, and finding and clearing out the ones a folder no longer needs.
+"""Copying files to a drive only when they've changed, finding and clearing out the ones a folder no longer needs, and
+comparing paths as a drive does.
 
 Internal to the package, not part of its API: these names can change in any release, as `_`-prefixed ones can.
 """
@@ -54,11 +55,14 @@ def _stat_or_none(path: Path) -> os.stat_result | None:
         return None
 
 
-def _path_key(path: Path) -> str:
-    """`path` as a drive compares paths: ignoring case and Unicode normalization."""
+def drive_path_key(path: str | Path) -> str:
+    """`path` as a drive compares paths, ignoring case and Unicode normalization.
+
+    Some names a drive holds as two files match too (`ß` matches `ss`), as with any `upper()` match (#283).
+    """
     # a FAT32 or exFAT drive keeps a file's old name when it's overwritten under one differing in case, and macOS lists
     # an HFS+ drive's filenames decomposed (NFD), while paths from elsewhere are usually composed
-    return unicodedata.normalize("NFC", str(path)).casefold()
+    return unicodedata.normalize("NFC", str(path)).upper()
 
 
 def files_not_in(folder: Path, keep: Iterable[Path]) -> list[Path]:
@@ -67,12 +71,13 @@ def files_not_in(folder: Path, keep: Iterable[Path]) -> list[Path]:
     Paths are compared as a drive compares them, ignoring case and Unicode normalization, so a file in `keep` under a
     name differing only in those isn't listed.
     """
-    keep_keys = {_path_key(path) for path in keep}
+    # drive_path_key errs toward a match, so a file is at worst kept when it isn't needed, never deleted when it is
+    keep_keys = set(map(drive_path_key, keep))
     return [
         path
         for dirpath, _, filenames in folder.walk()
         for filename in filenames
-        if _path_key(path := dirpath / filename) not in keep_keys
+        if drive_path_key(path := dirpath / filename) not in keep_keys
     ]
 
 
