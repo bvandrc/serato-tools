@@ -87,18 +87,19 @@ def open_tagfile(file: ID3FileOrPath) -> ID3File:
     """
     if not isinstance(file, (str, os.PathLike)):
         return file
-    path = Path(file)
-    extension = path.suffix.lower()
+    extension = Path(file).suffix.lower()
     try:
+        # `file` as given, which the tag's filename is then made from, rather than a Path of it, which would rewrite a
+        # str's spelling
         if extension in _MP3_EXTENSIONS:
-            return MP3(path)
+            return MP3(file)
         if extension in _AIFF_EXTENSIONS:
-            return AIFF(path)
+            return AIFF(file)
     except Exception as e:
         # mutagen's errors don't always name the file
-        e.add_note(f"file: {path}")
+        e.add_note(f"file: {file}")
         raise
-    raise ValueError(f"unsupported file type (only .mp3, .aiff, and .aif are supported): {path}")
+    raise ValueError(f"unsupported file type (only .mp3, .aiff, and .aif are supported): {file}")
 
 
 def del_tag(tagfile: ID3File, key: str) -> bool:

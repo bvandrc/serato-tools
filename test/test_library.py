@@ -323,17 +323,34 @@ def test_remove_track_files_lists_each_file_as_its_path_was_given(folders: Libra
     )
 
 
-def test_remove_track_files_refuses_missing_files(folders: LibraryFolders, file_writes: list[str]):
-    present, missing = folders.make_track("Present.mp3"), folders.music_path("Missing.mp3")
+# a name too long for the filesystem, which Path.exists raises for on Python 3.12 and 3.13
+TOO_LONG_NAME = f"{'M' * 300}.mp3"
+
+
+@pytest.mark.parametrize(
+    "name", [pytest.param("Missing.mp3", id="missing"), pytest.param(TOO_LONG_NAME, id="too long")]
+)
+def test_remove_track_files_refuses_missing_files(folders: LibraryFolders, file_writes: list[str], name: str):
+    present, missing = folders.make_track("Present.mp3"), folders.music_path(name)
     folders.add_to_database(present, missing)
     file_writes.clear()
 
-    with pytest.raises(FileNotFoundError, match=re.escape("Missing.mp3")):
+    with pytest.raises(FileNotFoundError, match=re.escape(name)):
         Library(folders.serato_dir).remove_track_files([present, missing], delete_files=True, missing_ok=False)
 
     assert os.path.exists(present), "the other file kept"
     assert file_writes == [], "nothing saved"
     assert relpath(present) in track_paths(DatabaseV2(folders.db_file)), "db unchanged"
+
+
+def test_remove_track_files_skips_a_file_it_cant_stat(folders: LibraryFolders):
+    too_long = folders.music_path(TOO_LONG_NAME)
+    folders.add_to_database(too_long)
+
+    result = Library(folders.serato_dir).remove_track_files([too_long], delete_files=True)
+
+    assert result.files_deleted == [], "none deleted, as for a missing file"
+    assert relpath(too_long) not in track_paths(DatabaseV2(folders.db_file)), "removed from the db"
 
 
 def test_batch_writes_each_changed_file_once(folders: LibraryFolders, file_writes: list[str]):

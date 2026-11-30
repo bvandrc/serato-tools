@@ -900,11 +900,13 @@ class SeratoBinFile:
         def relocate(track: SeratoBinFile.Track) -> SeratoBinFile.Track:
             nonlocal new_dir
             track_path = track.abspath
-            if track_path.is_file():
+            # os.path's checks, which are False for a path they can't stat, where Path's raise on Python 3.12 and 3.13
+            # for one in a folder the user may not read, or with too long a name, which then isn't reported missing
+            if os.path.isfile(track_path):  # noqa: PTH113
                 return track
             print(f"missing: {track_path}")  # noqa: T201
             new_location = None
-            if new_dir is not None and (in_new_dir := new_dir / track_path.name).is_file():
+            if new_dir is not None and os.path.isfile(in_new_dir := new_dir / track_path.name):  # noqa: PTH113
                 new_location = in_new_dir
             while not new_location:
                 answer = os.path.normpath(
@@ -915,10 +917,10 @@ class SeratoBinFile:
                 if answer == "s":
                     return track
                 answer_path = Path(answer)
-                if answer_path.is_dir():
+                if os.path.isdir(answer_path):  # noqa: PTH112
                     new_dir = answer_path
                     answer_path = new_dir / track_path.name
-                if answer_path.exists():
+                if os.path.exists(answer_path):  # noqa: PTH110
                     new_location = answer_path
             print(f"   new_location: {new_location}")  # noqa: T201
             track.set_path(new_location)
