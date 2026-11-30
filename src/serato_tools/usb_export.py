@@ -66,12 +66,12 @@ def copy_crates_to_usb(
       changes only the copies it writes to the drive, never `library` or its files.
     """
     _UsbExport(
-        crate_files,
-        dest_drive_root,
-        dest_tracks_relpath,
-        root_crate,
-        delete_unused_tracks,
-        library or Library(LOCAL_SERATO_DIR),
+        library=library or Library(LOCAL_SERATO_DIR),
+        crate_files=crate_files,
+        dest_drive_root=dest_drive_root,
+        dest_tracks_relpath=dest_tracks_relpath,
+        root_crate=root_crate,
+        delete_unused_tracks=delete_unused_tracks,
     ).write()
 
 
@@ -86,12 +86,13 @@ class _UsbExport:
 
     def __init__(
         self,
+        *,
+        library: Library,
         crate_files: Iterable[StrPath],
         dest_drive_root: StrPath,
         dest_tracks_relpath: StrPath,
         root_crate: str | None,
         delete_unused_tracks: bool,
-        library: Library,
     ):
         self.dest_drive_root: Final = Path(dest_drive_root)
         if not self.dest_drive_root.is_dir():
