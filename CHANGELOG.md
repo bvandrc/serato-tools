@@ -53,7 +53,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 ### Library
 
 - **Feature:** `Library.remove_track_files` takes `delete_files`, `True` by default as before, and with `False` removes the tracks from the library but keeps their files.
-  - Leaving it out is deprecated.
+  - Leaving the arg out is deprecated; it will be required in the next major version.
 - **Fix:** `Library.remove_track_files` with `delete_files=True` deletes the tracks' stems files too, and lists them in `files_deleted`.
 - **Feature:** `Library.remove_track_files` takes `missing_ok`, and with `delete_files=True, missing_ok=False` raises `FileNotFoundError` for track files that don't exist, before changing anything.
 - **Feature:** Add `Library.find_stems_files(track_path)`, which finds the stems files Serato keeps beside a track.
