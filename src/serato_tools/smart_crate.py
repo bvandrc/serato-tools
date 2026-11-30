@@ -338,7 +338,7 @@ def main():
             except KeyError:
                 parser.error(f"{option}: unknown comparison {comparison_name}, must be one of: {comparisons}")
             try:
-                SmartCrate._coerce_rule_value(comparison, value)  # noqa: SLF001
+                SmartCrate._coerce_rule_value(comparison, value)  # noqa: SLF001  # pyright: ignore[reportPrivateUsage]
             except ValueError:
                 parser.error(f"{option}: {comparison_name} compares whole numbers, got {value}")
             rules.append((field, (comparison, value)))
