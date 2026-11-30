@@ -69,10 +69,6 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** Add `Crate.SUBCRATE_SEPARATOR` (`%%`) and `SmartCrate.SUBCRATE_SEPARATOR` (`≫≫`), which join a subcrate's name to its parents' in its filename and Serato's crate lists, and `split_crate_name` (`serato_tools.library`), which splits either kind's name into its parts.
 
-### Database / Crates
-
-- **Deprecated:** Setting a database's or crate's `filepath`, which will be read-only in the next major version; pass the other path to `save()` instead.
-
 ## [6.0.2] - 2026-11-24
 
 ### Smart Crates

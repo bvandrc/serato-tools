@@ -639,14 +639,6 @@ def test_loads_and_saves_path_objects(tmp_dir: str, cls: type[SeratoBinFile], fi
     assert cls(json_file).to_bytes() == file.to_bytes(), "written and read back as JSON"
 
 
-def test_setting_filepath_is_deprecated_but_still_moves_the_file(crate_file: str, tmp_dir: str):
-    crate = Crate(crate_file)
-    moved = os.path.join(tmp_dir, "Moved.crate")
-    with pytest.warns(DeprecationWarning, match=r"setting Crate\.filepath is deprecated"):
-        crate.filepath = moved
-    assert crate.path == Path(moved)
-
-
 @pytest.mark.parametrize(
     "field, value",
     [

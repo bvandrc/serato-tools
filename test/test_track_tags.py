@@ -20,13 +20,7 @@ from serato_tools.utils.track_tags import ID3FileTag, get_geob
 
 from test.helpers.cli import cli_args
 from test.helpers.files import read_bytes
-from test.helpers.track_tags import (
-    GEOB_DATA,
-    TEST_MP3,
-    copy_mp3_with_empty_id3,
-    copy_mp3_without_id3,
-    tagfile_saves,
-)
+from test.helpers.track_tags import GEOB_DATA, TEST_MP3, copy_mp3_with_empty_id3, copy_mp3_without_id3, tagfile_saves
 
 GEOB_TAG_CLASSES = tuple(GEOB_DATA)
 # all but TrackWaveform, which is read-only

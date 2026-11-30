@@ -25,7 +25,6 @@ from typing import (
 )
 
 from serato_tools.utils import SERATO_DRIVE, StrPath, logger
-from serato_tools.utils.warn import warn_deprecated
 
 
 class DataTypeError(Exception):
@@ -621,14 +620,6 @@ class SeratoBinFile:
     def filepath(self) -> str:
         """The file's absolute path, as a `str`: `path`."""
         return self._filepath
-
-    @filepath.setter
-    def filepath(self, value: StrPath):
-        warn_deprecated(
-            f"setting {type(self).__name__}.filepath is deprecated, and a future major version will make it read-only: "
-            "pass the other path to save() instead, which writes it whether or not the file changed"
-        )
-        self._filepath = os.path.abspath(value)  # noqa: PTH100
 
     @property
     def has_changed(self) -> bool:
