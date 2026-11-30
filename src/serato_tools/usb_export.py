@@ -83,9 +83,9 @@ def copy_crates_to_usb(
     if (stems_crate_path := library.serato_path / Crate.SERATO_STEMS_CRATE_PATH).exists():
         drive_crates.append((Crate(stems_crate_path), Path(Crate.SERATO_STEMS_CRATE_PATH)))
     database = DatabaseV2(library.serato_path / DatabaseV2.FILENAME)
-    crate_order = _load_pref_file(CrateOrder, library, missing_level=logging.WARNING)
+    crate_order = _load_pref_file(CrateOrder, library.serato_path, missing_level=logging.WARNING)
     # unlike the crate order, a library doesn't necessarily have one
-    collapsed_crates = _load_pref_file(CollapsedCrates, library, missing_level=logging.INFO)
+    collapsed_crates = _load_pref_file(CollapsedCrates, library.serato_path, missing_level=logging.INFO)
     dest_paths = _dest_track_paths(
         [os.path.normpath(p) for crate, _ in crates for p in crate.get_track_paths()], dest_tracks_relpath
     )
@@ -142,13 +142,13 @@ def _drive_crate_name(name: str, root_crate: str | None) -> str:
     return f"{root_crate}%%{name}" if root_crate else name
 
 
-def _load_pref_file[T: (CrateOrder, CollapsedCrates)](cls: type[T], library: Library, missing_level: int) -> T | None:
-    """The library's crate order or collapsed crates, or None if it has none, logged at `missing_level`, or if
-    it can't be read, logging a warning.
+def _load_pref_file[T: (CrateOrder, CollapsedCrates)](cls: type[T], serato_dir: Path, missing_level: int) -> T | None:
+    """The crate order or collapsed crates in the library folder `serato_dir`, or None if it has none, logged at
+    `missing_level`, or if it can't be read, logging a warning.
 
     The drive then gets no such file, and Serato lists its crates in its default order, or shows them all expanded.
     """
-    file = library.serato_path / cls.FILENAME
+    file = serato_dir / cls.FILENAME
     if not file.is_file():
         logger.log(missing_level, f"no {cls.FILENAME} to copy: {file}")
         return None
