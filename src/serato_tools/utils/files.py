@@ -54,11 +54,11 @@ def _stat_or_none(path: Path) -> os.stat_result | None:
         return None
 
 
-def _path_key(path: str) -> str:
+def _path_key(path: Path) -> str:
     """`path` as a drive compares paths: ignoring case and Unicode normalization."""
     # a FAT32 or exFAT drive keeps a file's old name when it's overwritten under one differing in case, and macOS lists
     # an HFS+ drive's filenames decomposed (NFD), while paths from elsewhere are usually composed
-    return unicodedata.normalize("NFC", path).casefold()
+    return unicodedata.normalize("NFC", str(path)).casefold()
 
 
 def files_not_in(folder: Path, keep: Iterable[Path]) -> list[Path]:
@@ -67,14 +67,12 @@ def files_not_in(folder: Path, keep: Iterable[Path]) -> list[Path]:
     Paths are compared as a drive compares them, ignoring case and Unicode normalization, so a file in `keep` under a
     name differing only in those isn't listed.
     """
-    keep_keys = {_path_key(str(path)) for path in keep}
-    # os.walk's names, rather than Path.walk's Paths: the drive's tracks folder holds a file for every track, and a Path
-    # for each made this 4.5 times slower for 12,000, so only a file that isn't kept gets one
+    keep_keys = {_path_key(path) for path in keep}
     return [
-        Path(path)
-        for dirpath, _, filenames in os.walk(folder)
+        path
+        for dirpath, _, filenames in folder.walk()
         for filename in filenames
-        if _path_key(path := os.path.join(dirpath, filename)) not in keep_keys  # noqa: PTH118
+        if _path_key(path := dirpath / filename) not in keep_keys
     ]
 
 

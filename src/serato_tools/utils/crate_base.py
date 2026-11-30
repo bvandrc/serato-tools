@@ -85,13 +85,11 @@ class CrateBase(SeratoBinFile):
     def add_tracks_from_dir(self, dir: StrPath, replace: bool = False):  # noqa: A002
         """Adds every file directly in `dir` but hidden ones, such as `.DS_Store`; with `replace`, first removes every
         track that isn't one of them."""
-        # listdir's names, rather than iterdir's Paths, since this runs for every track in the folder: a Path for each
-        # listed a 12,000-file folder 2.6 times slower
         dir_tracks = [
-            self.get_relative_path(path)
-            for name in os.listdir(dir)  # noqa: PTH208
+            self.get_relative_path(str(path))
+            for path in Path(dir).iterdir()
             # not a subfolder, which isn't a track
-            if not name.startswith(".") and os.path.isfile(path := os.path.join(dir, name))  # noqa: PTH113, PTH118
+            if not path.name.startswith(".") and path.is_file()
         ]
 
         if replace:

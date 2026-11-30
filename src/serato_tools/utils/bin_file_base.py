@@ -860,7 +860,8 @@ class SeratoBinFile:
 
                 if field == self.TRACK_PATH_KEY:
                     maybe_new_val = expect_type(maybe_new_val, str, field)
-                    if not Path(SeratoBinFile.get_full_path(maybe_new_val)).exists():
+                    # a str rather than a Path, as modify is often called in a caller's own loop over tracks
+                    if not os.path.exists(SeratoBinFile.get_full_path(maybe_new_val)):  # noqa: PTH110
                         raise FileNotFoundError(f"set track location to {maybe_new_val}, but doesn't exist")
                     maybe_new_val = SeratoBinFile.get_relative_path(maybe_new_val)
 
