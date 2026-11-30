@@ -32,6 +32,8 @@ if TYPE_CHECKING:
 # the sizes Serato writes the tag at, in an ID3 file: 470 bytes, or larger by a multiple of 512
 _MIN_SIZE = 470
 _GROWTH_STEP = 512
+# the null bytes Serato keeps after the content, growing a tag that would have fewer
+_MIN_PADDING = 2
 
 # cue 8: Serato numbers its cue pads from 0
 _MAX_CUE_INDEX = 7
@@ -383,15 +385,14 @@ class TrackCuesV2(SeratoGeobTag):
         lines = [payload_base64[i : i + 72] for i in range(0, len(payload_base64), 72)]
 
         # Serato keeps the size the tag already had (at least 470 bytes), padding it with nulls, rather than shrinking it.
-        # A tag whose content doesn't fit grows in 512-byte steps past 470 (see docs/serato_markers2.md), keeping at
-        # least the null byte every tag Serato writes ends with. Whether Serato takes the next step when the content
-        # fills a step exactly, with no null byte, isn't known.
+        # A tag whose content would leave fewer than 2 null bytes grows in 512-byte steps past 470, to the first that
+        # leaves them (see docs/serato_markers2.md).
         content = version + b"\n".join(lines)
         if len(lines[-1]) == 72:
             content += b"\n"  # Serato ends every full line with one, even the last
         size = max(_MIN_SIZE, len(self._raw_data or b""))
-        if len(content) >= size:
-            steps = -(-(len(content) + 1 - _MIN_SIZE) // _GROWTH_STEP)  # rounded up
+        if len(content) + _MIN_PADDING > size:
+            steps = -(-(len(content) + _MIN_PADDING - _MIN_SIZE) // _GROWTH_STEP)  # rounded up
             size = _MIN_SIZE + steps * _GROWTH_STEP
         new_raw_data = content.ljust(size, b"\x00")
 

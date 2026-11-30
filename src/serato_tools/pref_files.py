@@ -50,8 +50,11 @@ class CrateOrder(_SeratoPrefFile):
     """Serato's crate order file: the order it lists the library's crates and smart crates in, by name.
 
     `crates` holds the names in order, each with its parents' before it, separated with `%%` in a regular crate's
-    (`Bass%%DnB`) and `≫≫` in a smart crate's. Change the list and `save()` to reorder, add, or remove crates. The
-    file's other lines are kept as they are.
+    (`Bass%%DnB`) and `≫≫` in a smart crate's, which `serato_tools.library.split_crate_name` splits. Change the list
+    and `save()` to reorder, add, or remove crates. The file's other lines are kept as they are.
+
+    `crates` includes the Stems crate, as `Library.STEMS_CRATE_NAME` (`Stems`), but Serato always shows it above the
+    other crates, wherever it is in the list.
     """
 
     FILENAME = "neworder.pref"
