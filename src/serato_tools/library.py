@@ -88,6 +88,8 @@ class Library:
         self._database = database
         # how many batch() blocks are open; while any is, this class's methods leave saving to the outermost one
         self._batch_depth = 0
+        # the folder listings find_stems_files(use_cached=True) keeps; replaced whenever this Library deletes files
+        self._stems = StemsFinder()
 
     @cached_property
     def database(self) -> DatabaseV2:
@@ -133,8 +135,7 @@ class Library:
             files = [f for f, name in names.items() if regex.search(name)]
         return files
 
-    @staticmethod
-    def find_stems_files(track_path: str) -> list[str]:
+    def find_stems_files(self, track_path: str, *, use_cached: bool = False) -> list[str]:
         """The stems files Serato keeps beside the track at `track_path`, sorted: empty if it has none.
 
         Serato names one after the track without its extension, with the version of the separation before the
@@ -142,9 +143,11 @@ class Library:
         one. A name without the version (`A.serato-stems`) counts too. Lists the track's folder, so it finds them whether
         or not the track's own file exists.
 
-        Lists the folder again on each call: for many tracks, keep one `StemsFinder`, which lists each folder once.
+        Lists the folder again on each call. With `use_cached=True`, it lists each folder once for this Library instead,
+        the first time one of its tracks is looked up, which is much faster for many tracks. Then a stems file added to a
+        folder after that, by Serato or anything else, isn't found, though the Library's own deletes are seen.
         """
-        return StemsFinder().find(track_path)
+        return (self._stems if use_cached else StemsFinder()).find(track_path)
 
     def _get_crate_files(self, crate_class: type[CrateBase]) -> list[str]:
         crates_dir = os.path.join(self.serato_dir, crate_class.DIR)
@@ -261,6 +264,9 @@ class Library:
                         os.remove(path)
                         logger.info(f"deleted {path}")
                         deleted.append(path)
+            # its listings may hold the stems files just deleted. Replaced rather than forgetting their folders, since a
+            # folder can be listed under other forms of its path.
+            self._stems = StemsFinder()
         return RemoveTrackFilesResult(files_deleted=deleted, library_files_changed=changed)
 
     def set_db_track_tags(
