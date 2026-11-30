@@ -647,13 +647,6 @@ def test_setting_filepath_is_deprecated_but_still_moves_the_file(crate_file: str
     assert crate.path == Path(moved)
 
 
-def test_setting_a_tracks_path_key_is_deprecated_but_still_reads_the_path_there():
-    track = SeratoBinFile.Track([("ptrk", "A.mp3"), ("pfil", "B.mp3")], "ptrk")
-    with pytest.warns(DeprecationWarning, match="setting a track's path_key is deprecated"):
-        track.path_key = "pfil"
-    assert track.relpath == "B.mp3"
-
-
 @pytest.mark.parametrize(
     "field, value",
     [

@@ -72,7 +72,6 @@ Each release groups its changes by the part of the package they're in. Within ea
 ### Database / Crates
 
 - **Deprecated:** Setting a database's or crate's `filepath`, which will be read-only in the next major version; pass the other path to `save()` instead.
-- **Deprecated:** Setting a track entry's `path_key`, which will be read-only in the next major version.
 
 ### Track Tags
 

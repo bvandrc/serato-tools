@@ -447,15 +447,6 @@ class SeratoBinFile:
             """The field the track's path is stored in."""
             return self._path_key
 
-        # TODO(breaking): remove, leaving path_key read-only
-        @path_key.setter
-        def path_key(self, value: str):
-            warn_deprecated(
-                "setting a track's path_key is deprecated, and a future major version will make it read-only: it's the "
-                "field its file stores track paths in"
-            )
-            self._path_key = value
-
         @property
         def relpath(self) -> str:
             """The track's path as stored: without its drive, `/`-separated."""
