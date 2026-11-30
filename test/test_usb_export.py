@@ -3,6 +3,7 @@ import os
 import unicodedata
 from collections import Counter
 from dataclasses import dataclass
+from pathlib import Path
 from unittest import mock
 
 import pytest
@@ -229,6 +230,27 @@ def test_copy_crates_to_usb_logs_a_missing_file(export: Export, caplog: pytest.L
     assert read_bytes(export.on_drive(DRIVE_TRACKS, "A.mp3")) == b"a", "the other track still copied"
 
 
+def test_copy_crates_to_usb_skips_a_track_it_cant_read(
+    export: Export, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+):
+    a, unreadable = export.make_track("A.mp3", b"a"), export.make_track("Unreadable.mp3", b"u")
+    crates = [export.make_crate("House", [a, unreadable])]
+    real_stat = os.stat
+
+    def stat_unless_unreadable(path: str | os.PathLike[str], **kwargs: bool) -> os.stat_result:
+        # as for a folder the export may not read, such as one macOS keeps private
+        if Path(path) == Path(unreadable):
+            raise PermissionError(f"not permitted: {path}")
+        return real_stat(path, **kwargs)
+
+    monkeypatch.setattr(files.os, "stat", stat_unless_unreadable)
+    with caplog.at_level(logging.ERROR):
+        usb_export.copy_crates_to_usb(crates, export.drive, DRIVE_TRACKS)
+
+    assert f"does not exist - {unreadable}" in caplog.text, "skipped as missing"
+    assert read_bytes(export.on_drive(DRIVE_TRACKS, "A.mp3")) == b"a", "the export finished"
+
+
 def test_copy_crates_to_usb_logs_a_stems_file_gone_before_its_copied(export: Export, caplog: pytest.LogCaptureFixture):
     a = export.make_track("A.mp3", b"a")
     # found, then moved away by another program before it's copied
@@ -236,7 +258,7 @@ def test_copy_crates_to_usb_logs_a_stems_file_gone_before_its_copied(export: Exp
 
     with (
         caplog.at_level(logging.ERROR),
-        mock.patch.object(usb_export.StemsFinder, "find", return_value=[gone]),
+        mock.patch.object(usb_export.StemsFinder, "find", return_value=[Path(gone)]),
     ):
         usb_export.copy_crates_to_usb([export.make_crate("House", [a])], export.drive, DRIVE_TRACKS)
 
@@ -412,14 +434,14 @@ def test_copy_crates_to_usb_keeps_a_track_the_drive_lists_decomposed(
     export: Export, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ):
     track = export.make_track(unicodedata.normalize("NFC", "Caf\u00e9.mp3"), b"a")
-    walk = os.walk
+    real_walk = Path.walk
 
-    def walk_decomposed(top: str, topdown: bool = True):
+    def walk_decomposed(top: Path, top_down: bool = True):
         # as macOS lists an HFS+ drive's filenames
-        for dirpath, dirnames, filenames in walk(top, topdown=topdown):
+        for dirpath, dirnames, filenames in real_walk(top, top_down=top_down):
             yield dirpath, dirnames, [unicodedata.normalize("NFD", f) for f in filenames]
 
-    monkeypatch.setattr(files.os, "walk", walk_decomposed)
+    monkeypatch.setattr(Path, "walk", walk_decomposed)
     with caplog.at_level(logging.INFO):
         usb_export.copy_crates_to_usb(
             [export.make_crate("House", [track])], export.drive, DRIVE_TRACKS, delete_unused_tracks=True
@@ -433,14 +455,14 @@ def test_copy_crates_to_usb_deletes_the_other_unused_tracks_when_one_cant_be(
 ):
     crates = [export.make_crate("House", [export.make_track("A.mp3", b"a")])]
     locked, unused = mock_files({export.on_drive(DRIVE_TRACKS): ["Locked.mp3", "Unused.mp3"]})
-    remove = os.remove
+    real_unlink = Path.unlink
 
-    def remove_unless_locked(path: str):
-        if path == locked:
+    def unlink_unless_locked(path: Path, missing_ok: bool = False):
+        if path == Path(locked):
             raise PermissionError("read-only")
-        remove(path)
+        real_unlink(path, missing_ok)
 
-    monkeypatch.setattr(usb_export.os, "remove", remove_unless_locked)
+    monkeypatch.setattr(Path, "unlink", unlink_unless_locked)
     with caplog.at_level(logging.ERROR):
         usb_export.copy_crates_to_usb(crates, export.drive, DRIVE_TRACKS, delete_unused_tracks=True)
 
@@ -489,7 +511,8 @@ def test_cli_exports_to_the_drive(drive: str, system: str, dest: str):
         mock.patch.object(usb_export, "copy_crates_to_usb") as copy_crates_to_usb,
     ):
         usb_export.main()
-    assert copy_crates_to_usb.call_args.kwargs["dest_drive_root"] == dest
+    # compared as Paths, since the drive's separators are the OS's
+    assert Path(copy_crates_to_usb.call_args.kwargs["dest_drive_root"]) == Path(dest)
 
 
 @pytest.mark.parametrize(

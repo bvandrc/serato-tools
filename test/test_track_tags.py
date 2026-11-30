@@ -74,6 +74,12 @@ def test_tagdump_reads_each_geob(tag_class):
     assert dumped[tag_class.GEOB_KEY] == tag_class(TEST_MP3)._raw_data
 
 
+def test_filename_is_the_path_as_given(mp3: str):
+    # a spelling a Path would rewrite
+    given = os.path.join(os.path.dirname(mp3), ".", os.path.basename(mp3))
+    assert TrackCuesV2(given).filename == given
+
+
 def test_geob_tag_has_changed(mp3: str):
     tags = TrackAutotags(mp3)
     assert not tags.has_changed, "as read"

@@ -3,6 +3,7 @@
 import io
 import struct
 from enum import StrEnum, unique
+from pathlib import Path
 from typing import ClassVar
 
 from mutagen.aiff import AIFF
@@ -41,10 +42,17 @@ class MissingTagError(ValueError):
 
     GEOB_KEY: ClassVar[GeobKeys]
 
+    # TODO(breaking): rename filename to path, as the attribute it sets is being renamed
     def __init__(self, filename: str | None = None):
-        """`filename` is the track's, or None for a tag read from bytes."""
+        """`filename` is the track's path, or None for a tag read from bytes."""
+        # TODO(breaking): remove, once deprecated in favor of path
         self.filename = filename
         super().__init__(f"no {self.GEOB_KEY} tag" + (f": {filename}" if filename else ""))
+
+    @property
+    def path(self) -> Path | None:
+        """The track file's path, as a `Path`, or None for a tag read from bytes: `filename`, which is a `str`."""
+        return Path(self.filename) if self.filename is not None else None
 
 
 class NoCuesError(MissingTagError):
@@ -78,10 +86,12 @@ def open_tagfile(file: ID3FileOrPath) -> ID3File:
     """
     if not isinstance(file, str):
         return file
+    extension = Path(file).suffix.lower()
     try:
-        if file.lower().endswith(_MP3_EXTENSIONS):
+        # the str as given, which the tag's filename then is, rather than the Path, which would rewrite its spelling
+        if extension in _MP3_EXTENSIONS:
             return MP3(file)
-        if file.lower().endswith(_AIFF_EXTENSIONS):
+        if extension in _AIFF_EXTENSIONS:
             return AIFF(file)
     except Exception as e:
         # mutagen's errors don't always name the file
@@ -199,10 +209,16 @@ class SeratoGeobTag(ID3FileTag):
     def __repr__(self) -> str:
         return str(self._raw_data)
 
+    # TODO(breaking): remove, once deprecated in favor of path
     @property
     def filename(self) -> str | None:
         """The track file's path, or None for a tag read from bytes."""
         return self.tagfile.filename if self.tagfile is not None else None
+
+    @property
+    def path(self) -> Path | None:
+        """The track file's path, as a `Path`, or None for a tag read from bytes: `filename`, which is a `str`."""
+        return Path(self.filename) if self.filename is not None else None
 
     def _get_geob(self):
         return get_geob(self._require_tagfile(), self.GEOB_KEY)
