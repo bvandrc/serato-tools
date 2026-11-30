@@ -24,6 +24,12 @@ Each run of a manual check (see [README.md](README.md)): its date, Serato versio
 - Shown: 2 rows in the library and the crate, one for each spelling.
 - Saved: 2 entries in the database and the crate, one for each spelling. Serato drops a repeat of the same path, but keeps a path that differs only in case as its own track, where serato-tools matches the two as one.
 
+## `check_unicode_paths`
+
+2026-11-30, Serato DJ Pro 3.3.5, Windows 11: a file named composed (NFC) and one named decomposed (NFD), each listed in the database and a crate in both forms, and another file named NFD that Serato added when the folder was dragged in.
+- Shown: each entry in its file's own form loaded that file. Each entry in the other form showed as missing, in the library and the crate. Serato matches paths exactly, as NTFS does, where serato-tools matches the two forms as one.
+- Saved: every entry kept, in its own form, in the database and the crate. The file Serato added is stored NFD, as it's named. Serato doesn't normalize paths, either when it adds a file or when it saves.
+
 ## `check_usb_export`
 
 2026-11-30, exported on Windows 11 with Serato DJ Pro 3.3.5, checked in Serato DJ Pro 3.2.4 on another computer:
