@@ -399,6 +399,21 @@ class Library:
         return DeleteAnalysisResult(database_changed=changed, files_written=files_written)
 
 
+def open_crate_file(file: StrPath) -> Crate | SmartCrate:
+    """The crate or smart crate in `file`, opened as its extension says: a `Crate` for `.crate`, a `SmartCrate` for
+    `.scrate`.
+
+    Raises ValueError for a file with another extension, and FileNotFoundError if it doesn't exist.
+    """
+    match Path(file).suffix:
+        case Crate.EXTENSION:
+            return Crate(file)
+        case SmartCrate.EXTENSION:
+            return SmartCrate(file)
+        case _:
+            raise ValueError(f"not a crate file, should end with {Crate.EXTENSION} or {SmartCrate.EXTENSION}: {file}")
+
+
 class StemsFinder:
     """Finds tracks' stems files, listing each folder once, the first time one of its tracks is looked up.
 
