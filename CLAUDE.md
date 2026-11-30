@@ -209,7 +209,7 @@ Console scripts are declared in `[project.scripts]` in `pyproject.toml` and poin
   Tests of a base class's behaviour go in the base's own module (`test_bin_file_base.py`, `test_track_tags.py`), driven through one subclass or looped over all of them, not repeated per subclass.
 - `benchmarks/` — the benchmark suite (pytest-codspeed, whose `benchmark` fixture has pytest-benchmark's API), measuring operations on a synthetic library of 2,000 tracks and 50 crates, from loading the database to a whole USB export. Its fixtures are in `benchmarks/conftest.py`, and its other helpers in `benchmarks/helpers/`, a module for each kind, as in `test/helpers/`:
   - `library`: the synthetic library (`write_library`, `SyntheticLibrary`), and `TRACK_COUNT`, its size. It's built with `test/helpers/bin_files`' `LibraryFolders`: the test database with the tracks added through `add_to_database`, each with the fields of its first track, and crates made with `make_crate`.
-  - `files`: `make_file`, for a benchmark that needs a track's file.
+  - `files`: `make_file`, for a benchmark that needs a track's file, and `small_mp3`, the test mp3 cut to its tags and the start of its audio, to copy to each track a benchmark tags.
   - **The test suite's helpers:** benchmarks import fixture paths and data from `test/helpers/` (`TEST_MP3`, `cues_v2_data`) rather than naming them again.
   - **Each measurement from the same state:** a benchmark that changes the library takes a fresh copy in `benchmark.pedantic`'s untimed `setup` (`fresh_library`); the session's `library` is only read.
 - `test/data/` — fixtures for the test suite. Tests assert **byte-exact** round-trips (parse → serialize must reproduce the input), so regenerate fixtures deliberately, never to make a test pass.

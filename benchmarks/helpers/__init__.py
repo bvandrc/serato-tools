@@ -2,5 +2,5 @@
 kind.
 
 - `library`: a synthetic library as large as a big real one, built from the test suite's fixtures.
-- `files`: creating a track file.
+- `files`: creating a track file, and the small mp3 a benchmark copies to each track it tags.
 """

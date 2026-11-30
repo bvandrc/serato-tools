@@ -6,15 +6,13 @@ Each round starts from a fresh copy of the library, in its untimed setup, and a 
 from collections.abc import Callable
 from pathlib import Path
 
-import pytest
 from pytest_codspeed import BenchmarkFixture
 
 from serato_tools.library import Library
 from serato_tools.track_cues_v2 import TrackCuesV2
 
-from benchmarks.helpers.files import make_file
+from benchmarks.helpers.files import make_file, small_mp3
 from benchmarks.helpers.library import TRACK_COUNT, SyntheticLibrary
-from test.helpers.track_tags import TEST_MP3
 
 # the tracks each batch operation changes: every 100th, so they're spread across the database and crates
 BATCH_STEP = 100
@@ -64,25 +62,14 @@ def test_remove_track_files(benchmark: BenchmarkFixture, library: SyntheticLibra
     )
 
 
-@pytest.fixture(scope="module")
-def small_mp3() -> bytes:
-    """The test mp3's tags and the first of its audio, which is all mutagen reads, so a copy per track stays small."""
-    data = Path(TEST_MP3).read_bytes()
-    # the ID3 header's tag size is 4 bytes of 7 bits each, after the 10-byte header
-    tag_size = sum(b << (7 * (3 - i)) for i, b in enumerate(data[6:10]))
-    return data[: 10 + tag_size + 64 * 1024]
-
-
-def test_set_db_tracks_tags(
-    benchmark: BenchmarkFixture, library: SyntheticLibrary, fresh_library: Callable[[], str], small_mp3: bytes
-):
+def test_set_db_tracks_tags(benchmark: BenchmarkFixture, library: SyntheticLibrary, fresh_library: Callable[[], str]):
     tracks = library.track_paths[::BATCH_STEP]
     tags = {track: {"comment": "Benchmarked", "color": TrackCuesV2.TrackColors.RED} for track in tracks}
 
     def setup():
         serato_dir = fresh_library()
         for track in tracks:
-            make_file(track, small_mp3)
+            make_file(track, small_mp3())
         return (Library(serato_dir),), {}
 
     benchmark.pedantic(lambda lib: lib.set_db_tracks_tags(tags), setup=setup)
