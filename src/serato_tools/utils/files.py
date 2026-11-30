@@ -23,8 +23,8 @@ def copy_if_changed(src_path: str | Path, dest_path: str) -> bool:
     since `src_path` last changed is; otherwise compares their contents.
     """
     # each file stat'd once, rather than checking exists() before stat(), since this runs for every exported track and
-    # a USB drive is slow to answer. Strings, as the export's track paths are: a Path for each track's file and its copy,
-    # which stat() turns back into strings, made the export's copying loop four times slower for 12,000 tracks
+    # a USB drive is slow to answer. Strings, as the export's track paths are, rather than a Path for each track's file
+    # and its copy (see _copy_tracks)
     src_stat = _stat_or_none(src_path)
     if src_stat is None:
         return False

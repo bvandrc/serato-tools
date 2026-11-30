@@ -252,8 +252,8 @@ def _copy_tracks(dest_paths: Mapping[str, str], dest_drive_root: Path) -> set[st
     """
     logger.info("copying files over...")
 
-    # strings, as the track paths are: a Path for each track's file and its copy made this loop four times slower for
-    # 12,000 tracks, so only a stems file, found as a Path, has one
+    # strings, as the track paths are, so only a stems file, found as a Path, has one: a Path for each track's file and
+    # its copy, which stat() turns back into strings, cost about 100 ms for 12,000 tracks, 6% of an unchanged re-export
     local_drive_root = LOCAL_SERATO_DRIVE + os.sep if LOCAL_SERATO_DRIVE else os.sep
     drive_root = str(dest_drive_root)
     not_found: list[str] = []
