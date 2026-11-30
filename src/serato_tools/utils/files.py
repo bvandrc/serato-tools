@@ -16,23 +16,33 @@ _COPY_MTIME_TOLERANCE = 2
 
 
 def copy_if_changed(src_path: str, dst_path: str) -> bool:
-    """Copies `src_path` to `dst_path`, unless it's there unchanged, and returns False if `src_path` doesn't exist."""
-    if not os.path.exists(src_path):
+    """Copies `src_path` to `dst_path`, unless it's there unchanged, and returns False if `src_path` doesn't exist.
+
+    Stats each file once, so an export of a library that hasn't changed makes as few calls to the drive as it can.
+    """
+    # stat in place of os.path.exists, which stats too, so the stat it takes is the one compared; an OSError means
+    # missing, as os.path.exists takes it
+    try:
+        src = os.stat(src_path)
+    except OSError:
         return False
-    if not os.path.exists(dst_path) or _is_changed_copy(src_path, dst_path):
+    try:
+        dst = os.stat(dst_path)
+    except OSError:
+        dst = None
+    if dst is None or _is_changed_copy(src_path, src, dst_path, dst):
         os.makedirs(os.path.dirname(dst_path), exist_ok=True)
         logger.info(f"copying {src_path}")
         shutil.copy2(src_path, dst_path)
     return True
 
 
-def _is_changed_copy(src_path: str, dst_path: str) -> bool:
-    """Whether the file at `dst_path` differs from `src_path`, so has to be copied again.
+def _is_changed_copy(src_path: str, src: os.stat_result, dst_path: str, dst: os.stat_result) -> bool:
+    """Whether the file at `dst_path` differs from `src_path`, so has to be copied again, given each one's stat.
 
     Reads neither file when they're the same size and were modified within 2 seconds of each other, as a copy made
     since `src_path` last changed is; otherwise compares their contents.
     """
-    src, dst = os.stat(src_path), os.stat(dst_path)
     if src.st_size != dst.st_size:
         return True
     # copy2 gives the copy src's modification time, but FAT32 stores it to 2 seconds (exFAT to 10 ms), so it rarely
