@@ -76,9 +76,10 @@ def copy_crates_to_usb(
 class _UsbExport:
     """One export of crates to a drive, as `copy_crates_to_usb` describes it.
 
-    Constructing one reads everything the export needs from the library, works out where each track goes on the drive,
-    and checks the export can run, all without writing to the drive. `write()` then writes it, so a library file that
-    can't be read leaves the drive as it was.
+    Constructing one opens the crates, works out where each track goes on the drive, and checks the export can run,
+    without writing to the drive. `write()` then reads the rest of the library and writes the drive.
+
+    What more than one method uses is an attribute; what one step of `write()` makes for the next is passed to it.
     """
 
     def __init__(
@@ -100,25 +101,16 @@ class _UsbExport:
         self.local_drive_root: Final = Path(LOCAL_SERATO_DRIVE, os.sep)
 
         # each crate, with its name on the drive
-        crates = [
+        self.crates: Final = tuple(
             (open_crate_file(file), self._drive_crate_name(file.stem))
             for file in map(Path, crate_files)
             if not file.is_dir()
-        ]
+        )
         # the names of the exported crates on the drive, and of every crate they're subcrates of
-        self.drive_crate_names: Final = frozenset(_with_parents(name for _, name in crates))
-        # each crate to write to the drive, with its path in the drive's _Serato_ folder
-        drive_crates = [(crate, Path(Crate.DIR, name + Crate.EXTENSION)) for crate, name in crates]
-        if LOCAL_SERATO_STEMS_CRATE_PATH.exists():
-            drive_crates.append((Crate(LOCAL_SERATO_STEMS_CRATE_PATH), Path(Crate.SERATO_STEMS_CRATE_PATH)))
-        self.drive_crates: Final = tuple(drive_crates)
-        self.database: Final = DatabaseV2(LOCAL_SERATO_DATABASE_PATH)
-        self.crate_order: Final = self._load_pref_file(CrateOrder, missing_level=logging.WARNING)
-        # unlike the crate order, a library doesn't necessarily have one
-        self.collapsed_crates: Final = self._load_pref_file(CollapsedCrates, missing_level=logging.INFO)
+        self.drive_crate_names: Final = frozenset(_with_parents(name for _, name in self.crates))
         # where on the drive each track goes, relative to its root, by its path as Serato stores it
         self.dest_paths: Final[Mapping[str, str]] = _dest_track_paths(
-            [os.path.normpath(p) for crate, _ in crates for p in crate.get_track_paths()], dest_tracks_relpath
+            [os.path.normpath(p) for crate, _ in self.crates for p in crate.get_track_paths()], dest_tracks_relpath
         )
 
         # checked before anything is written, so deleting what the export doesn't hold deletes only unused tracks
@@ -136,14 +128,25 @@ class _UsbExport:
     def write(self):
         """Replaces the drive's `_Serato_` folder with the export's, copies the tracks, and deletes the unused ones if
         asked to.
+
+        Reads the rest of the library first, so a file that can't be read leaves the drive as it was.
         """
+        # each crate to write to the drive, with its path in the drive's _Serato_ folder
+        drive_crates = [(crate, Path(Crate.DIR, name + Crate.EXTENSION)) for crate, name in self.crates]
+        if LOCAL_SERATO_STEMS_CRATE_PATH.exists():
+            drive_crates.append((Crate(LOCAL_SERATO_STEMS_CRATE_PATH), Path(Crate.SERATO_STEMS_CRATE_PATH)))
+        database = DatabaseV2(LOCAL_SERATO_DATABASE_PATH)
+        crate_order = self._load_pref_file(CrateOrder, missing_level=logging.WARNING)
+        # unlike the crate order, a library doesn't necessarily have one
+        collapsed_crates = self._load_pref_file(CollapsedCrates, missing_level=logging.INFO)
+
         # TODO: merge with existing, instead of replacing
         if self.dest_serato_dir.is_dir():
             shutil.rmtree(self.dest_serato_dir)
         # Subcrates even with no crates, and the stems crate's own folder
-        for folder in {Path(Crate.DIR), *(path.parent for _, path in self.drive_crates)}:
+        for folder in {Path(Crate.DIR), *(path.parent for _, path in drive_crates)}:
             (self.dest_serato_dir / folder).mkdir(parents=True, exist_ok=True)
-        for crate, path in self.drive_crates:
+        for crate, path in drive_crates:
             dest_crate_file = self.dest_serato_dir / path
             regular_crate = crate.to_regular_crate(dest_crate_file) if isinstance(crate, SmartCrate) else crate
             self._export_library_file(regular_crate, dest_crate_file)
@@ -151,10 +154,10 @@ class _UsbExport:
 
         dest_db_file = self.dest_serato_dir / DatabaseV2.FILENAME
         self._export_library_file(
-            self.database, dest_db_file, edit_track=lambda track: track.set_value(DatabaseV2.Fields.PLAYED, False)
+            database, dest_db_file, edit_track=lambda track: track.set_value(DatabaseV2.Fields.PLAYED, False)
         )
         logger.info(f"created database file {dest_db_file}")
-        for pref_file in (self.crate_order, self.collapsed_crates):
+        for pref_file in (crate_order, collapsed_crates):
             if pref_file is not None:
                 self._export_pref_file(pref_file)
         copied = self._copy_tracks()
