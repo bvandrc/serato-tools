@@ -15,6 +15,13 @@ Each release groups its changes by the part of the package they're in. Within ea
   - `Library`: `serato_path` — its folder, and `crate_paths` — its crate and smart crate files.
   - `Crate` and `SmartCrate`: `get_crate_paths()` — the files `get_crate_files()` gives.
 
+### Library / Database / Crates / USB Export
+
+- **Feature:** Support libraries on an external drive (e.g. `E:\_Serato_` or `/Volumes/USB/_Serato_`), whose track paths Serato stores relative to that drive's root rather than the home library's drive.
+  - Each database and crate finds that root from where its file is, as `track_path_root`.
+  - `get_relative_path` and `get_full_path` take it as an optional `root`.
+  - `Library`'s methods, and `copy_crates_to_usb` given such a library as `library`, find and change its tracks there.
+
 ### USB Export
 
 - **Fix:** Tracks that share a filename are all exported, rather than only the first (a later one goes in a subfolder named after its own folder).

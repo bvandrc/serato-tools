@@ -70,6 +70,8 @@ def copy_crates_to_usb(
     - The database, stems crate, crate order, and collapsed crates are `library`'s, the default library if not given,
       as saved in its folder: call `library.save()` first to export changes it holds that aren't saved. The export
       changes only the copies it writes to the drive, never `library` or its files.
+    - `library` can be on an external drive: each crate's tracks are found from the root of the drive its library is
+      on, where Serato stores them relative to.
     """
     _UsbExport(
         library=library or Library(LOCAL_SERATO_DIR),
@@ -115,8 +117,6 @@ class _UsbExport:
         delete_unused_tracks: bool,
     ):
         self.library: Final = library
-        # the root of the library's drive, which Serato stores its track paths relative to
-        self.local_drive_root: Final = Path(library.serato_path.drive, os.sep)
 
         self.dest_drive_root: Final = Path(dest_drive_root)
         if not self.dest_drive_root.is_dir():
@@ -136,9 +136,10 @@ class _UsbExport:
         )
         # the names of the exported crates on the drive, and of every crate they're subcrates of
         self.dest_crate_names: Final = frozenset(self._with_parent_crates(c.dest_name for c in self.crates))
-        # where on the drive each track goes, relative to its root, by its path as Serato stores it
+        # where on the drive each track goes, relative to its root, by the track's absolute path: each crate stores its
+        # tracks' paths relative to the drive its library is on, which may not be the home library's
         self.dest_paths: Final[Mapping[str, str]] = self._dest_track_paths(
-            [os.path.normpath(p) for c in self.crates for p in c.crate.get_track_paths()], dest_tracks_relpath
+            [p for c in self.crates for p in c.crate.get_track_paths(include_drive=True)], dest_tracks_relpath
         )
 
         # checked before anything is written, so deleting what the export doesn't hold deletes only unused tracks
@@ -241,10 +242,11 @@ class _UsbExport:
 
         `edit_track` makes any other change to each track kept. `dest_file`'s folder must already exist.
         """
-        file.filter_tracks(lambda track: os.path.normpath(track.relpath) in self.dest_paths)
+        file.filter_tracks(lambda track: track.full_path in self.dest_paths)
 
         def move_track(track: SeratoBinFile.Track) -> SeratoBinFile.Track:
-            track.set_path(Crate.get_relative_path(self.dest_paths[os.path.normpath(track.relpath)]))
+            # already relative to the drive the copy goes on, which set_path keeps as it is
+            track.set_path(self.dest_paths[track.full_path])
             if edit_track is not None:
                 edit_track(track)
             return track
@@ -288,7 +290,7 @@ class _UsbExport:
         src_stems, dest_stems = StemsFinder(), StemsFinder()
 
         for track_path, dest_relpath in tqdm(self.dest_paths.items(), desc="Copying tracks", unit="track"):
-            src_path = self.local_drive_root / track_path
+            src_path = Path(track_path)
             dest_path = self.dest_drive_root / dest_relpath
             # kept whether or not it's copied now, as a track missing from the library still is
             meant_to_hold.add(dest_path)
@@ -308,7 +310,7 @@ class _UsbExport:
                 meant_to_hold.update(dest_stems.find(dest_path))
 
         if self.dest_paths and len(not_found) == len(self.dest_paths):
-            uniq_dirs = sorted({str((self.local_drive_root / d).parent) for d in self.dest_paths})
+            uniq_dirs = sorted({str(Path(p).parent) for p in self.dest_paths})
             raise FileNotFoundError("none of the tracks were found, in these folders:\n    " + "\n    ".join(uniq_dirs))
 
         for n in not_found:
@@ -330,7 +332,7 @@ class _UsbExport:
 
     @staticmethod
     def _dest_track_paths(track_paths: list[str], dest_tracks_relpath: StrPath) -> dict[str, str]:
-        """Where on the drive each of `track_paths` goes, relative to its root, by its path as Serato stores it.
+        """Where on the drive each of `track_paths`, absolute paths, goes, relative to the drive's root.
 
         Each goes in `dest_tracks_relpath`, unless an earlier one has its filename, when it goes in a subfolder named after
         its own folder. Filenames are compared as a drive compares them, ignoring case and Unicode normalization.
