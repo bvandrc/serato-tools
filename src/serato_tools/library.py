@@ -402,7 +402,7 @@ class StemsFinder:
             name, extension = os.path.splitext(filename)
             # ignoring case, since Serato runs on case-insensitive filesystems, where the library's path for a track may
             # differ in case from its file's
-            if extension.lower() != STEMS_EXTENSION:
+            if extension.casefold() != STEMS_EXTENSION:
                 continue
             path = os.path.join(folder, filename)
             by_name[name.casefold()].append(path)
