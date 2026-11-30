@@ -2,7 +2,7 @@
 
 Each release groups its changes by the part of the package they're in. Within each part, the most significant changes come first, and each **[BREAKING]** one says how to upgrade past it.
 
-## [6.1.0] - 2026-11-30
+## [Unreleased]
 
 ### General
 
@@ -751,7 +751,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** First release on PyPI, for changing Serato's library database and track metadata.
 
-[6.1.0]: https://github.com/bvandrc/serato-tools/compare/v6.0.2...v6.1.0
+[Unreleased]: https://github.com/bvandrc/serato-tools/compare/v6.0.2...HEAD
 [6.0.2]: https://github.com/bvandrc/serato-tools/compare/v6.0.1...v6.0.2
 [6.0.1]: https://github.com/bvandrc/serato-tools/compare/v6.0.0...v6.0.1
 [6.0.0]: https://github.com/bvandrc/serato-tools/compare/v5.8.1...v6.0.0
