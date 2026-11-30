@@ -88,9 +88,6 @@ class Library:
         self._database = database
         # how many batch() blocks are open; while any is, this class's methods leave saving to the outermost one
         self._batch_depth = 0
-        # the folder listings find_stems_files(use_cached=True) keeps, made on its first call; dropped whenever this
-        # Library deletes files
-        self._stems: StemsFinder | None = None
 
     @cached_property
     def database(self) -> DatabaseV2:
@@ -107,6 +104,11 @@ class Library:
     def smart_crates(self) -> list[SmartCrate]:
         """The library's smart crates, from its `SmartCrates` folder."""
         return [SmartCrate(path) for path in self._get_crate_files(SmartCrate)]
+
+    @cached_property
+    def _stems(self) -> "StemsFinder":
+        """The folder listings `find_stems_files(use_cached=True)` keeps, made on its first such call."""
+        return StemsFinder()
 
     @property
     def crate_files(self) -> list[str]:
@@ -148,11 +150,7 @@ class Library:
         the first time one of its tracks is looked up, which is much faster for many tracks. Then a stems file added to a
         folder after that, by Serato or anything else, isn't found, though the Library's own deletes are seen.
         """
-        if not use_cached:
-            return StemsFinder().find(track_path)
-        if self._stems is None:
-            self._stems = StemsFinder()
-        return self._stems.find(track_path)
+        return (self._stems if use_cached else StemsFinder()).find(track_path)
 
     def _get_crate_files(self, crate_class: type[CrateBase]) -> list[str]:
         crates_dir = os.path.join(self.serato_dir, crate_class.DIR)
@@ -269,9 +267,10 @@ class Library:
                         os.remove(path)
                         logger.info(f"deleted {path}")
                         deleted.append(path)
-            # its listings may hold the stems files just deleted. Dropped rather than forgetting their folders, since a
-            # folder can be listed under other forms of its path.
-            self._stems = None
+            # its listings may hold the stems files just deleted, so it's dropped from the instance's vars, where
+            # cached_property keeps it, for the next cached call to make a new one. Dropped rather than forgetting their
+            # folders, since a folder can be listed under other forms of its path.
+            vars(self).pop("_stems", None)
         return RemoveTrackFilesResult(files_deleted=deleted, library_files_changed=changed)
 
     def set_db_track_tags(
