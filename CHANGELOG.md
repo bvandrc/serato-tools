@@ -19,6 +19,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 ### USB Export
 
 - **Fix:** Tracks that share a filename are all exported, rather than only the first (a later one goes in a subfolder named after its own folder).
+- **Fix:** A track the crates list under paths that differ only in case is copied once, rather than once for each.
 - **Fix:** The drive keeps your crate order, with a root crate or smart crates.
   - Before, Serato couldn't use the order file the export wrote, and on Windows it was garbled.
   - The order lists only the exported crates, with the root crate first.
