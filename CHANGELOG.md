@@ -27,6 +27,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Feature:** `copy_crates_to_usb` takes a `library`, to export a `Library` other than the default one.
   - It exports the files saved in the library's folder, so call `library.save()` first to include changes made through the `Library` but not yet saved.
 - **Feature (CLI):** `--source` on `serato_usb_export` exports from another library, given its `_Serato_` folder, instead of the home library.
+  - It also takes the drive the library is on (e.g. `D` or `/Volumes/Music`), and reports a folder with no library as a usage error.
 - **Feature:** `copy_crates_to_usb`'s tracks folder (`dest_tracks_relpath`) defaults to `Tracks`, the folder `serato_usb_export` uses.
 - **Fix:** An export with a library file it can't read (a crate, the database, or the stems crate) fails before writing anything to the drive, rather than after deleting the drive's `_Serato_` folder.
   - A crate order file it can't read is skipped with a warning, as a missing one is, so the drive lists its crates in Serato's default order.
@@ -62,6 +63,7 @@ Each release groups its changes by the part of the package they're in. Within ea
   - For many tracks, pass `use_cached=True`, or keep one `StemsFinder`, to list each folder only once.
 - **Feature:** Add `Library.find_crate_files(pattern)`, which finds the library's crate and smart crate files by name, with a glob or a regex.
 - **Feature:** Add `open_crate_file(file)` (`serato_tools.library`), which opens a crate or smart crate file as a `Crate` or `SmartCrate`, by its extension.
+- **Feature:** Add `find_serato_dir(path)` (`serato_tools.library`), which finds a library's `_Serato_` folder given it or the drive or folder it's in.
 - **Feature:** Add `Library.STEMS_CRATE_NAME`, the name Serato's crate order lists the Stems crate by (`Stems`).
 
 ### Crates

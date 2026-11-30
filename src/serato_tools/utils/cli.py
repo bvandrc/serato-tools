@@ -1,5 +1,6 @@
-"""What the CLIs share: reading and saving a tag's file."""
+"""What the CLIs share: reading and saving a tag's file, and taking a drive."""
 
+import platform
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -36,3 +37,10 @@ def save_tag_file_or_data(tag: "SeratoGeobTag", path: StrPath) -> bool:
         return False
     Path(path).write_bytes(tag._raw_data or b"")  # noqa: SLF001  # pyright: ignore[reportPrivateUsage]
     return True
+
+
+def expand_drive_letter(path: Path) -> Path:
+    """`path` as given on the command line, with a bare drive letter like "D" taken as that drive's root on Windows."""
+    if platform.system() == "Windows" and len(str(path)) == 1:
+        return Path(f"{path}:\\")
+    return path
