@@ -164,9 +164,9 @@ def _dest_track_paths(track_paths: list[str], dest_tracks_dir: str) -> dict[str,
         dest = os.path.join(dest_tracks_dir, basename)
         folder = os.path.basename(os.path.dirname(path)) or "_"
         subfolders = itertools.chain([folder], (f"{folder} ({n})" for n in itertools.count(2)))
-        while dest.casefold() in taken:
+        while dest.lower() in taken:
             dest = os.path.join(dest_tracks_dir, next(subfolders), basename)
-        taken.add(dest.casefold())
+        taken.add(dest.lower())
         dest_paths[path] = dest
     return dest_paths
 

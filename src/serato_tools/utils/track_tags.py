@@ -79,9 +79,9 @@ def open_tagfile(file: ID3FileOrPath) -> ID3File:
     if not isinstance(file, str):
         return file
     try:
-        if file.casefold().endswith(_MP3_EXTENSIONS):
+        if file.lower().endswith(_MP3_EXTENSIONS):
             return MP3(file)
-        if file.casefold().endswith(_AIFF_EXTENSIONS):
+        if file.lower().endswith(_AIFF_EXTENSIONS):
             return AIFF(file)
     except Exception as e:
         # mutagen's errors don't always name the file

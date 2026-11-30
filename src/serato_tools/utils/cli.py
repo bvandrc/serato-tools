@@ -16,7 +16,7 @@ def open_tag_file_or_data[T: SeratoGeobTag](tag_class: type[T], path: str) -> T:
     # imported here, not at the top, so the module imports without the track_tags extra (mutagen)
     from serato_tools.utils.track_tags import TAGFILE_EXTENSIONS  # noqa: PLC0415
 
-    if path.casefold().endswith(TAGFILE_EXTENSIONS):
+    if path.lower().endswith(TAGFILE_EXTENSIONS):
         return tag_class(path)
     with open(path, "rb") as f:
         return tag_class(f.read())

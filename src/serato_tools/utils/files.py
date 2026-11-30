@@ -46,7 +46,8 @@ def _path_key(path: str) -> str:
     """`path` as a drive compares paths: ignoring case and Unicode normalization."""
     # a FAT32 or exFAT drive keeps a file's old name when it's overwritten under one differing in case, and macOS lists
     # an HFS+ drive's filenames decomposed (NFD), while paths from elsewhere are usually composed
-    return unicodedata.normalize("NFC", path).casefold()
+    # lower(), not casefold(), since a drive matches case letter for letter, and casefold() would also match "ß" with "ss"
+    return unicodedata.normalize("NFC", path).lower()
 
 
 def files_not_in(folder: str, keep: Iterable[str]) -> list[str]:
