@@ -15,7 +15,7 @@ In an ID3 file, Serato sizes the tag in 512-byte steps past 470 bytes: 470, 982,
 - Serato grew a 470-byte tag whose contents grew to 618 bytes to 982 bytes (`test/data/track_cues_v2_982_bytes.bin`).
 - Every tag larger than 470 bytes in `data/id3` is on a step: `flips` at 2006 bytes, and `very-long-names` at 93142.
 - Serato puts a tag that isn't on a step back on one. It rewrote tags that serato-tools had grown the way Mixxx does: 1314 and 1351 bytes up to 1494 (`test/data/track_cues_v2_1494_bytes.bin` is the first), and 1025 bytes, whose contents had shrunk to 956, down to 982. serato-tools keeps such a size instead, since the tag in other containers isn't on the steps (752 bytes in `data/flac` and `data/mp4`, and 514 in `data/mp4-decoded`).
-- Serato needs the two null bytes, checked by editing a cue's color in Serato DJ Pro on Windows: it grew 470-byte tags with 470 and 469 bytes of contents to 982 bytes, and kept ones with 468, 466, 465, 464, and 460 at 470.
+- Serato needs the two null bytes, checked by editing a cue's color in Serato DJ Pro 3.3.5 on Windows: it grew 470-byte tags with 470 and 469 bytes of contents to 982 bytes, and kept ones with 468, 466, 465, 464, and 460 at 470.
 
 | Offset   |            Length | Raw Value                 | Decoded Value | Type                    | Description
 | -------- | ----------------- | ------------------------- | ------------- | ----------------------- | -----------

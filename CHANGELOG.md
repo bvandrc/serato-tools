@@ -46,14 +46,11 @@ Each release groups its changes by the part of the package they're in. Within ea
   - Before, on macOS, `/Volumes/USB/Tracks` was stored as `Volumes/USB/Tracks/...`.
   - A tracks folder that isn't on the drive raises `ValueError` before anything is written, rather than storing paths that point off the drive.
 - **Performance:** Exporting again to a FAT32 or exFAT drive is much faster when few tracks have changed, since unchanged tracks are no longer read in full.
-- **[BREAKING]** `copy_crates_to_usb`'s arguments are renamed to say where each is on the drive:
+- **Deprecated:** `copy_crates_to_usb`'s argument names `dest_drive_dir`, `dest_tracks_dir`, and `root_crate`, in favor of names that say where each is on the drive:
   - `dest_drive_dir` → `dest_drive_root`: the drive's top-level folder.
   - `dest_tracks_dir` → `dest_tracks_relpath`: a folder relative to it.
   - `root_crate` → `dest_root_crate`: root crate on the drive, of which all synced crates become children. `serato_usb_export`'s `--root_crate` is unchanged.
-  - Each takes the same value as before, and does the same with it.
-  - **Upgrading:** Pass them by their new names, or by position, which is unchanged.
 - **Deprecated:** `usb_export.get_crate_files`, in favor of `Library.find_crate_files`, which gives `pathlib.Path`s rather than `str`s.
-  - It still works, with a `DeprecationWarning`, until a future major release.
 
 ### Crate Order / Collapsed Crates
 
@@ -63,9 +60,8 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Library
 
-- **[BREAKING]** `Library.remove_track_files` takes a required keyword argument, `delete_files`, so each call says whether it deletes the track files.
-  - **Upgrading:** Pass `delete_files=True`, which does what it did before.
-  - With `delete_files=False`, it removes the tracks from the database and crates and leaves their files.
+- **Feature:** `Library.remove_track_files` takes `delete_files`, `True` by default as before, and with `False` removes the tracks from the library but keeps their files.
+  - Leaving the arg out is deprecated; it will be required in the next major version.
 - **Fix:** `Library.remove_track_files` with `delete_files=True` deletes the tracks' stems files too, and lists them in `files_deleted`.
 - **Feature:** `Library.remove_track_files` takes `missing_ok`, and with `delete_files=True, missing_ok=False` raises `FileNotFoundError` for track files that don't exist, before changing anything.
 - **Feature:** Add `Library.find_stems_files(track_path)`, which finds the stems files Serato keeps beside a track.
