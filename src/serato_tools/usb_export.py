@@ -28,6 +28,7 @@ from serato_tools.utils import (
 )
 from serato_tools.utils.bin_file_base import SeratoBinFile
 from serato_tools.utils.files import copy_if_changed, files_not_in, is_inside_dir, remove_empty_folders
+from serato_tools.utils.warn import warn_deprecated
 
 # the local library's files the export reads, besides its crates
 LOCAL_SERATO_DATABASE_PATH = os.path.join(LOCAL_SERATO_DIR, DatabaseV2.FILENAME)
@@ -292,6 +293,18 @@ def _delete_unused_tracks(dest_tracks_path: str, keep: Iterable[str]):
         except OSError as e:
             logger.error(f"couldn't delete {path}: {e}")
     remove_empty_folders(dest_tracks_path)
+
+
+# TODO(breaking): remove, as deprecated in favor of Library.find_crate_files
+def get_crate_files(pattern: str) -> list[str]:
+    """The crate and smart crate files in the default Serato folder whose name matches `pattern`.
+
+    Deprecated, to be removed in the next major version: call `Library().find_crate_files(pattern)` instead.
+    """
+    warn_deprecated(
+        "usb_export.get_crate_files is deprecated and will be removed in a future major version, call Library().find_crate_files instead"
+    )
+    return Library(LOCAL_SERATO_DIR).find_crate_files(pattern)
 
 
 def main():

@@ -21,8 +21,8 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **[BREAKING]** `copy_crates_to_usb`'s `dest_drive_dir` and `dest_tracks_dir` are renamed `dest_drive_root` and `dest_tracks_relpath`, saying that one is the drive's top-level folder and the other is relative to it.
   - Each takes the same value as before, and does the same with it.
   - **Upgrading:** Pass them by their new names, or by position, which is unchanged.
-- **[BREAKING] Removed:** `usb_export.get_crate_files`, replaced by `Library.find_crate_files`.
-  - **Upgrading:** Call `Library().find_crate_files(pattern)`, or pass `Library` a library folder to search another.
+- **Deprecated:** `usb_export.get_crate_files`, in favor of `Library.find_crate_files`.
+  - It still works, with a `DeprecationWarning`, until a future major release.
 
 ### Crate Order / Collapsed Crates
 
