@@ -42,9 +42,7 @@ Each release groups its changes by the part of the package they're in. Within ea
   - `dest_drive_dir` → `dest_drive_root`: the drive's top-level folder.
   - `dest_tracks_dir` → `dest_tracks_relpath`: a folder relative to it.
   - `root_crate` → `dest_root_crate`: root crate on the drive, of which all synced crates become children. `serato_usb_export`'s `--root_crate` is unchanged.
-  - The old names still work, by keyword, with a `DeprecationWarning`, until a future major release. Arguments passed by position are unchanged.
 - **Deprecated:** `usb_export.get_crate_files`, in favor of `Library.find_crate_files`, which gives `pathlib.Path`s rather than `str`s.
-  - It still works, with a `DeprecationWarning`, until a future major release.
 
 ### Crate Order / Collapsed Crates
 
@@ -64,7 +62,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Feature:** Add `open_crate_file(file)` (`serato_tools.library`), which opens a crate or smart crate file as a `Crate` or `SmartCrate`, by its extension.
 - **Feature:** Add `find_serato_dir(path)` (`serato_tools.library`), which finds a library's `_Serato_` folder given it or the drive or folder it's in.
 - **Feature:** Add `Library.STEMS_CRATE_NAME`, the name Serato's crate order lists the Stems crate by (`Stems`).
-- **Deprecated:** Calling `Library.remove_track_files` without `delete_files`, which still deletes the files, with a `DeprecationWarning`, until a future major release requires it.
+- **Deprecated:** Calling `Library.remove_track_files` without `delete_files`, which deletes the files, as before.
 
 ### Crates
 
