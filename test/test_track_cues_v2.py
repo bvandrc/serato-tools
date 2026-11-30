@@ -207,6 +207,34 @@ def test_outgrowing_the_tags_size_grows_it_as_serato_does(name: str):
     assert tags._raw_data == grown
 
 
+def tag_with_content_length(length: int) -> bytes:
+    """A newly analyzed track's 470-byte tag, rewritten with a cue named so that the tag's content is `length` bytes."""
+    for name_length in range(500):
+        tags = TrackCuesV2(cues_v2_data("_analyzed"))
+        cue = TrackCuesV2.CueEntry(
+            b"\x00", 0, 1000, b"\x00", TrackCuesV2.CueColors.RED.value, b"\x00\x00", "x" * name_length
+        )
+        tags.modify_entries(lambda info, cue=cue: dataclasses.replace(info, cues=[cue]))
+        assert tags._raw_data is not None
+        if len(tags._raw_data.rstrip(b"\x00")) == length:
+            return tags._raw_data
+    raise ValueError(f"no cue name gives content of {length} bytes")
+
+
+# Serato grew a 470-byte tag whose content was 469 or 470 bytes, but kept one whose content was 468 or less, checked by
+# hand in Serato DJ Pro: it keeps 2 null bytes after the content
+@pytest.mark.parametrize(
+    "content_length, size",
+    [
+        (468, 470),
+        (469, 982),  # 1 null byte would be left
+        (470, 982),  # none would be left
+    ],
+)
+def test_growing_keeps_two_null_bytes_as_serato_does(content_length: int, size: int):
+    assert len(tag_with_content_length(content_length)) == size
+
+
 def test_a_cue_past_8_raises():
     # cue 11 as found in a real tag, which Serato ignored: field4 cc and color cccccc
     cue_11 = bytes.fromhex("00 0a 00 02 14 98 cc cc cc cc 00 00 00")
