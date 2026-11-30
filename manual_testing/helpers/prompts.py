@@ -19,7 +19,7 @@ def ask(question: str) -> bool:
 
 
 def print_summary(title: str, lines: Iterable[str]):
-    """Prints the check's results, to copy into manual_testing/README.md."""
+    """Prints the check's results, to copy into manual_testing/RESULTS.md."""
     print(f"\n=== {title} ===")
     for line in lines:
         print(f"- {line}")

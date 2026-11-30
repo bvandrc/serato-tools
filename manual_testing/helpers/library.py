@@ -1,6 +1,7 @@
 """Reverting your own Serato library to how it was before a check changed it."""
 
-from collections.abc import Generator
+import shutil
+from collections.abc import Generator, Iterable
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -20,9 +21,9 @@ def backup_path(path: Path) -> Path:
 
 
 @contextmanager
-def reverting_library() -> Generator[None]:
+def reverting_library(created: Iterable[Path] = ()) -> Generator[None]:
     """Puts the library's database and pref files back as they were before the block, once it ends and Serato is
-    closed, even if the block raises.
+    closed, and deletes the files and folders in `created`, even if the block raises.
 
     Waits for Serato to be closed first, so the backup is what Serato last saved. Refuses to run while a backup that
     wasn't restored is left over from an earlier check.
@@ -49,4 +50,9 @@ def reverting_library() -> Generator[None]:
             else:
                 path.write_bytes(data)
                 backup_path(path).unlink()
+        for path in created:
+            if path.is_dir():
+                shutil.rmtree(path)
+            else:
+                path.unlink(missing_ok=True)
         print("\nRestored your library as it was before the check.")

@@ -1,0 +1,19 @@
+# Manual check results
+
+Each run of a manual check (see [README.md](README.md)): its date, Serato version and OS, and the summary the check printed.
+
+## `check_cues_v2_size`
+
+2026-11-30, Serato DJ Pro 3.3.5, Windows 11: one track each with 470, 469, and 586 bytes of content, editing a cue's color, and on the last also deleting a cue.
+- Content 470 of a 470-byte tag: grown to 982 bytes, as `TrackCuesV2` grows it.
+- Content 469 of a 470-byte tag: grown to 982 bytes, where `TrackCuesV2` kept 470, with one null byte, until #298 fixed it.
+- Content 586 of a 982-byte tag, shrunk to 494 by deleting a cue: kept at 982 bytes, as `TrackCuesV2` keeps it.
+
+2026-11-30, Serato DJ Pro 3.3.5, Windows 11: 470-byte tags with 468, 466, 465, 464, and 460 bytes of content, editing a cue's color. Each kept at 470 bytes, as `TrackCuesV2` keeps it. Together with the previous test run, the two runs show where Serato grows a 470-byte tag: at 469 bytes of content (grown in the first run), but not at 468 (kept in the second). So it keeps at least 2 null bytes, where `TrackCuesV2` kept 1 until #298.
+
+## `check_pref_files`
+
+2026-11-30, Serato DJ Pro 3.3.5, Windows 11:
+- The last top-level crate, moved above the first in `neworder.pref`: listed first in the sidebar, below the Stems crate, which Serato always shows first.
+- An expanded crate with subcrates, added to `collapsed.pref`: shown collapsed.
+- `neworder.pref` and `collapsed.pref`: kept as written.
