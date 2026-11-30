@@ -61,6 +61,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Feature:** Add `Library.find_crate_files(pattern)`, which finds the library's crate and smart crate files by name, with a glob or a regex.
 - **Feature:** Add `open_crate_file(file)` (`serato_tools.library`), which opens a crate or smart crate file as a `Crate` or `SmartCrate`, by its extension.
 - **Feature:** `Library` also takes the drive or folder its `_Serato_` folder is in (e.g. `Library("/Volumes/Music")`).
+  - Given a folder with no library, it raises `FileNotFoundError`, rather than failing when first used.
 - **Feature:** Add `find_serato_dir(path)` (`serato_tools.library`), which finds a library's `_Serato_` folder given it or the drive or folder it's in.
 - **Feature:** Add `Library.STEMS_CRATE_NAME`, the name Serato's crate order lists the Stems crate by (`Stems`).
 

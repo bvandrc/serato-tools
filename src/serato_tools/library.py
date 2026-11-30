@@ -98,15 +98,11 @@ class Library:
     def __init__(self, serato_dir: StrPath = SERATO_DIR, database: DatabaseV2 | None = None):
         """The library in `serato_dir`: its library folder (`_Serato_`), or a drive or folder that holds one.
 
-        A folder that holds no `_Serato_` folder, such as one not made yet, is taken as the library folder itself. Pass
-        `database` to use one already loaded, along with any unsaved changes it has, instead of parsing it.
+        Raises FileNotFoundError if there's no library there. Pass `database` to use one already loaded, along with any
+        unsaved changes it has, instead of parsing it.
         """
-        try:
-            serato_path = find_serato_dir(serato_dir)
-        except FileNotFoundError:
-            serato_path = Path(serato_dir)
         # TODO(breaking): remove, once deprecated in favor of serato_path
-        self.serato_dir = os.fspath(serato_path)
+        self.serato_dir = os.fspath(find_serato_dir(serato_dir))
         self._database = database
         # how many batch() blocks are open; while any is, this class's methods leave saving to the outermost one
         self._batch_depth = 0

@@ -59,7 +59,9 @@ def file_paths_named(library: Library, names: list[str]) -> list[str]:
 
 
 def test_files_are_parsed_when_first_needed(folders: LibraryFolders):
-    library = Library(os.path.join(folders.serato_dir, "does not exist"))
+    no_database = os.path.join(os.path.dirname(folders.serato_dir), "No database", "_Serato_")
+    os.makedirs(no_database)
+    library = Library(no_database)
     with pytest.raises(FileNotFoundError):  # the database parsed on first access, not on init
         _ = library.database
 
@@ -182,9 +184,9 @@ def test_library_takes_its_folder_or_the_drive_its_on(tmp_dir: str, folders: Lib
     assert library.crate_paths == [Path(crate)], "and finds its crates there"
 
 
-def test_library_takes_a_folder_holding_no_library_as_the_library_folder(tmp_dir: str):
-    new_library = os.path.join(tmp_dir, "New")
-    assert Library(new_library).serato_dir == new_library
+def test_library_raises_with_no_library_there(tmp_dir: str):
+    with pytest.raises(FileNotFoundError, match="no Serato library folder"):
+        Library(tmp_dir)
 
 
 def test_open_crate_file_refuses_another_extension(tmp_dir: str):

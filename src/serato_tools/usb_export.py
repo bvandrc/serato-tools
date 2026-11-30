@@ -18,7 +18,7 @@ from tqdm import tqdm
 
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
-from serato_tools.library import Library, StemsFinder, find_serato_dir, open_crate_file, split_crate_name
+from serato_tools.library import Library, StemsFinder, open_crate_file, split_crate_name
 from serato_tools.pref_files import CollapsedCrates, CrateOrder
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.utils import (
@@ -518,11 +518,9 @@ def main():
     args = Args(**vars(parser.parse_args()))
 
     try:
-        args.source_dir = find_serato_dir(expand_drive_letter(args.source_dir))
+        library = Library(expand_drive_letter(args.source_dir))
     except FileNotFoundError as e:
         parser.error(str(e))
-
-    library = Library(args.source_dir)
     crate_files: list[Path] = []
     for cm in args.crate_matcher:
         crate_files += library.find_crate_files(cm)
