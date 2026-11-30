@@ -7,9 +7,10 @@ import pytest
 from serato_tools import usb_export
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
+from serato_tools.utils import StrPath
 
 
-def export_from(serato_dir: str | Path, monkeypatch: pytest.MonkeyPatch):
+def export_from(serato_dir: StrPath, monkeypatch: pytest.MonkeyPatch):
     """Makes the USB export read its local library from `serato_dir`, rather than from the default library folder.
 
     Undone at the end of the test, as `monkeypatch` undoes everything it set.

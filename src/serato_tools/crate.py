@@ -58,7 +58,7 @@ def main():
         sys.exit()
 
     for crate_path in Crate.get_crate_paths(args.file_or_dir):
-        crate = Crate(str(crate_path))
+        crate = Crate(crate_path)
         if args.find_missing:
             crate.find_missing()
         elif args.list_tracks or args.filenames_only:
