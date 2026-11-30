@@ -19,6 +19,7 @@ from serato_tools.utils import StrPath, files
 from test.helpers.bin_files import LibraryFolders
 from test.helpers.cli import cli_args
 from test.helpers.files import copy_into, mock_files, read_bytes
+from test.helpers.platforms import POSIX_ONLY, WINDOWS_ONLY
 
 # the folder on the drive the tests export tracks to
 DEST_TRACKS = "Tracks"
@@ -475,7 +476,6 @@ def test_copy_crates_to_usb_keeps_a_missing_tracks_stems_on_the_drive(export: Ex
     [
         pytest.param("", True, id="drive root"),
         pytest.param(".", True, id="drive root as dot"),
-        pytest.param("..", True, id="outside the drive"),
         pytest.param(DEST_TRACKS, False, id="no track to export"),
     ],
 )
@@ -499,6 +499,44 @@ def test_copy_crates_to_usb_stores_an_absolute_tracks_folders_paths_relative_to_
     assert os.path.isfile(export.on_drive("DJ", "Tracks", "A.mp3")), "copied"
     assert Crate(export.on_drive("_Serato_", Crate.DIR, "House.crate")).get_track_paths() == ["DJ/Tracks/A.mp3"]
     assert export.exported_database().get_track_paths() == ["DJ/Tracks/A.mp3"]
+
+
+@POSIX_ONLY
+def test_copy_crates_to_usb_stores_a_tracks_folders_paths_relative_to_a_drive_given_through_a_symlink(export: Export):
+    a = export.make_track("A.mp3")
+    export.add_to_database(a)
+    crate = export.make_crate("House", [a])
+    link = os.path.join(os.path.dirname(export.drive), "DriveLink")
+    os.symlink(export.drive, link)
+
+    # the drive given by the symlink, and its tracks folder by its real path
+    usb_export.copy_crates_to_usb(
+        library=export.library,
+        crate_files=[crate],
+        dest_drive_root=link,
+        dest_tracks_relpath=export.on_drive("DJ", "Tracks"),
+    )
+
+    assert Crate(export.on_drive("_Serato_", Crate.DIR, "House.crate")).get_track_paths() == ["DJ/Tracks/A.mp3"]
+
+
+@pytest.mark.parametrize(
+    "tracks_dir",
+    [
+        pytest.param(os.path.join("..", "Elsewhere"), id="relative, above the drive"),
+        pytest.param(None, id="absolute, beside the drive"),
+        pytest.param("Z:\\Tracks", id="on another drive letter", marks=WINDOWS_ONLY),
+    ],
+)
+def test_copy_crates_to_usb_refuses_a_tracks_folder_off_the_drive(export: Export, tracks_dir: str | None):
+    crates = [export.make_crate("House", [export.make_track("A.mp3", b"a")])]
+    elsewhere = os.path.join(os.path.dirname(export.drive), "Elsewhere")
+
+    with pytest.raises(ValueError, match="has to be on the drive"):
+        export.copy_to_drive(crates, tracks_dir if tracks_dir is not None else elsewhere)
+
+    assert os.listdir(export.drive) == [], "nothing written to the drive"
+    assert not os.path.exists(elsewhere), "nor beside it"
 
 
 def test_copy_crates_to_usb_keeps_a_track_the_drive_lists_decomposed(

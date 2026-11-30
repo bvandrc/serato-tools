@@ -57,6 +57,7 @@ def copy_crates_to_usb(
 
     - Every track goes in `dest_tracks_relpath`, a folder relative to `dest_drive_root` (or an absolute path on it),
       `Tracks` by default. Of tracks that share a filename, a later one goes in a subfolder named after its own folder.
+      Raises ValueError, before writing anything, if it isn't on the drive.
     - The drive's `_Serato_` folder is replaced by one holding these crates and a database of just their tracks, all
       pointed at the new paths. Smart crates become regular crates of the tracks they hold, keeping their sort,
       columns, and place in the crate order but not their rules, since Serato can't use a smart crate on a drive.
@@ -122,8 +123,13 @@ class _UsbExport:
         if not self.dest_drive_root.is_dir():
             raise FileNotFoundError(f"destination drive directory does not exist: {self.dest_drive_root}")
         self.dest_serato_dir: Final = self.dest_drive_root / SERATO_DIR_NAME
-        # relative to the drive, as its library stores the tracks' paths, though the caller may have given it absolute
-        dest_tracks_relpath = os.path.relpath(self.dest_drive_root / dest_tracks_relpath, self.dest_drive_root)
+        # relative to the drive, as its library stores the tracks' paths, though the caller may have given it absolute.
+        # Both resolved first, so a drive given through a symlink, or spelled otherwise, still holds a tracks folder
+        # given by its real path
+        drive, tracks = self.dest_drive_root.resolve(), (self.dest_drive_root / dest_tracks_relpath).resolve()
+        if not tracks.is_relative_to(drive):
+            raise ValueError(f"the tracks folder has to be on the drive ({drive}), not {tracks}")
+        dest_tracks_relpath = tracks.relative_to(drive)
         self.dest_tracks_path: Final = self.dest_drive_root / dest_tracks_relpath
 
         # the crate on the drive every exported crate goes inside, if any
