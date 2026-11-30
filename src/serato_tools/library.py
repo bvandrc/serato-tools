@@ -101,12 +101,9 @@ class Library:
         `database` to use one already loaded, along with any unsaved changes it has, instead of parsing it.
         """
         given = Path(serato_dir)
-        held = _named_serato_dir(given)
-        # keeps serato_dir as the caller spelled it unless it's a drive or folder holding the library folder
-        if held != given and held.is_dir():
-            serato_dir = held
+        possible = _possible_serato_dir(given)
         # TODO(breaking): remove, once deprecated in favor of serato_path
-        self.serato_dir = os.fspath(serato_dir)
+        self.serato_dir = os.fspath(possible if possible.is_dir() else given)
         self._database = database
         # how many batch() blocks are open; while any is, this class's methods leave saving to the outermost one
         self._batch_depth = 0
@@ -448,15 +445,17 @@ def find_serato_dir(path: StrPath) -> Path:
 
     Raises FileNotFoundError if there's no such folder.
     """
-    serato_dir = _named_serato_dir(Path(path))
+    serato_dir = _possible_serato_dir(Path(path))
     if not serato_dir.is_dir():
         raise FileNotFoundError(f"no Serato library folder: {serato_dir}")
     return serato_dir
 
 
-def _named_serato_dir(path: Path) -> Path:
-    """The library folder `path` names: `path` if it's named `_Serato_`, otherwise the `_Serato_` folder in it, which
-    may not exist."""
+def _possible_serato_dir(path: Path) -> Path:
+    """The library folder `path` would be: `path` if it's named `_Serato_`, otherwise the `_Serato_` folder in it.
+
+    Doesn't check that it exists.
+    """
     # upper(), as NTFS, FAT32, and exFAT match names ignoring case
     if path.name.upper() == SERATO_DIR_NAME.upper():
         return path
