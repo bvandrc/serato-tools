@@ -19,25 +19,25 @@ from benchmarks.helpers.pedantic import target_args
 BATCH_STEP = 100
 
 
-def renamed(path: str) -> str:
+def renamed(path: str) -> Path:
     track = Path(path)
-    return str(track.with_stem(f"{track.stem} (Renamed)"))
+    return track.with_stem(f"{track.stem} (Renamed)")
 
 
-def test_rename_track_file(benchmark: BenchmarkFixture, library: SyntheticLibrary, fresh_library: Callable[[], str]):
+def test_rename_track_file(benchmark: BenchmarkFixture, library: SyntheticLibrary, fresh_library: Callable[[], Path]):
     src = library.track_paths[TRACK_COUNT // 2]
 
     def setup():
         serato_dir = fresh_library()
         make_file(src)
-        Path(renamed(src)).unlink(missing_ok=True)
+        renamed(src).unlink(missing_ok=True)
         return target_args(Library(serato_dir))
 
     benchmark.pedantic(lambda lib: lib.rename_track_file(src, renamed(src)), setup=setup)
 
 
 def test_rename_track_files_in_a_batch(
-    benchmark: BenchmarkFixture, library: SyntheticLibrary, fresh_library: Callable[[], str]
+    benchmark: BenchmarkFixture, library: SyntheticLibrary, fresh_library: Callable[[], Path]
 ):
     tracks = library.track_paths[::BATCH_STEP]
 
@@ -45,7 +45,7 @@ def test_rename_track_files_in_a_batch(
         serato_dir = fresh_library()
         for track in tracks:
             make_file(track)
-            Path(renamed(track)).unlink(missing_ok=True)
+            renamed(track).unlink(missing_ok=True)
         return target_args(Library(serato_dir))
 
     def rename_all(lib: Library):
@@ -56,7 +56,7 @@ def test_rename_track_files_in_a_batch(
     benchmark.pedantic(rename_all, setup=setup)
 
 
-def test_remove_track_files(benchmark: BenchmarkFixture, library: SyntheticLibrary, fresh_library: Callable[[], str]):
+def test_remove_track_files(benchmark: BenchmarkFixture, library: SyntheticLibrary, fresh_library: Callable[[], Path]):
     tracks = library.track_paths[::BATCH_STEP]
     benchmark.pedantic(
         lambda lib: lib.remove_track_files(tracks, delete_files=False),
@@ -64,7 +64,7 @@ def test_remove_track_files(benchmark: BenchmarkFixture, library: SyntheticLibra
     )
 
 
-def test_set_db_tracks_tags(benchmark: BenchmarkFixture, library: SyntheticLibrary, fresh_library: Callable[[], str]):
+def test_set_db_tracks_tags(benchmark: BenchmarkFixture, library: SyntheticLibrary, fresh_library: Callable[[], Path]):
     tracks = library.track_paths[::BATCH_STEP]
     tags = {track: {"comment": "Benchmarked", "color": TrackCuesV2.TrackColors.RED} for track in tracks}
 

@@ -49,7 +49,7 @@ def test_save_track(benchmark: BenchmarkFixture, tmp_path: Path):
     def setup():
         # a fresh file each round, with a change to save
         make_file(path, small_mp3())
-        track = Track(str(path))
+        track = Track(path)
         track.set_track_color(TrackCuesV2.TrackColors.RED)
         return target_args(track)
 

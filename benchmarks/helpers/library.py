@@ -32,8 +32,8 @@ class SyntheticLibrary:
     crate_files: tuple[str, ...]
 
     @property
-    def database_file(self) -> str:
-        return str(self.serato_dir / "database V2")
+    def database_file(self) -> Path:
+        return self.serato_dir / "database V2"
 
     def make_track_files(self):
         """Creates a small file for each track, for the operations that read or move the tracks themselves."""

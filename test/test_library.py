@@ -4,6 +4,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
 from unittest import mock
 
 import pytest
@@ -19,8 +20,12 @@ from serato_tools.utils.bin_file_base import DataTypeError, SeratoBinFile
 from serato_tools.utils.track_tags import GeobKeys
 
 from test.helpers.bin_files import LibraryFolders
-from test.helpers.files import mock_files
+from test.helpers.files import mock_files, read_bytes
 from test.helpers.track_tags import copy_mp3, copy_mp3_without_cues, has_tags_v1
+
+if TYPE_CHECKING:
+    from serato_tools.db_track_props import DbTrackTags
+    from serato_tools.utils import StrPath
 
 relpath = DatabaseV2.get_relative_path
 Colors = TrackCuesV2.TrackColors
@@ -567,15 +572,34 @@ def test_set_db_track_tags_in_a_batch_saves_the_database_when_it_ends(folders: L
     assert folders.db_values(DatabaseV2.Fields.COLOR)[relpath(track)] == PURPLE_IN_DB
 
 
+def test_set_db_tracks_tags_refuses_a_track_given_twice(folders: LibraryFolders, file_writes: list[str]):
+    track = copy_mp3(folders.music_dir, "Twice.mp3")
+    folders.add_to_database(track)
+    file_writes.clear()
+    # two keys, since a str and a Path don't hash alike, but one track
+    tracks: dict[StrPath, DbTrackTags] = {track: {"title": "One"}, Path(track): {"title": "Two"}}
+
+    before = read_bytes(track)
+
+    with pytest.raises(ValueError, match="more than once"):
+        Library(folders.serato_dir).set_db_tracks_tags(tracks)
+
+    assert read_bytes(track) == before, "the file unchanged"
+    assert file_writes == [], "the database unchanged"
+
+
 def test_set_db_tracks_tags_sets_each_its_own_values(folders: LibraryFolders, file_writes: list[str]):
     red, blue = copy_mp3(folders.music_dir, "Red.mp3"), copy_mp3(folders.music_dir, "Blue.mp3")
     folders.add_to_database(red, blue)
     file_writes.clear()
 
+    # typed as a caller's own dict would be, which pyright checks Mapping's key type against exactly
+    tracks: dict[str, DbTrackTags] = {
+        red: {"color": Colors.RED, "title": "Red"},
+        blue: {"color": Colors.BLUE1, "title": "Blue"},
+    }
     with mock.patch("serato_tools.db_track_props.Track", wraps=Track) as opened:
-        Library(folders.serato_dir).set_db_tracks_tags(
-            {red: {"color": Colors.RED, "title": "Red"}, blue: {"color": Colors.BLUE1, "title": "Blue"}}
-        )
+        Library(folders.serato_dir).set_db_tracks_tags(tracks)
 
     assert sorted(call.args[0] for call in opened.call_args_list) == sorted([red, blue]), "each file opened once"
     assert file_writes == [DatabaseV2.FILENAME], "database saved once for every track"
@@ -797,3 +821,18 @@ def test_delete_analysis_in_a_batch_saves_the_database_when_it_ends(folders: Lib
         assert file_writes == [], "database not written yet"
 
     assert file_writes == [DatabaseV2.FILENAME]
+
+
+def test_methods_take_path_objects_and_return_str_paths(folders: LibraryFolders):
+    track = copy_mp3(folders.music_dir, "Track.mp3")
+    renamed = folders.music_path("Renamed.mp3")
+    folders.add_to_database(track)
+    library = Library(Path(folders.serato_dir))
+    assert library.serato_dir == folders.serato_dir, "kept as a str path"
+    assert library.serato_path == Path(folders.serato_dir), "and given as a Path"
+
+    assert library.set_db_track_tags(Path(track), title="A Title").files_written == [track]
+    assert library.delete_analysis([Path(track)]).files_written == [track]
+    assert library.rename_track_file(Path(track), Path(renamed)) == [folders.db_file]
+    assert relpath(renamed) in track_paths(library.database), "renamed in the database"
+    assert library.remove_track_files([Path(renamed)], delete_files=True).files_deleted == [renamed]

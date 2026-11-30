@@ -21,14 +21,12 @@ def exported(tmp_path: Path) -> tuple[SyntheticLibrary, str]:
     library.make_track_files()
     drive = tmp_path / "Drive"
     drive.mkdir()
-    usb_export.copy_crates_to_usb(
-        library.crate_files, str(drive), DRIVE_TRACKS, library=Library(str(library.serato_dir))
-    )
+    usb_export.copy_crates_to_usb(library.crate_files, str(drive), DRIVE_TRACKS, library=Library(library.serato_dir))
     return library, str(drive)
 
 
 def test_export_again_unchanged(benchmark: BenchmarkFixture, exported: tuple[SyntheticLibrary, str]):
     # every track is on the drive already, so this rewrites the drive's library and copies no track
     library, drive = exported
-    export = partial(usb_export.copy_crates_to_usb, library=Library(str(library.serato_dir)))
+    export = partial(usb_export.copy_crates_to_usb, library=Library(library.serato_dir))
     benchmark(export, library.crate_files, drive, DRIVE_TRACKS)
