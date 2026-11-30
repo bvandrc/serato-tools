@@ -10,7 +10,7 @@ import logging
 import os
 import platform
 import shutil
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Set as AbstractSet
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -123,10 +123,11 @@ def copy_crates_to_usb(
         edit_track=lambda track: track.set_value(DatabaseV2.Fields.PLAYED, False),
     )
     logger.info(f"created database file {dest_db_file}")
-    crate_names = [name for _, name in crates]
+    # the names of the exported crates on the drive, and of every crate they're subcrates of
+    drive_crate_names = frozenset(_with_parents(name for _, name in crates))
     for pref_file in (crate_order, collapsed_crates):
         if pref_file is not None:
-            _export_pref_file(pref_file, dest_serato_dir / pref_file.FILENAME, dest_root_crate, crate_names)
+            _export_pref_file(pref_file, dest_serato_dir / pref_file.FILENAME, dest_root_crate, drive_crate_names)
     copied = _copy_tracks(dest_paths, Path(library.serato_path.drive, os.sep), dest_drive_root)
     if delete_unused_tracks:
         _delete_unused_tracks(dest_tracks_path, copied)
@@ -206,19 +207,21 @@ def _export_library_file(
 
 
 def _export_pref_file(
-    pref_file: CrateOrder | CollapsedCrates, dest_file: Path, dest_root_crate: str | None, crate_names: Iterable[str]
+    pref_file: CrateOrder | CollapsedCrates,
+    dest_file: Path,
+    dest_root_crate: str | None,
+    drive_crate_names: AbstractSet[str],
 ):
-    """Writes the crate order or collapsed crates to `dest_file`, with only the crates in `crate_names` and their
-    parents, each named as it is on the drive.
+    """Writes the crate order or collapsed crates to `dest_file`, with only the crates in `drive_crate_names`, each
+    named as it is on the drive.
 
     Given `dest_root_crate`, a crate order also gets that crate, first.
     """
-    crate_names = _with_parents(crate_names)
     crates: list[str] = []
     for crate in pref_file.crates:
         if crate == _STEMS_CRATE_NAME:
             crates.append(crate)
-        elif (name := _drive_crate_name(crate, dest_root_crate)) in crate_names:
+        elif (name := _drive_crate_name(crate, dest_root_crate)) in drive_crate_names:
             crates.append(name)
     if dest_root_crate and isinstance(pref_file, CrateOrder):
         # first, where Serato puts it when it rewrites the drive's order file
@@ -365,11 +368,11 @@ def main():
         args.dest_dir = Path(f"{args.dest_dir}:\\")
 
     copy_crates_to_usb(
+        library=library,
         crate_files=crate_files,
         dest_drive_root=args.dest_dir,
         dest_root_crate=args.root_crate,
         delete_unused_tracks=args.delete_unused_tracks,
-        library=library,
     )
     # ruff: enable[PLC0415]
 
