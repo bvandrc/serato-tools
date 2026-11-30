@@ -351,20 +351,6 @@ def test_remove_track_files_from_the_library_only(folders: LibraryFolders, file_
     assert file_writes == [DatabaseV2.FILENAME]
 
 
-def test_remove_track_files_deletes_the_files_when_not_told_whether_to_deprecated(folders: LibraryFolders):
-    removed = folders.make_track("Removed.mp3")
-    folders.add_to_database(removed)
-
-    library = Library(folders.serato_dir)
-    with pytest.warns(DeprecationWarning, match="without delete_files is deprecated") as warned:
-        result = library.remove_track_files([removed])
-
-    assert warned[0].filename == __file__, "pointed at the caller"
-    assert result.files_deleted == [removed], "deleted, as before delete_files was added"
-    assert not os.path.exists(removed)
-    assert relpath(removed) not in track_paths(library.database), "removed from the db"
-
-
 def test_remove_track_files_deletes_their_stems_files(folders: LibraryFolders):
     removed, missing = folders.make_track("Removed.mp3"), folders.music_path("Missing.mp3")
     stems = [
