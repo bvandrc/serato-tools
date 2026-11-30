@@ -90,7 +90,7 @@ That alone covers crates, smart crates, the library database, and USB export. Th
 
 It's also the fastest way for an app to work with the library. Each file is parsed only once, the first time it's needed, then kept for every later change, instead of re-parsing the whole library per change. Use `library.database` for other database changes too (like [modifying the database file](#modifying-the-database-file)), so they share that one parse. Keep one `Library` per library folder, since another copy's save would overwrite this one's changes.
 
-_NOTE: Close Serato first. It keeps the library in memory, and saves it over any changes made while it's open._
+_NOTE: Close Serato first. It keeps the library in memory, and saves it over any changes made while it's open. A script can check with `serato_is_running()`, from `serato_tools.utils`, which finds Serato DJ Pro or Lite on Windows or macOS._
 
 ```python
 from serato_tools.library import Library
@@ -115,7 +115,7 @@ To save changes made through `library.database`'s or the crates' own methods, su
 
 ### Modifying the database file
 
-_NOTE: Close Serato first. It keeps the library in memory, and saves it over any changes made while it's open._
+_NOTE: Close Serato first. It keeps the library in memory, and saves it over any changes made while it's open. A script can check with `serato_is_running()`, from `serato_tools.utils`, which finds Serato DJ Pro or Lite on Windows or macOS._
 
 ```python
 import time
