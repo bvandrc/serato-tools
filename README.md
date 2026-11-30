@@ -95,7 +95,7 @@ _NOTE: Close Serato first. It keeps the library in memory, and saves it over any
 ```python
 from serato_tools.library import Library
 
-library = Library()  # or Library("/Volumes/USB/_Serato_") for a library on another drive
+library = Library()  # or Library("/Volumes/USB") for the library on another drive
 library.rename_track_file(
     src="/Users/Username/Music/Dubstep/Raaket - ILL - Original Mix.mp3",
     dest="/Users/Username/Music/Dubstep/Raaket - ILL.mp3",

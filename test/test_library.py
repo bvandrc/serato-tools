@@ -168,6 +168,25 @@ def test_find_serato_dir_raises_with_no_library_there(tmp_dir: str):
         find_serato_dir(tmp_dir)
 
 
+@pytest.mark.parametrize(
+    "given",
+    [
+        pytest.param("_Serato_", id="the library folder itself"),
+        pytest.param("", id="the drive or folder it's in"),
+    ],
+)
+def test_library_takes_its_folder_or_the_drive_its_on(tmp_dir: str, folders: LibraryFolders, given: str):
+    crate = folders.make_crate("House", [])
+    library = Library(os.path.join(tmp_dir, given))
+    assert library.serato_path == Path(folders.serato_dir)
+    assert library.crate_paths == [Path(crate)], "and finds its crates there"
+
+
+def test_library_takes_a_folder_holding_no_library_as_the_library_folder(tmp_dir: str):
+    new_library = os.path.join(tmp_dir, "New")
+    assert Library(new_library).serato_dir == new_library
+
+
 def test_open_crate_file_refuses_another_extension(tmp_dir: str):
     [notes] = mock_files({tmp_dir: ["Notes.txt"]})
     with pytest.raises(ValueError, match="not a crate file"):
