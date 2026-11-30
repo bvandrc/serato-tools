@@ -413,7 +413,7 @@ def test_remove_tracks():
 
 
 # a final sigma ends the lowercase name, which a drive matches with the capital sigma, as it matches a micro sign with
-# the Greek mu; "ß" matches "SS" too, which casefold() matches, though a drive may not
+# the Greek mu; "ß" matches "SS" too, as upper() makes it, though a drive may not
 CHORUS = (
     "Music/\N{GREEK CAPITAL LETTER CHI}\N{GREEK SMALL LETTER OMICRON}\N{GREEK SMALL LETTER RHO}"
     "\N{GREEK SMALL LETTER OMICRON WITH TONOS}\N{GREEK SMALL LETTER FINAL SIGMA}.mp3"

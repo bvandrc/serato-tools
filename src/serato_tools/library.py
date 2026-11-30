@@ -330,8 +330,8 @@ class Library:
         str_tracks = str_path_keys(tracks)
         # converted and checked before any file is written, so a value the database can't hold changes nothing
         db_values = {
-            # TODO(casefold): see https://github.com/bvandrc/serato-tools/issues/283
-            DatabaseV2.get_relative_path(filepath).casefold(): props.to_db_values(tags)
+            # TODO(path-case): see https://github.com/bvandrc/serato-tools/issues/283
+            DatabaseV2.get_relative_path(filepath).upper(): props.to_db_values(tags)
             for filepath, tags in str_tracks.items()
         }
         for values in db_values.values():
@@ -343,7 +343,7 @@ class Library:
 
         def set_values(track: SeratoBinFile.Track) -> SeratoBinFile.Track:
             # matched by case, as modify_tracks matches `files`
-            relpath = track.relpath.casefold()
+            relpath = track.relpath.upper()
             found.add(relpath)
             for field, value in db_values[relpath].items():
                 track.set_value(field, value)
@@ -351,7 +351,7 @@ class Library:
 
         changed = self.database.modify_tracks(set_values, files=str_tracks)
         for filepath in str_tracks:
-            if DatabaseV2.get_relative_path(filepath).casefold() not in found:
+            if DatabaseV2.get_relative_path(filepath).upper() not in found:
                 logger.warning(f"track isn't in the database, so only its file's tags were set: {filepath}")
         if changed:
             self._save_unless_batching(self.database)
@@ -430,7 +430,7 @@ class StemsFinder:
     _VERSIONED_NAME = re.compile(r"(.*)\.\d+\.\d+")
 
     def __init__(self):
-        # each folder's stems files, by the casefolded name of each track they can belong to
+        # each folder's stems files, by the uppercased name of each track they can belong to
         self._folders: dict[str, dict[str, list[Path]]] = {}
 
     def find(self, track_path: StrPath) -> list[Path]:
@@ -439,11 +439,11 @@ class StemsFinder:
         folder, filename = os.path.split(os.fspath(track_path))
         if folder not in self._folders:
             self._folders[folder] = self._stems_by_track_name(folder)
-        return sorted(self._folders[folder].get(os.path.splitext(filename)[0].casefold(), []))  # noqa: PTH122
+        return sorted(self._folders[folder].get(os.path.splitext(filename)[0].upper(), []))  # noqa: PTH122
 
     @staticmethod
     def _stems_by_track_name(folder: str) -> dict[str, list[Path]]:
-        """Each stems file in `folder`, under the casefolded name of each track it can belong to."""
+        """Each stems file in `folder`, under the uppercased name of each track it can belong to."""
         try:
             # listdir's names, rather than iterdir's Paths: a Path for every file in each track's folder made exporting
             # a 12,000-track library twice as slow, so only a stems file gets one
@@ -456,14 +456,14 @@ class StemsFinder:
             name, extension = os.path.splitext(filename)  # noqa: PTH122
             # ignoring case, since Serato runs on case-insensitive filesystems, where the library's path for a track may
             # differ in case from its file's
-            if extension.casefold() != STEMS_EXTENSION:
+            if extension.upper() != STEMS_EXTENSION.upper():
                 continue
             # a Path only for a stems file, rather than for every file in the folder
             path = Path(folder, filename)
-            # TODO(casefold): see https://github.com/bvandrc/serato-tools/issues/283
-            by_name[name.casefold()].append(path)
+            # TODO(path-case): see https://github.com/bvandrc/serato-tools/issues/283
+            by_name[name.upper()].append(path)
             # Serato names it with the separation's version, `A.1.2.serato-stems` for `A.mp3`, so it's also the stems
             # of the track named without the version
             if versioned := StemsFinder._VERSIONED_NAME.fullmatch(name):
-                by_name[versioned[1].casefold()].append(path)
+                by_name[versioned[1].upper()].append(path)
         return by_name
