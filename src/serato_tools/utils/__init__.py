@@ -2,7 +2,7 @@
 
 import logging
 import os
-from collections import Counter
+from collections import defaultdict
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -21,13 +21,19 @@ type StrPath = str | os.PathLike[str]
 def str_path_keys[P: StrPath, V](mapping: Mapping[P, V]) -> dict[str, V]:
     """`mapping` keyed by each path as a `str`.
 
-    Raises ValueError if two keys are the same path, given as a `str` and as a path object.
+    Raises ValueError if a path object and another key are the same path, however each is spelled (`"./a.mp3"` and
+    `Path("a.mp3")`). Makes a `Path` of each key, unless every key is a `str`.
     """
     by_str = {os.fspath(path): value for path, value in mapping.items()}
-    # a str and a path object for the same path are two keys of `mapping`, since they don't hash alike, but one here,
-    # which would keep only the later one's value
-    if len(by_str) < len(mapping):
-        given = Counter(os.fspath(path) for path in mapping)
-        twice = [path for path, count in given.items() if count > 1]
-        raise ValueError(f"paths given more than once, as a str and as a path object: {twice}")
+    if all(isinstance(path, str) for path in mapping):
+        return by_str
+    # a str and a path object for the same path are two keys of `mapping`, since they don't hash alike, but one track,
+    # which would keep only the later one's values. Compared as Paths, since a path object's spelling may differ from
+    # the str's (Path drops `./` and doubled separators). Two strs are left as they were before path objects were taken
+    keys_by_path: dict[Path, list[P]] = defaultdict(list)
+    for path in mapping:
+        keys_by_path[Path(path)].append(path)
+    if twice := [keys for keys in keys_by_path.values() if len(keys) > 1 and not all(isinstance(k, str) for k in keys)]:
+        given = [[os.fspath(key) for key in keys] for keys in twice]
+        raise ValueError(f"paths given more than once, as a path object and as another key: {given}")
     return by_str
