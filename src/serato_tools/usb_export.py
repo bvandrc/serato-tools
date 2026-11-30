@@ -124,10 +124,13 @@ class _UsbExport:
         # relative to the drive, as its library stores the tracks' paths, though the caller may have given it absolute.
         # Both resolved first, so a drive given through a symlink, or spelled otherwise, still holds a tracks folder
         # given by its real path
-        drive, tracks = self.dest_drive_root.resolve(), (self.dest_drive_root / dest_tracks_relpath).resolve()
-        if not tracks.is_relative_to(drive):
-            raise ValueError(f"the tracks folder has to be on the drive ({drive}), not {tracks}")
-        dest_tracks_relpath = tracks.relative_to(drive)
+        resolved_dest_drive_root = self.dest_drive_root.resolve()
+        resolved_dest_tracks_path = (self.dest_drive_root / dest_tracks_relpath).resolve()
+        if not resolved_dest_tracks_path.is_relative_to(resolved_dest_drive_root):
+            raise ValueError(
+                f"the tracks folder has to be on the drive ({resolved_dest_drive_root}), not {resolved_dest_tracks_path}"
+            )
+        dest_tracks_relpath = resolved_dest_tracks_path.relative_to(resolved_dest_drive_root)
         self.dest_tracks_path: Final = self.dest_drive_root / dest_tracks_relpath
 
         # the crate on the drive every exported crate goes inside, if any
