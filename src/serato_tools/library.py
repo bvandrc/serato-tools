@@ -3,7 +3,7 @@
 import fnmatch
 import os
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Callable, Collection, Generator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -305,8 +305,10 @@ class Library:
         """Sets values in the track file's tags and in the database, as set_db_tracks_tags does for many tracks."""
         return self.set_db_tracks_tags({filepath: tags}, delete_tags_v1=delete_tags_v1)
 
-    def set_db_tracks_tags(
-        self, tracks: Mapping[StrPath, "DbTrackTags"], delete_tags_v1: bool = True
+    # generic in the key's type, since Mapping's key type is invariant: a caller's dict[str, ...] or dict[Path, ...]
+    # isn't a Mapping[StrPath, ...]
+    def set_db_tracks_tags[P: StrPath](
+        self, tracks: Mapping[P, "DbTrackTags"], delete_tags_v1: bool = True
     ) -> DbTrackTagsResult:
         """Sets values in each track file's tags and in the database, so Serato shows them right away.
 
@@ -317,6 +319,7 @@ class Library:
         - Only ID3 files (.mp3, .aiff, .aif) are currently supported.
         - A track whose tags don't have a value yet, since Serato hasn't analyzed it, gets it added as Serato writes it.
         - A bad key or value, or a file that can't be read, raises before any file or the database is changed.
+        - A track given twice, as a `str` and as a path object for the same path, raises ValueError, changing nothing.
         - Every file is written before the database, which is saved once: here, or, inside `batch()`, when it ends.
         - A track that isn't in the database only has its file's tags set, with a warning.
         - See TrackCuesV2.save for `delete_tags_v1`.
@@ -325,6 +328,12 @@ class Library:
             from serato_tools import db_track_props as props  # noqa: PLC0415
         # keyed by str paths, the type files_written lists them as
         str_tracks = {os.fspath(filepath): tags for filepath, tags in tracks.items()}
+        # a str and a path object for the same path are two keys of `tracks` but one here, which would otherwise keep
+        # only the later one's values
+        if len(str_tracks) < len(tracks):
+            given = Counter(os.fspath(filepath) for filepath in tracks)
+            twice = [filepath for filepath, count in given.items() if count > 1]
+            raise ValueError(f"tracks given more than once, as a str and as a path object: {twice}")
         # converted and checked before any file is written, so a value the database can't hold changes nothing
         db_values = {
             DatabaseV2.get_relative_path(filepath).upper(): props.to_db_values(tags)
