@@ -83,7 +83,7 @@ def copy_crates_to_usb(
     # unlike the crate order, a library doesn't necessarily have one
     collapsed_crates = _load_pref_file(CollapsedCrates, missing_level=logging.INFO)
     dest_paths = _dest_track_paths(
-        [os.path.normpath(p) for crate, _ in crates for p in crate.get_track_paths()], os.fspath(dest_tracks_relpath)
+        [os.path.normpath(p) for crate, _ in crates for p in crate.get_track_paths()], dest_tracks_relpath
     )
     dest_tracks_path = dest_drive_root / dest_tracks_relpath
     # checked before anything is written, so deleting what the export doesn't hold deletes only unused tracks
@@ -155,7 +155,7 @@ def _load_pref_file[T: (CrateOrder, CollapsedCrates)](cls: type[T], missing_leve
         return None
 
 
-def _dest_track_paths(track_paths: list[str], dest_tracks_relpath: str) -> dict[str, str]:
+def _dest_track_paths(track_paths: list[str], dest_tracks_relpath: StrPath) -> dict[str, str]:
     """Where on the drive each of `track_paths` goes, relative to its root, by its path as Serato stores it.
 
     Each goes in `dest_tracks_relpath`, unless an earlier one has its filename, when it goes in a subfolder named after
