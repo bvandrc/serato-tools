@@ -14,7 +14,7 @@ Each release groups its changes by the part of the package they're in. Within ea
   - The tag classes (`TrackCuesV2`, `TrackBeatgrid`, ...) and `MissingTagError`: `path` — the track file's path.
   - `Library`: `serato_path` — its folder, and `crate_paths` — its crate and smart crate files.
   - `Crate` and `SmartCrate`: `get_crate_paths()` — the files `get_crate_files()` gives.
-- **Feature:** `serato_tools.utils.serato_process.serato_is_running()` says whether Serato DJ Pro or Lite is open, so a script can check before saving the library, which Serato overwrites when it closes.
+- **Feature:** `serato_tools.utils.serato_process.serato_is_running()` says whether Serato DJ is open, so a script can check before saving the library, which Serato overwrites when it closes.
 
 ### USB Export
 
