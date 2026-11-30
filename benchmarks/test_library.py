@@ -13,6 +13,7 @@ from serato_tools.track_cues_v2 import TrackCuesV2
 
 from benchmarks.helpers.files import make_file, small_mp3
 from benchmarks.helpers.library import TRACK_COUNT, SyntheticLibrary
+from benchmarks.helpers.pedantic import SetupResult, target_args
 
 # the tracks each batch operation changes: every 100th, so they're spread across the database and crates
 BATCH_STEP = 100
@@ -26,11 +27,11 @@ def renamed(path: str) -> str:
 def test_rename_track_file(benchmark: BenchmarkFixture, library: SyntheticLibrary, fresh_library: Callable[[], str]):
     src = library.track_paths[TRACK_COUNT // 2]
 
-    def setup():
+    def setup() -> SetupResult:
         serato_dir = fresh_library()
         make_file(src)
         Path(renamed(src)).unlink(missing_ok=True)
-        return (Library(serato_dir),), {}
+        return target_args(Library(serato_dir))
 
     benchmark.pedantic(lambda lib: lib.rename_track_file(src, renamed(src)), setup=setup)
 
@@ -40,12 +41,12 @@ def test_rename_track_files_in_a_batch(
 ):
     tracks = library.track_paths[::BATCH_STEP]
 
-    def setup():
+    def setup() -> SetupResult:
         serato_dir = fresh_library()
         for track in tracks:
             make_file(track)
             Path(renamed(track)).unlink(missing_ok=True)
-        return (Library(serato_dir),), {}
+        return target_args(Library(serato_dir))
 
     def rename_all(lib: Library):
         with lib.batch():
@@ -58,7 +59,8 @@ def test_rename_track_files_in_a_batch(
 def test_remove_track_files(benchmark: BenchmarkFixture, library: SyntheticLibrary, fresh_library: Callable[[], str]):
     tracks = library.track_paths[::BATCH_STEP]
     benchmark.pedantic(
-        lambda lib: lib.remove_track_files(tracks, delete_files=False), setup=lambda: ((Library(fresh_library()),), {})
+        lambda lib: lib.remove_track_files(tracks, delete_files=False),
+        setup=lambda: target_args(Library(fresh_library())),
     )
 
 
@@ -66,10 +68,10 @@ def test_set_db_tracks_tags(benchmark: BenchmarkFixture, library: SyntheticLibra
     tracks = library.track_paths[::BATCH_STEP]
     tags = {track: {"comment": "Benchmarked", "color": TrackCuesV2.TrackColors.RED} for track in tracks}
 
-    def setup():
+    def setup() -> SetupResult:
         serato_dir = fresh_library()
         for track in tracks:
             make_file(track, small_mp3())
-        return (Library(serato_dir),), {}
+        return target_args(Library(serato_dir))
 
     benchmark.pedantic(lambda lib: lib.set_db_tracks_tags(tags), setup=setup)
