@@ -74,7 +74,7 @@ class CrateBase(SeratoBinFile):
         """
         # build the existing-path set once: checking get_track_paths() per added file costs a pass over
         # the whole crate per file
-        # TODO(casefold): skips a track whose path differs from one in the crate only by "ß" and "ss", or a ligature
+        # TODO(casefold): see https://github.com/bvandrc/serato-tools/issues/283
         existing = {path.casefold() for path in self.get_track_paths()}
         for filepath in filepaths:
             relpath = self.get_relative_path(filepath)
@@ -95,8 +95,7 @@ class CrateBase(SeratoBinFile):
         if replace:
             # one filter pass instead of a full scan per removed track; matched whatever their case, as add_tracks
             # matches them, so a track in the crate in another case is kept rather than removed and added again
-            # TODO(casefold): keeps a track whose path differs from a file in `dir` only by "ß" and "ss", and add_tracks
-            # then skips that file, so the crate points at the old path
+            # TODO(casefold): see https://github.com/bvandrc/serato-tools/issues/283
             dir_track_set = {track.casefold() for track in dir_tracks}
             self.filter_tracks(lambda track: track.relpath.casefold() in dir_track_set)
 
