@@ -413,6 +413,30 @@ def test_copy_crates_to_usb_puts_tracks_sharing_a_filename_in_subfolders(export:
     assert db_genres == {path: str(i) for i, path in enumerate(tracks)}, "each with its own database entry"
 
 
+def test_copy_crates_to_usb_copies_a_track_listed_in_two_cases_once(export: Export):
+    # Serato keeps paths differing only in case as two tracks, though a drive that ignores case opens one file for both
+    track = export.make_track("Folder/A.mp3", b"a")
+    other_case = export.music_path("FOLDER/a.mp3")
+    for genre, path in (("first", track), ("second", other_case)):
+        export.add_to_database(path, fields=[(DatabaseV2.Fields.GENRE, genre)])
+    crate = Crate.new(os.path.join(export.serato_dir, Crate.DIR, "House.crate"))
+    # add_tracks skips a path the crate lists in another case
+    crate._entries.extend(
+        (Crate.Fields.TRACK, [(Crate.Fields.TRACK_PATH, Crate.get_relative_path(path))]) for path in (track, other_case)
+    )
+    crate.save()
+
+    with mock.patch.object(files.shutil, "copy2", wraps=files.shutil.copy2) as copy2:
+        export.copy_to_drive([crate.filepath])
+
+    assert copy2.call_count == 1, "copied once"
+    assert os.listdir(export.on_drive(DEST_TRACKS)) == ["A.mp3"], "in one place, not in a subfolder too"
+    exported_crate = Crate(export.on_drive("_Serato_", Crate.DIR, "House.crate"))
+    assert exported_crate.get_track_paths() == [f"{DEST_TRACKS}/A.mp3"], "the crate pointed at it once"
+    db_genres = [(t.relpath, t.get_value(DatabaseV2.Fields.GENRE)) for t in export.exported_database().get_tracks()]
+    assert db_genres == [(f"{DEST_TRACKS}/A.mp3", "first")], "the database too, keeping the first's entry"
+
+
 @pytest.mark.parametrize("delete_unused_tracks", [False, True])
 def test_copy_crates_to_usb_deletes_unused_tracks_only_when_asked(export: Export, delete_unused_tracks: bool):
     a, b = export.make_track("A.mp3", b"a"), export.make_track("Sub/A.mp3", b"sub a")

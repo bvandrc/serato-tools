@@ -298,8 +298,12 @@ class _UsbExport:
         # one each for the library's folders and the drive's, so each folder is listed once, however many of its
         # tracks there are, rather than once for every track
         src_stems, dest_stems = StemsFinder(), StemsFinder()
+        # each file on the drive copied once, from the first of the paths that go to it, which differ only in case
+        dest_sources: dict[str, str] = {}
+        for track_path, dest_relpath in self.dest_paths.items():
+            dest_sources.setdefault(dest_relpath, track_path)
 
-        for track_path, dest_relpath in tqdm(self.dest_paths.items(), desc="Copying tracks", unit="track"):
+        for dest_relpath, track_path in tqdm(dest_sources.items(), desc="Copying tracks", unit="track"):
             src_path = self.local_drive_root / track_path
             dest_path = self.dest_drive_root / dest_relpath
             # kept whether or not it's copied now, as a track missing from the library still is
@@ -319,7 +323,7 @@ class _UsbExport:
                 # a missing track's file on the drive is kept, so its stems files there are too
                 meant_to_hold.update(dest_stems.find(dest_path))
 
-        if self.dest_paths and len(not_found) == len(self.dest_paths):
+        if dest_sources and len(not_found) == len(dest_sources):
             uniq_dirs = sorted({str((self.local_drive_root / d).parent) for d in self.dest_paths})
             raise FileNotFoundError("none of the tracks were found, in these folders:\n    " + "\n    ".join(uniq_dirs))
 
@@ -345,13 +349,19 @@ class _UsbExport:
         """Where on the drive each of `track_paths` goes, relative to its root, by its path as Serato stores it.
 
         Each goes in `dest_tracks_relpath`, unless an earlier one has its filename, when it goes in a subfolder named after
-        its own folder. Filenames are compared as a drive compares them, ignoring case and Unicode normalization.
+        its own folder. Paths that differ only in case, which Serato keeps as separate tracks, are one file, so they go
+        to the same place. Paths and filenames are compared as a drive compares them, ignoring case and Unicode
+        normalization.
         """
         # strings, as Serato's stored track paths stay: three Paths per track made this four times slower
         dest_paths: dict[str, str] = {}
+        # each path placed, as a drive compares it, with where it goes
+        placed: dict[str, str] = {}
         taken: set[str] = set()
         for path in track_paths:
-            if path in dest_paths:
+            # a repeat of a path placed already, in any case
+            if (dest := placed.get(drive_path_key(path))) is not None:
+                dest_paths[path] = dest
                 continue
             basename = os.path.basename(path)  # noqa: PTH119
             dest = os.path.join(dest_tracks_relpath, basename)  # noqa: PTH118
@@ -360,7 +370,7 @@ class _UsbExport:
             while drive_path_key(dest) in taken:
                 dest = os.path.join(dest_tracks_relpath, next(subfolders), basename)  # noqa: PTH118
             taken.add(drive_path_key(dest))
-            dest_paths[path] = dest
+            dest_paths[path] = placed[drive_path_key(path)] = dest
         return dest_paths
 
     @staticmethod
