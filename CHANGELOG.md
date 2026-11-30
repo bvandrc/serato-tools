@@ -18,8 +18,8 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Fix:** Stems files named with their separation's version, as Serato names them (`Track.1.2.serato-stems`), are copied with their track.
   - A track with more than one stems file has them all copied, rather than failing the export.
 - **Performance:** Exporting again to a FAT32 or exFAT drive is much faster when few tracks have changed, since unchanged tracks are no longer read in full.
-- **[BREAKING] Removed:** `usb_export.get_crate_files`, replaced by `Library.find_crate_files`.
-  - **Upgrading:** Call `Library().find_crate_files(pattern)`, or pass `Library` a library folder to search another.
+- **Deprecated:** `usb_export.get_crate_files`, in favor of `Library.find_crate_files`.
+  - It still works, with a `DeprecationWarning`, until a future major release.
 
 ### Crate Order / Collapsed Crates
 
