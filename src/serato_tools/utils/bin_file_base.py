@@ -24,7 +24,7 @@ from typing import (
     overload,
 )
 
-from serato_tools.utils import SERATO_TRACK_PATH_ROOT, StrPath, get_track_path_root, logger
+from serato_tools.utils import SERATO_DIR_NAME, SERATO_TRACK_PATH_ROOT, StrPath, logger
 
 
 class DataTypeError(Exception):
@@ -77,6 +77,26 @@ def _field_names(field_enums: tuple[type[StrEnum], ...]) -> Mapping[str, str]:
         for field_enum in field_enums
         for member in field_enum
     }
+
+
+def get_track_path_root(file: StrPath) -> Path:
+    """The folder that the track paths in a Serato library file are relative to.
+
+    Serato stores track paths relative to the root of the drive its `_Serato_` folder is on: `E:\\` or `/Volumes/<drive>`
+    for a library on an external drive, or the system drive's root for the home library (`~/Music/_Serato_`). A file
+    outside any `_Serato_` folder is taken as the home library's.
+    """
+    # abspath, since unlike Path.absolute it collapses "..", and unlike Path.resolve it doesn't follow symlinks
+    path = Path(os.path.abspath(file))  # noqa: PTH100
+    # upper(), as NTFS, FAT32, and exFAT match names ignoring case
+    serato_dir = next((p for p in (path, *path.parents) if p.name.upper() == SERATO_DIR_NAME.upper()), None)
+    if serato_dir is None:
+        return SERATO_TRACK_PATH_ROOT
+    # an external drive keeps its _Serato_ folder at the drive's root, while the home library keeps it in the user's
+    # Music folder, so the folder holding _Serato_ is a mount point only for an external drive
+    if serato_dir.parent.is_mount():
+        return serato_dir.parent
+    return Path(serato_dir.drive, os.sep)
 
 
 class SeratoBinFile:

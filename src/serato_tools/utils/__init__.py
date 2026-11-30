@@ -1,5 +1,5 @@
-"""The default Serato folder, the package's logger, its path type, and where a library's track paths are relative to,
-shared by every module."""
+"""The default Serato folder, the package's logger, its path type, and where the default library's track paths are
+relative to, shared by every module."""
 
 import logging
 import os
@@ -40,23 +40,3 @@ def str_path_keys[P: StrPath, V](mapping: Mapping[P, V]) -> dict[str, V]:
         given = [[os.fspath(key) for key in keys] for keys in twice]
         raise ValueError(f"paths given more than once, as a path object and as another key: {given}")
     return by_str
-
-
-def get_track_path_root(file: StrPath) -> Path:
-    """The folder that the track paths in a Serato library file are relative to.
-
-    Serato stores track paths relative to the root of the drive its `_Serato_` folder is on: `E:\\` or `/Volumes/<drive>`
-    for a library on an external drive, or the system drive's root for the home library (`~/Music/_Serato_`). A file
-    outside any `_Serato_` folder is taken as the home library's.
-    """
-    # abspath, since unlike Path.absolute it collapses "..", and unlike Path.resolve it doesn't follow symlinks
-    path = Path(os.path.abspath(file))  # noqa: PTH100
-    # upper(), as NTFS, FAT32, and exFAT match names ignoring case
-    serato_dir = next((p for p in (path, *path.parents) if p.name.upper() == SERATO_DIR_NAME.upper()), None)
-    if serato_dir is None:
-        return SERATO_TRACK_PATH_ROOT
-    # an external drive keeps its _Serato_ folder at the drive's root, while the home library keeps it in the user's
-    # Music folder, so the folder holding _Serato_ is a mount point only for an external drive
-    if serato_dir.parent.is_mount():
-        return serato_dir.parent
-    return Path(serato_dir.drive, os.sep)
