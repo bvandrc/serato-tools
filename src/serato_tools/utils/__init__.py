@@ -14,7 +14,6 @@ SERATO_DIR_NAME = "_Serato_"
 SERATO_DIR = str(Path(os.path.expanduser("~"), "Music", SERATO_DIR_NAME))  # noqa: PTH111
 SERATO_DRIVE = Path(SERATO_DIR).drive
 
-
 # a file or folder's path, as a str or a path object such as pathlib.Path; functions taking one return str paths
 type StrPath = str | os.PathLike[str]
 
