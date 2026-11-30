@@ -18,6 +18,7 @@ from serato_tools.utils import SERATO_DIR, SERATO_DIR_NAME, StrPath, logger, str
 from serato_tools.utils.bin_file_base import SeratoBinFile
 from serato_tools.utils.crate_base import CrateBase
 from serato_tools.utils.files import drive_path_key
+from serato_tools.utils.warn import warn_deprecated
 
 if TYPE_CHECKING:
     from serato_tools.db_track_props import DbTrackTags
@@ -273,13 +274,14 @@ class Library:
         return self._change_bin_files(lambda file: file.change_track_path(src, dest))
 
     def remove_track_files(
-        self, filepaths: Collection[StrPath], *, delete_files: bool, missing_ok: bool = True
+        self, filepaths: Collection[StrPath], *, delete_files: bool | None = None, missing_ok: bool = True
     ) -> RemoveTrackFilesResult:
         """Removes the tracks from the database and crates, then, with `delete_files=True`, deletes their files.
 
         With `delete_files=False`, the files are left as they are, so the tracks are only gone from the library.
         Otherwise each track's stems files (see `find_stems_files`) are deleted too, even when the track's own file is
-        already gone.
+        already gone. Leaving `delete_files` out deletes the files, as before it was added, but is deprecated, with a
+        `DeprecationWarning`: a future major release will require it.
 
         Returns which files it deleted, and which library files it changed (see RemoveTrackFilesResult). Paths whose
         file is already gone are still removed from the library, which cleans up missing tracks. With
@@ -287,6 +289,13 @@ class Library:
         anything. Only the files that contain one of the tracks are saved, or, inside `batch()`, left for it to save
         once.
         """
+        # TODO(breaking): require delete_files, as deprecated when left out
+        if delete_files is None:
+            warn_deprecated(
+                "calling Library.remove_track_files without delete_files is deprecated, and a future major version will "
+                "require it: pass delete_files=True to delete the track files, as it does without it"
+            )
+            delete_files = True
         # as the caller spelled them, which each track's own file deleted is reported as, and a Path would rewrite
         given = [os.fspath(p) for p in filepaths]
         # os.path.exists, which is False for a path it can't stat, where Path.exists raises on Python 3.12 and 3.13 for

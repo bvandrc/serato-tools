@@ -237,6 +237,10 @@ Console scripts are declared in `[project.scripts]` in `pyproject.toml` and poin
   - `pedantic`: `target_args`, which builds what a `benchmark.pedantic` setup returns, the target's arguments.
   - **The test suite's helpers:** benchmarks import fixture paths and data from `test/helpers/` (`TEST_MP3`, `cues_v2_data`) rather than naming them again.
   - **Each measurement from the same state:** a benchmark that changes the library takes a fresh copy in `benchmark.pedantic`'s untimed `setup` (`fresh_library`); the session's `library` is only read.
+- `manual_testing/` — interactive scripts, run by hand with `python -m manual_testing.<check>`, that check what the code assumes Serato does: you do something in Serato and the script reads what it wrote. Nothing runs them in CI. They confirm what only Serato can show, such as how it reads a file the library wrote; the tests still pin what the code does with it.
+  - `README.md`: lists the checks, and how they run.
+  - `RESULTS.md`: records each run's results, apart from the README so that a run, which adds to it far more often than a check changes, leaves the README's history alone.
+  - `helpers/`: what the checks share, a module for each kind, as in `test/helpers/`.
 - `test/data/` — fixtures for the test suite. Tests assert **byte-exact** round-trips (parse → serialize must reproduce the input), so regenerate fixtures deliberately, never to make a test pass.
 - `data/` — reference dumps of raw GEOB tags captured from real tracks, organized by container (`id3`, `flac`, `mp4`, `aif`, `ogg`) and scenario (`hotcue-colors`, `saved-loops`, `bpmlock`, ...). Used as evidence for the format writeups in `docs/`, not by the test suite. Committed as binary via `.gitattributes`.
 - `docs/` — per-tag format documentation; `docs/fileformats.md` covers how each container stores the tags.
