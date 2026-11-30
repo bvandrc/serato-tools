@@ -130,7 +130,10 @@ def fixture_crates(export: Export) -> list[str]:
     ]
 
 
-@pytest.mark.parametrize("root", [None, "Root"])
+@pytest.mark.parametrize(
+    "root",
+    [None, "Root", pytest.param("Gig ≫≫ Backup", id="root with a smart crate's separator, kept as it is")],
+)
 def test_copy_crates_to_usb_copies_the_crate_order(export: Export, fixture_crates: list[str], root: str | None):
     export.copy_to_drive(fixture_crates, dest_root_crate=root)
 

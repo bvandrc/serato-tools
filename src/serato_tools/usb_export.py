@@ -354,10 +354,11 @@ class _UsbExport:
 
     @staticmethod
     def _with_parent_crates(names: Iterable[str]) -> set[str]:
-        """`names`, and the names of every crate they're subcrates of."""
+        """`names`, and the names of every crate they're subcrates of, each a regular crate's name on the drive."""
         result: set[str] = set()
         for name in names:
-            parts = split_crate_name(name)
+            # only a regular crate's separator: a root crate's name keeps any other as it is
+            parts = name.split(Crate.SUBCRATE_SEPARATOR)
             result.update(Crate.SUBCRATE_SEPARATOR.join(parts[:i]) for i in range(1, len(parts) + 1))
         return result
 
