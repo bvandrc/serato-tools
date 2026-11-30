@@ -25,6 +25,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Feature:** The drive keeps which crates are collapsed.
 - **Feature:** `copy_crates_to_usb` takes a `library`, to export a `Library` other than the default one.
   - It exports the files saved in the library's folder, so call `library.save()` first to include changes made through the `Library` but not yet saved.
+- **Feature (CLI):** `--source` on `serato_usb_export` exports from another library, given its `_Serato_` folder, instead of the home library.
 - **Feature:** `copy_crates_to_usb`'s tracks folder (`dest_tracks_relpath`) defaults to `Tracks`, the folder `serato_usb_export` uses.
 - **Fix:** An export with a library file it can't read (a crate, the database, or the stems crate) fails before writing anything to the drive, rather than after deleting the drive's `_Serato_` folder.
   - A crate order file it can't read is skipped with a warning, as a missing one is, so the drive lists its crates in Serato's default order.
