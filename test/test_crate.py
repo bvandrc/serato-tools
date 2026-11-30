@@ -104,7 +104,7 @@ def run_cli(*args: str) -> str:
 
 def test_cli_lists_a_crates_tracks():
     crate = Crate(TEST_CRATE)
-    assert run_cli(TEST_CRATE, "-l").splitlines() == crate.get_track_paths(include_drive=True), "absolute paths"
+    assert run_cli(TEST_CRATE, "-l").splitlines() == list(map(str, crate.get_track_abspaths())), "absolute paths"
     assert run_cli(TEST_CRATE, "-f").splitlines() == [
         os.path.splitext(os.path.basename(path))[0] for path in crate.get_track_paths()
     ], "filenames without their extension"

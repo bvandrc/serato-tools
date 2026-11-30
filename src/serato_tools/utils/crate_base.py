@@ -57,10 +57,8 @@ class CrateBase(SeratoBinFile):
 
     def print_track_paths(self, filenames_only: bool = False):
         """Prints each track's absolute path, or with `filenames_only`, its filename without the extension."""
-        track_paths = self.get_track_paths(include_drive=True)
-        if filenames_only:
-            track_paths = [Path(t).stem for t in track_paths]
-        print("\n".join(track_paths))  # noqa: T201
+        track_paths = self.get_track_abspaths()
+        print(*(t.stem if filenames_only else t for t in track_paths), sep="\n")  # noqa: T201
 
     def save(self, file: StrPath | None = None, force: bool = False) -> bool:
         """As `SeratoBinFile.save`, but raises ValueError if `file` doesn't end with this class's `EXTENSION`."""

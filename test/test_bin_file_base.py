@@ -59,22 +59,23 @@ def test_relative_path(path: str, expected: str):
 
 
 @WINDOWS_ONLY
-def test_full_path_keeps_given_drive():
+def test_abspath_keeps_given_drive():
     path = f"D:/{TRACKS_DIR}/{MP3_FILENAMES.TRIPPST_ENLIGHTEN}"
-    assert SeratoBinFile.get_full_path(path) == os.path.normpath(path)
+    assert SeratoBinFile.get_abspath(path) == Path(os.path.normpath(path))
 
 
 @POSIX_ONLY
-def test_full_path_keeps_absolute_posix_path():
+def test_abspath_keeps_absolute_posix_path():
     path = f"/Volumes/USB/{TRACKS_DIR}/{MP3_FILENAMES.TRIPPST_ENLIGHTEN}"
-    assert SeratoBinFile.get_full_path(path) == path
+    assert SeratoBinFile.get_abspath(path) == Path(path)
 
 
-def test_full_path_without_drive_is_absolute():
+def test_abspath_without_drive_is_absolute():
     # Serato stores track paths with no drive or leading separator
-    abspath = SeratoBinFile.get_full_path(f"{TRACKS_DIR}/{MP3_FILENAMES.TRIPPST_ENLIGHTEN}")
-    assert os.path.isabs(abspath)
-    assert abspath.endswith(os.path.normpath(f"/{TRACKS_DIR}/{MP3_FILENAMES.TRIPPST_ENLIGHTEN}"))
+    abspath = SeratoBinFile.get_abspath(f"{TRACKS_DIR}/{MP3_FILENAMES.TRIPPST_ENLIGHTEN}")
+    assert abspath.is_absolute()
+    stored = Path(TRACKS_DIR, MP3_FILENAMES.TRIPPST_ENLIGHTEN).parts
+    assert abspath.parts[-len(stored) :] == stored
 
 
 # a subclass's fields
@@ -508,13 +509,9 @@ def test_paths_follow_the_path_however_its_set():
     track = SeratoBinFile.Track([(path, "Music/a.mp3")], path_key=path)
 
     track.set_value(path, "Music/b.mp3")
-    assert (track.relpath, track.full_path) == ("Music/b.mp3", Path(SeratoBinFile.get_full_path("Music/b.mp3"))), (
-        "set_value"
-    )
+    assert (track.relpath, track.abspath) == ("Music/b.mp3", SeratoBinFile.get_abspath("Music/b.mp3")), "set_value"
     track.set_path("Music/c.mp3")
-    assert (track.relpath, track.full_path) == ("Music/c.mp3", Path(SeratoBinFile.get_full_path("Music/c.mp3"))), (
-        "set_path"
-    )
+    assert (track.relpath, track.abspath) == ("Music/c.mp3", SeratoBinFile.get_abspath("Music/c.mp3")), "set_path"
 
 
 def test_set_value_refuses_a_value_its_field_cant_hold():

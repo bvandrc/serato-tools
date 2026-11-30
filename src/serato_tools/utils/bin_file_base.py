@@ -26,8 +26,17 @@ from typing import (
 
 from serato_tools.utils import DEFAULT_SERATO_DIR, StrPath, logger
 
-# the default library's drive, which track paths without one are on: read once, as get_full_path runs per track
+# the default library's drive, which track paths without one are on: read once, as _abspath_str runs per track
 _SERATO_DRIVE = DEFAULT_SERATO_DIR.drive
+
+
+def _abspath_str(filepath: StrPath) -> str:
+    """`SeratoBinFile.get_abspath`'s path as a `str`, for code that converts a path per track."""
+    # strings rather than Path, which costs far more per track and doesn't collapse ".." as normpath does
+    path = os.fspath(filepath)
+    # with no drive, splitdrive's path half is the whole of filepath, so filepath serves both branches
+    drive = os.path.splitdrive(path)[0]
+    return os.path.normpath(path if drive else os.path.join(_SERATO_DRIVE, os.sep, path))  # noqa: PTH118
 
 
 class DataTypeError(Exception):
@@ -455,9 +464,9 @@ class SeratoBinFile:
             return self.get_value(self.path_key, str)
 
         @property
-        def full_path(self) -> Path:
-            """The track's absolute path, which is its `relpath` on the default library's drive (`DEFAULT_SERATO_DIR`'s)."""
-            return Path(SeratoBinFile.get_full_path(self.relpath))
+        def abspath(self) -> Path:
+            """The track file's absolute path: its `relpath` on the default library's drive (`DEFAULT_SERATO_DIR`'s)."""
+            return SeratoBinFile.get_abspath(self.relpath)
 
         def set_value(self, field: str, value: "SeratoBinFile.Value"):
             """Sets `field` to `value`.
@@ -659,10 +668,13 @@ class SeratoBinFile:
         for _, value in self._entry_lists(SeratoBinFile.Fields.TRACK):
             yield self._get_track(value)
 
-    def get_track_paths(self, include_drive: bool = False) -> list[str]:
-        """Each track's path: as stored, with no drive, or with `include_drive`, as an absolute path."""
-        # get_full_path's str rather than a track's full_path, whose Path costs more for every track
-        return [self.get_full_path(t.relpath) if include_drive else t.relpath for t in self.get_tracks()]
+    def get_track_paths(self) -> list[str]:
+        """Each track's path as Serato stores it: with no drive, `/`-separated (see `get_abspath` for a file's)."""
+        return [t.relpath for t in self.get_tracks()]
+
+    def get_track_abspaths(self) -> list[Path]:
+        """Each track file's absolute path, as `get_abspath` gives it."""
+        return [t.abspath for t in self.get_tracks()]
 
     def modify_tracks(self, func: Callable[[Track], Track], files: Iterable[StrPath] | None = None) -> bool:
         """
@@ -768,8 +780,8 @@ class SeratoBinFile:
         return relpath  # noqa: RET504
 
     @staticmethod
-    def get_full_path(filepath: StrPath) -> str:
-        """Get the absolute, normalized form of a track path.
+    def get_abspath(filepath: StrPath) -> Path:
+        """The absolute, normalized path of a track file, given its path as Serato stores it or any other.
 
         - A path with a drive or UNC share keeps it.
         - A path without one, which is how Serato stores track paths, is resolved from the root of the default
@@ -777,11 +789,7 @@ class SeratoBinFile:
 
         Doesn't check that the file exists.
         """
-        # strings rather than Path, which costs far more per track and doesn't collapse ".." as normpath does
-        path = os.fspath(filepath)
-        # with no drive, splitdrive's path half is the whole of filepath, so filepath serves both branches
-        drive = os.path.splitdrive(path)[0]
-        return os.path.normpath(path if drive else os.path.join(_SERATO_DRIVE, os.sep, path))  # noqa: PTH118
+        return Path(_abspath_str(filepath))
 
     def get_entries(self, track_matcher: str | Pattern[str] | None = None) -> Generator[EntryFull, None, None]:
         """Each entry with its field's readable name, as is each entry in a nested entry list.
@@ -862,7 +870,7 @@ class SeratoBinFile:
                 if field == self.TRACK_PATH_KEY:
                     maybe_new_val = expect_type(maybe_new_val, str, field)
                     # a str rather than a Path, as modify is often called in a caller's own loop over tracks
-                    if not os.path.exists(SeratoBinFile.get_full_path(maybe_new_val)):  # noqa: PTH110
+                    if not os.path.exists(_abspath_str(maybe_new_val)):  # noqa: PTH110
                         raise FileNotFoundError(f"set track location to {maybe_new_val}, but doesn't exist")
                     maybe_new_val = SeratoBinFile.get_relative_path(maybe_new_val)
 
@@ -900,7 +908,7 @@ class SeratoBinFile:
 
         def relocate(track: SeratoBinFile.Track) -> SeratoBinFile.Track:
             nonlocal new_dir
-            track_path = track.full_path
+            track_path = track.abspath
             # os.path's checks, which are False for a path they can't stat, where Path's raise on Python 3.12 and 3.13
             # for one in a folder the user may not read, or with too long a name, which then isn't reported missing
             if os.path.isfile(track_path):  # noqa: PTH113
