@@ -54,6 +54,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** `Library.remove_track_files` takes `delete_files`, `True` by default, so each call can say whether it deletes the track files.
   - With `delete_files=False`, it removes the tracks from the database and crates and leaves their files.
+  - Leaving it out, which deletes the files as before, is deprecated.
 - **Fix:** `Library.remove_track_files` with `delete_files=True` deletes the tracks' stems files too, and lists them in `files_deleted`.
 - **Feature:** `Library.remove_track_files` takes `missing_ok`, and with `delete_files=True, missing_ok=False` raises `FileNotFoundError` for track files that don't exist, before changing anything.
 - **Feature:** Add `Library.find_stems_files(track_path)`, which finds the stems files Serato keeps beside a track.
@@ -62,7 +63,6 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Feature:** Add `open_crate_file(file)` (`serato_tools.library`), which opens a crate or smart crate file as a `Crate` or `SmartCrate`, by its extension.
 - **Feature:** Add `find_serato_dir(path)` (`serato_tools.library`), which finds a library's `_Serato_` folder given it or the drive or folder it's in.
 - **Feature:** Add `Library.STEMS_CRATE_NAME`, the name Serato's crate order lists the Stems crate by (`Stems`).
-- **Deprecated:** Calling `Library.remove_track_files` without `delete_files`, which deletes the files, as before.
 
 ### Crates
 
