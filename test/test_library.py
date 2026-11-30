@@ -63,6 +63,19 @@ def test_files_are_parsed_when_first_needed(folders: LibraryFolders):
     assert library.database is library.database, "database parsed once"
 
 
+def test_files_are_parsed_once_for_many_changes(folders: LibraryFolders):
+    a, b = folders.make_track("A.mp3"), folders.make_track("B.mp3")
+    folders.add_to_database(a, b)
+    folders.make_crate("Crate", [a, b])
+    library = Library(folders.serato_dir)
+
+    with mock.patch.object(SeratoBinFile, "__init__", autospec=True, side_effect=SeratoBinFile.__init__) as parse:
+        library.rename_track_file(a, folders.music_path("A2.mp3"))
+        library.rename_track_file(b, folders.music_path("B2.mp3"))
+
+    assert parse.call_count == 2, "the database and the crate each parsed once, for both renames"
+
+
 def test_crate_files(folders: LibraryFolders):
     library = Library(folders.serato_dir)
     assert library.crate_files == [], "no crate folders means no crate files"
@@ -507,6 +520,18 @@ def test_set_db_tracks_tags_sets_each_its_own_values(folders: LibraryFolders, bi
     assert colors[relpath(blue)] == BLUE1_IN_DB
     assert TrackCuesV2(red).get_track_color() == Colors.RED.value
     assert TrackCuesV2(blue).get_track_color() == Colors.BLUE1.value
+
+
+def test_set_db_tracks_tags_opens_each_file_once(folders: LibraryFolders):
+    red, blue = copy_mp3(folders.music_dir, "Red.mp3"), copy_mp3(folders.music_dir, "Blue.mp3")
+    folders.add_to_database(red, blue)
+
+    with mock.patch("serato_tools.db_track_props.Track", wraps=Track) as opened:
+        Library(folders.serato_dir).set_db_tracks_tags(
+            {red: {"color": Colors.RED, "title": "Red"}, blue: {"color": Colors.BLUE1, "title": "Blue"}}
+        )
+
+    assert sorted(call.args[0] for call in opened.call_args_list) == sorted([red, blue]), "each file opened once"
 
 
 # passed to each file's save, not to the deprecated parameter on its edits

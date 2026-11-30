@@ -331,6 +331,46 @@ def test_modify_tracks_given_files():
     assert seen == [DatabaseV2.get_relative_path(target)], "only the given track is passed to func"
 
 
+def test_loading_doesnt_serialize(db_file: str):
+    with mock.patch.object(DatabaseV2, "to_bytes", autospec=True, side_effect=DatabaseV2.to_bytes) as to_bytes:
+        db = DatabaseV2(db_file)
+        assert to_bytes.call_count == 0, "loaded without serializing: it hashes the bytes it read"
+        assert db.has_changed is False
+        assert to_bytes.call_count == 1, "has_changed serializes instead, once"
+
+
+def test_modify_tracks_checks_only_the_tracks_it_changed():
+    db = DatabaseV2(TEST_DATABASE)
+    target = DatabaseV2.get_relative_path(f"{TRACKS_DIR}/{MP3_FILENAMES.TRIPPST_ENLIGHTEN}")
+
+    def retitle(track: DatabaseV2.Track):
+        if track.relpath == target:
+            track.set_value(DatabaseV2.Fields.TITLE, "New Title")
+        return track
+
+    with mock.patch.object(SeratoBinFile, "check_value", wraps=SeratoBinFile.check_value) as check_value:
+        db.modify_tracks(retitle)
+
+    changed = next(t for t in db.get_tracks() if t.relpath == target).to_entries()
+    checked = [call.args for call in check_value.call_args_list]
+    assert checked, "the changed track checked"
+    assert all(entry in changed for entry in checked), "only the changed track's values checked, not every track's"
+
+
+def test_modify_given_only_files_builds_only_their_tracks():
+    db = DatabaseV2(TEST_DATABASE)
+    rule: DatabaseV2.ModifyRule = {
+        "field": DatabaseV2.Fields.GENRE,
+        "func": lambda *_: "New Genre",
+        "files": [f"{TRACKS_DIR}/{MP3_FILENAMES.TRIPPST_ENLIGHTEN}"],
+    }
+
+    with mock.patch.object(DatabaseV2, "_get_track", autospec=True, side_effect=DatabaseV2._get_track) as get_track:
+        db.modify([rule])
+
+    assert get_track.call_count == 1, "only the given track built, every other skipped after reading its path"
+
+
 def _raises_for_the_second_track():
     calls = 0
 
