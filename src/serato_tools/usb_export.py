@@ -56,9 +56,11 @@ def copy_crates_to_usb(
     - Every track goes in `dest_tracks_relpath`, a folder relative to `dest_drive_root` (or an absolute path on it),
       `Tracks` by default. Of tracks that share a filename, a later one goes in a subfolder named after its own folder.
       Raises ValueError, before writing anything, if it isn't on the drive.
-    - The drive's `_Serato_` folder is replaced by one holding these crates and a database of just their tracks, all
-      pointed at the new paths. Smart crates become regular crates of the tracks they hold, keeping their sort,
-      columns, and place in the crate order but not their rules, since Serato can't use a smart crate on a drive.
+    - The drive's library (its database, crates, crate order, and collapsed crates) is replaced by one holding these
+      crates and a database of just their tracks, all pointed at the new paths. The rest of its `_Serato_` folder, such
+      as the History of sets played from it, is kept.
+    - Smart crates become regular crates of the tracks they hold, keeping their sort, columns, and place in the crate
+      order but not their rules, since Serato can't use a smart crate on a drive.
     - A track whose file is already on the drive, unchanged, isn't copied again. Its stems files are copied too.
     - Given `dest_root_crate`, every crate goes inside a crate of that name on the drive.
     - Given `delete_unused_tracks`, every other file under `dest_tracks_relpath`, such as a track since taken out of
@@ -164,8 +166,7 @@ class _UsbExport:
                 )
 
     def write(self):
-        """Replaces the drive's `_Serato_` folder with the export's, copies the tracks, and deletes the unused ones if
-        asked to.
+        """Replaces the drive's library with the export's, copies the tracks, and deletes the unused ones if asked to.
 
         Reads the rest of the library first, so a file that can't be read leaves the drive as it was.
         """
@@ -182,9 +183,7 @@ class _UsbExport:
         # unlike the crate order, a library doesn't necessarily have one
         collapsed_crates = self._load_pref_file(CollapsedCrates, missing_level=logging.INFO)
 
-        # TODO: merge with existing, instead of replacing
-        if self.dest_serato_dir.is_dir():
-            shutil.rmtree(self.dest_serato_dir)
+        self._remove_drive_library()
 
         # create the crates' folders: `Subcrates` even with no crates, and the stems crate's own
         for folder in {Path(Crate.DIR), *(path.parent for _, path in dest_crates)}:
@@ -213,6 +212,15 @@ class _UsbExport:
         copied = self._copy_tracks()
         if self.delete_unused_tracks:
             self._delete_unused_tracks(copied)
+
+    def _remove_drive_library(self):
+        """Removes the files the export writes from the drive's `_Serato_` folder, keeping the rest, such as its
+        History."""
+        for folder in (Crate.DIR, SmartCrate.DIR):
+            if (path := self.dest_serato_dir / folder).is_dir():
+                shutil.rmtree(path)
+        for filename in (DatabaseV2.FILENAME, CrateOrder.FILENAME, CollapsedCrates.FILENAME):
+            (self.dest_serato_dir / filename).unlink(missing_ok=True)
 
     def _dest_crate_name(self, name: str) -> str:
         """The name on the drive of the crate named `name` in the local library, as its filename and Serato's files say
