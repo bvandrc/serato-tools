@@ -7,6 +7,9 @@ import subprocess
 def serato_is_running() -> bool:
     """Whether Serato DJ Pro or Lite is open, which saves its library when it closes, over any changes saved meanwhile.
 
+    It stays True for a few seconds after Serato's window closes, while Serato saves the library, so a script waiting
+    for Serato to close should wait until this returns False.
+
     Lists the running processes, taking about 50 ms on Windows. Raises `NotImplementedError` on any other OS, where it
     can't tell (Serato could run under Wine), and `OSError` or `subprocess.CalledProcessError` if the processes can't be
     listed.
