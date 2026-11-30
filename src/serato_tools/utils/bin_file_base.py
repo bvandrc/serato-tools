@@ -895,12 +895,9 @@ class SeratoBinFile:
 
         def relocate(track: SeratoBinFile.Track) -> SeratoBinFile.Track:
             nonlocal new_dir
-            # get_full_path's str rather than abspath's Path, since this runs for every track: a Path for each made it 40%
-            # slower for 12,000, so only a missing track's gets one
-            abspath = self.get_full_path(track.relpath)
-            if os.path.isfile(abspath):  # noqa: PTH113
+            track_path = track.abspath
+            if track_path.is_file():
                 return track
-            track_path = Path(abspath)
             print(f"missing: {track_path}")  # noqa: T201
             new_location = None
             if new_dir is not None and (in_new_dir := new_dir / track_path.name).is_file():
