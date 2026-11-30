@@ -11,7 +11,7 @@ import pytest
 
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
-from serato_tools.library import Library, open_crate_file, split_crate_name
+from serato_tools.library import Library, find_serato_dir, open_crate_file, split_crate_name
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.track import Track
 from serato_tools.track_cues_v2 import TrackCuesV2
@@ -145,6 +145,25 @@ def test_open_crate_file_opens_it_as_its_extension_says(folders: LibraryFolders,
 )
 def test_split_crate_name_splits_either_kinds_name(name: str, parts: list[str]):
     assert split_crate_name(name) == parts
+
+
+@pytest.mark.parametrize(
+    "name, given",
+    [
+        pytest.param("_Serato_", "_Serato_", id="the folder itself"),
+        pytest.param("_serato_", "_serato_", id="the folder itself, named in another case"),
+        pytest.param("_Serato_", "", id="the drive or folder it's in"),
+    ],
+)
+def test_find_serato_dir_finds_the_library_folder(tmp_dir: str, name: str, given: str):
+    mock_files({tmp_dir: [{name: []}]})
+    found = find_serato_dir(os.path.join(tmp_dir, given))
+    assert os.path.samefile(found, os.path.join(tmp_dir, name))
+
+
+def test_find_serato_dir_raises_with_no_library_there(tmp_dir: str):
+    with pytest.raises(FileNotFoundError, match="no Serato library folder"):
+        find_serato_dir(tmp_dir)
 
 
 def test_open_crate_file_refuses_another_extension(tmp_dir: str):

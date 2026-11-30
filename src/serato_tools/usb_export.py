@@ -19,7 +19,7 @@ from tqdm import tqdm
 
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
-from serato_tools.library import Library, StemsFinder, open_crate_file, split_crate_name
+from serato_tools.library import Library, StemsFinder, find_serato_dir, open_crate_file, split_crate_name
 from serato_tools.pref_files import CollapsedCrates, CrateOrder
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.utils import (
@@ -387,18 +387,10 @@ def get_crate_files(pattern: str) -> list[str]:
     return list(map(str, Library(LOCAL_SERATO_DIR).find_crate_files(pattern)))
 
 
-def _find_serato_dir(path: Path) -> Path:
-    """The `_Serato_` folder `path` names: either that folder itself, or the drive or folder it's in.
-
-    On Windows, a bare drive letter like "D" names that drive's root. Raises FileNotFoundError if there's no such folder.
-    """
+def _drive_root(path: Path) -> Path:
+    """`path` as given on the command line, with a bare drive letter like "D" taken as that drive's root on Windows."""
     if platform.system() == "Windows" and len(str(path)) == 1:
-        path = Path(f"{path}:\\")
-    # upper(), as NTFS, FAT32, and exFAT match names ignoring case
-    if path.name.upper() != SERATO_DIR_NAME.upper():
-        path /= SERATO_DIR_NAME
-    if not path.is_dir():
-        raise FileNotFoundError(f"no Serato library folder: {path}")
+        return Path(f"{path}:\\")
     return path
 
 
@@ -461,7 +453,7 @@ def main():
     args = Args(**vars(parser.parse_args()))
 
     try:
-        args.source_dir = _find_serato_dir(args.source_dir)
+        args.source_dir = find_serato_dir(_drive_root(args.source_dir))
     except FileNotFoundError as e:
         parser.error(str(e))
 
@@ -470,8 +462,7 @@ def main():
     for cm in args.crate_matcher:
         crate_files += library.find_crate_files(cm)
 
-    if platform.system() == "Windows" and len(str(args.dest_dir)) == 1:
-        args.dest_dir = Path(f"{args.dest_dir}:\\")
+    args.dest_dir = _drive_root(args.dest_dir)
 
     copy_crates_to_usb(
         library=library,
