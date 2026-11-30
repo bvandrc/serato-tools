@@ -74,7 +74,7 @@ def files_not_in(folder: Path, keep: Iterable[Path]) -> list[Path]:
     name differing only in those isn't listed.
     """
     # drive_path_key errs toward a match, so a file is at worst kept when it isn't needed, never deleted when it is
-    keep_keys = {drive_path_key(path) for path in keep}
+    keep_keys = set(map(drive_path_key, keep))
     return [
         path
         for dirpath, _, filenames in folder.walk()
