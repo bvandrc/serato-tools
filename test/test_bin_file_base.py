@@ -718,7 +718,7 @@ def test_saving_a_value_it_cant_write_raises_and_leaves_the_file(
 def test_saving_before_parsing_finished_raises_and_leaves_the_file(db_file: str):
     class SavesTooEarly(DatabaseV2):
         def __init__(self, file: str):
-            self.filepath = file
+            self._filepath = file
             self.save()
             super().__init__(file)
 
