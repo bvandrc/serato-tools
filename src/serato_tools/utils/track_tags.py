@@ -13,7 +13,6 @@ from mutagen.id3._frames import GEOB
 from mutagen.mp3 import MP3
 
 from serato_tools.utils import StrPath, logger
-from serato_tools.utils.warn import warn_deprecated
 
 # an open track file whose tags can be read and written: an ID3 file (.mp3), an AIFF file, or a file's bare ID3 tags
 type ID3File = ID3FileType | ID3 | AIFF
@@ -149,18 +148,6 @@ class ID3FileTag:
         """The open file the tag is read from and written to, which tags can share."""
         return self._require_tagfile()
 
-    # TODO(breaking): remove, leaving tagfile read-only
-    @tagfile.setter
-    def tagfile(self, value: ID3File):
-        self._set_tagfile(value)
-
-    def _set_tagfile(self, value: ID3File | None):
-        warn_deprecated(
-            f"setting {type(self).__name__}.tagfile is deprecated, and a future major version will make it read-only: "
-            "the tag compares its data with what it read from its file, so make a new one for another file instead"
-        )
-        self._tagfile = value
-
     @property
     def has_changed(self) -> bool:
         """Whether the tag has changes that saving would write to the file."""
@@ -234,11 +221,6 @@ class SeratoGeobTag(ID3FileTag):
     def tagfile(self) -> ID3File | None:  # pyright: ignore[reportIncompatibleMethodOverride]
         """The open file the tag is read from and written to, which tags can share, or None for a tag read from bytes."""
         return self._tagfile
-
-    # TODO(breaking): remove, leaving tagfile read-only
-    @tagfile.setter
-    def tagfile(self, value: ID3File | None):
-        self._set_tagfile(value)
 
     # TODO(breaking): remove, once deprecated in favor of path
     @property

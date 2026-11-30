@@ -11,7 +11,6 @@ from serato_tools.track_gain import TrackGain
 from serato_tools.track_text_frames import TrackTextFrames
 from serato_tools.track_waveform import TrackWaveform
 from serato_tools.utils.track_tags import ID3File, ID3FileOrPath, ID3FileTag, open_tagfile
-from serato_tools.utils.warn import warn_deprecated
 
 
 class Track:
@@ -52,15 +51,6 @@ class Track:
     def tagfile(self) -> ID3File:
         """The open file every tag is read from and written to."""
         return self._tagfile
-
-    # TODO(breaking): remove, leaving tagfile read-only
-    @tagfile.setter
-    def tagfile(self, value: ID3File):
-        warn_deprecated(
-            "setting Track.tagfile is deprecated, and a future major version will make it read-only: its tags keep "
-            "the file they were read from, so open a new Track for another file instead"
-        )
-        self._tagfile = value
 
     @staticmethod
     def _parsed[T](tag: T | None, name: str) -> T:

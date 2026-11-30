@@ -73,10 +73,6 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Deprecated:** Setting a database's or crate's `filepath`, which will be read-only in the next major version; pass the other path to `save()` instead.
 
-### Track Tags
-
-- **Deprecated:** Setting `tagfile` on `Track` or a tag class (`TrackCuesV2`, `TrackGain`, ...), which will be read-only in the next major version; open a new one for another file instead.
-
 ## [6.0.2] - 2026-11-24
 
 ### Smart Crates
