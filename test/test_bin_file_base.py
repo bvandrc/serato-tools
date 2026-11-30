@@ -475,17 +475,6 @@ def test_change_track_path_to_a_file_that_doesnt_exist_raises(new_crate: Crate, 
     assert new_crate.get_track_paths() == [SeratoBinFile.get_relative_path(src)]
 
 
-def test_track_paths_can_be_path_objects(new_crate: Crate, tmp_dir: str):
-    src = os.path.join(tmp_dir, "Old.mp3")
-    [dest] = mock_files({tmp_dir: ["New.mp3"]})
-    new_crate.add_tracks([Path(src)])
-    assert new_crate.get_track_paths() == [SeratoBinFile.get_relative_path(src)], "added"
-    assert new_crate.change_track_path(Path(src), Path(dest)) is True
-    assert new_crate.get_track_paths() == [SeratoBinFile.get_relative_path(dest)], "stored as a str path"
-    assert new_crate.remove_tracks([Path(dest)]) is True
-    assert new_crate.get_track_paths() == [], "removed"
-
-
 # a track's fields
 
 

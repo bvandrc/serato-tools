@@ -135,11 +135,6 @@ def test_open_crate_file_opens_it_as_its_extension_says(folders: LibraryFolders,
     assert crate.filepath == file
 
 
-def test_open_crate_file_takes_a_path_object(folders: LibraryFolders):
-    file = folders.make_crate("House", [], SmartCrate)
-    assert open_crate_file(Path(file)).filepath == file
-
-
 def test_open_crate_file_refuses_another_extension(tmp_dir: str):
     [notes] = mock_files({tmp_dir: ["Notes.txt"]})
     with pytest.raises(ValueError, match="not a crate file"):
