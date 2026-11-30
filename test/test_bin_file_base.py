@@ -320,6 +320,7 @@ def test_modify_empty_value_removes_field(db_file: str):
 def test_modify_tracks_given_files():
     db = DatabaseV2(TEST_DATABASE)
     target = f"{TRACKS_DIR}/{MP3_FILENAMES.TRIPPST_ENLIGHTEN}"
+    db._entries.append((DatabaseV2.Fields.TRACK, [(DatabaseV2.Fields.GENRE, "House")]))
 
     seen: list[str] = []
 
@@ -328,7 +329,9 @@ def test_modify_tracks_given_files():
         return track
 
     db.modify_tracks(func, files=[target])
-    assert seen == [DatabaseV2.get_relative_path(target)], "only the given track is passed to func"
+    assert seen == [DatabaseV2.get_relative_path(target)], (
+        "only the given track is passed to func, not one without a path"
+    )
 
 
 def _raises_for_the_second_track():
