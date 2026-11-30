@@ -20,7 +20,7 @@ def open_tag_file_or_data[T: SeratoGeobTag](tag_class: type[T], path: StrPath) -
     from serato_tools.utils.track_tags import TAGFILE_EXTENSIONS  # noqa: PLC0415
 
     path = Path(path)
-    if path.suffix.upper() in map(str.upper, TAGFILE_EXTENSIONS):
+    if path.suffix.upper() in TAGFILE_EXTENSIONS:
         return tag_class(path)
     return tag_class(path.read_bytes())
 

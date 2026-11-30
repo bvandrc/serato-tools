@@ -75,8 +75,9 @@ class NoWaveformError(MissingTagError):
 
 
 # the track file types open_tagfile opens, by extension
-_MP3_EXTENSIONS = (".mp3",)
-_AIFF_EXTENSIONS = (".aiff", ".aif")
+# uppercase, as each is matched against a file's extension uppercased
+_MP3_EXTENSIONS = (".MP3",)
+_AIFF_EXTENSIONS = (".AIFF", ".AIF")
 TAGFILE_EXTENSIONS = _MP3_EXTENSIONS + _AIFF_EXTENSIONS
 
 
@@ -91,9 +92,9 @@ def open_tagfile(file: ID3FileOrPath) -> ID3File:
     try:
         # `file` as given, which the tag's filename is then made from, rather than a Path of it, which would rewrite a
         # str's spelling
-        if extension in map(str.upper, _MP3_EXTENSIONS):
+        if extension in _MP3_EXTENSIONS:
             return MP3(file)
-        if extension in map(str.upper, _AIFF_EXTENSIONS):
+        if extension in _AIFF_EXTENSIONS:
             return AIFF(file)
     except Exception as e:
         # mutagen's errors don't always name the file
