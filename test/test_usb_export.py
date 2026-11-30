@@ -235,15 +235,15 @@ def test_copy_crates_to_usb_skips_a_track_it_cant_read(
 ):
     a, unreadable = export.make_track("A.mp3", b"a"), export.make_track("Unreadable.mp3", b"u")
     crates = [export.make_crate("House", [a, unreadable])]
-    real_stat = Path.stat
+    real_stat = os.stat
 
-    def stat_unless_unreadable(path: Path, *, follow_symlinks: bool = True) -> os.stat_result:
+    def stat_unless_unreadable(path: str | os.PathLike[str], **kwargs: bool) -> os.stat_result:
         # as for a folder the export may not read, such as one macOS keeps private
-        if path == Path(unreadable):
+        if Path(path) == Path(unreadable):
             raise PermissionError(f"not permitted: {path}")
-        return real_stat(path, follow_symlinks=follow_symlinks)
+        return real_stat(path, **kwargs)
 
-    monkeypatch.setattr(Path, "stat", stat_unless_unreadable)
+    monkeypatch.setattr(files.os, "stat", stat_unless_unreadable)
     with caplog.at_level(logging.ERROR):
         usb_export.copy_crates_to_usb(crates, export.drive, DRIVE_TRACKS)
 
