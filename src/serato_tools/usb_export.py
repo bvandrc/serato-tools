@@ -122,9 +122,9 @@ class _UsbExport:
         if not self.dest_drive_root.is_dir():
             raise FileNotFoundError(f"destination drive directory does not exist: {self.dest_drive_root}")
         self.dest_serato_dir: Final = self.dest_drive_root / SERATO_DIR_NAME
-        self.dest_tracks_path: Final = self.dest_drive_root / dest_tracks_relpath
         # relative to the drive, as its library stores the tracks' paths, though the caller may have given it absolute
-        dest_tracks_relpath = os.path.relpath(self.dest_tracks_path, self.dest_drive_root)
+        dest_tracks_relpath = os.path.relpath(self.dest_drive_root / dest_tracks_relpath, self.dest_drive_root)
+        self.dest_tracks_path: Final = self.dest_drive_root / dest_tracks_relpath
 
         # the crate on the drive every exported crate goes inside, if any
         self.dest_root_crate: Final = dest_root_crate
