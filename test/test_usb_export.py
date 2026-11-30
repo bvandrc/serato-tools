@@ -235,7 +235,7 @@ def test_copy_crates_to_usb_logs_a_stems_file_gone_before_its_copied(export: Exp
 def test_copy_crates_to_usb_lists_each_track_folder_once(export: Export):
     tracks = [export.make_track(f"{name}.mp3", name.encode()) for name in "ABC"]
 
-    with mock.patch("serato_tools.utils.stems_files.os.listdir", wraps=os.listdir) as listdir:
+    with mock.patch("serato_tools.library.os.listdir", wraps=os.listdir) as listdir:
         usb_export.copy_crates_to_usb([export.make_crate("House", tracks)], export.drive, DRIVE_TRACKS)
 
     listed = [os.path.normcase(os.path.normpath(call.args[0])) for call in listdir.call_args_list]
