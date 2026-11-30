@@ -153,6 +153,8 @@ def test_split_crate_name_splits_either_kinds_name(name: str, parts: list[str]):
         pytest.param("_Serato_", "_Serato_", id="the folder itself"),
         pytest.param("_serato_", "_serato_", id="the folder itself, named in another case"),
         pytest.param("_Serato_", "", id="the drive or folder it's in"),
+        pytest.param("Music/_Serato_", "Music/_Serato_", id="the folder itself, in a subfolder"),
+        pytest.param("Music/_Serato_", "Music", id="the subfolder it's in"),
     ],
 )
 def test_find_serato_dir_finds_the_library_folder(tmp_dir: str, name: str, given: str):
