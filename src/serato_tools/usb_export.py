@@ -41,7 +41,7 @@ def copy_crates_to_usb(
     crate_files: Iterable[StrPath],
     dest_drive_root: StrPath,
     dest_tracks_relpath: StrPath = DEFAULT_DRIVE_TRACKS_DIR,
-    root_crate: str | None = None,
+    dest_root_crate: str | None = None,
     delete_unused_tracks: bool = False,
     *,
     library: Library | None = None,
@@ -54,7 +54,7 @@ def copy_crates_to_usb(
       pointed at the new paths. Smart crates become regular crates of the tracks they hold, keeping their sort,
       columns, and place in the crate order but not their rules, since Serato can't use a smart crate on a drive.
     - A track whose file is already on the drive, unchanged, isn't copied again. Its stems files are copied too.
-    - Given `root_crate`, every crate goes inside a crate of that name.
+    - Given `dest_root_crate`, every crate goes inside a crate of that name on the drive.
     - Given `delete_unused_tracks`, every other file under `dest_tracks_relpath`, such as a track since taken out of
       the crates, is deleted. Raises ValueError, before writing anything, if `dest_tracks_relpath` isn't a folder inside
       the drive or there's no track to export, since that would delete more than unused tracks.
@@ -72,7 +72,7 @@ def copy_crates_to_usb(
     # everything is read from the local library before anything on the drive changes, so a file that can't be read
     # leaves the drive as it was
     crates = [
-        (open_crate_file(file), _drive_crate_name(file.stem, root_crate))
+        (open_crate_file(file), _drive_crate_name(file.stem, dest_root_crate))
         for file in map(Path, crate_files)
         if not file.is_dir()
     ]
@@ -126,20 +126,20 @@ def copy_crates_to_usb(
     crate_names = [name for _, name in crates]
     for pref_file in (crate_order, collapsed_crates):
         if pref_file is not None:
-            _export_pref_file(pref_file, dest_serato_dir / pref_file.FILENAME, root_crate, crate_names)
+            _export_pref_file(pref_file, dest_serato_dir / pref_file.FILENAME, dest_root_crate, crate_names)
     copied = _copy_tracks(dest_paths, Path(library.serato_path.drive, os.sep), dest_drive_root)
     if delete_unused_tracks:
         _delete_unused_tracks(dest_tracks_path, copied)
 
 
-def _drive_crate_name(name: str, root_crate: str | None) -> str:
+def _drive_crate_name(name: str, dest_root_crate: str | None) -> str:
     """The name on the drive of the crate named `name` in the local library, as its filename and Serato's files say it.
 
     A smart crate's is the regular crate's it's exported as.
     """
     # a smart crate's subcrate separator is ≫≫, a regular crate's %%
     name = name.replace("≫≫", "%%")
-    return f"{root_crate}%%{name}" if root_crate else name
+    return f"{dest_root_crate}%%{name}" if dest_root_crate else name
 
 
 def _load_pref_file[T: (CrateOrder, CollapsedCrates)](cls: type[T], serato_dir: Path, missing_level: int) -> T | None:
@@ -206,23 +206,23 @@ def _export_library_file(
 
 
 def _export_pref_file(
-    pref_file: CrateOrder | CollapsedCrates, dest_file: Path, root_crate: str | None, crate_names: Iterable[str]
+    pref_file: CrateOrder | CollapsedCrates, dest_file: Path, dest_root_crate: str | None, crate_names: Iterable[str]
 ):
     """Writes the crate order or collapsed crates to `dest_file`, with only the crates in `crate_names` and their
     parents, each named as it is on the drive.
 
-    Given `root_crate`, a crate order also gets that crate, first.
+    Given `dest_root_crate`, a crate order also gets that crate, first.
     """
     crate_names = _with_parents(crate_names)
     crates: list[str] = []
     for crate in pref_file.crates:
         if crate == _STEMS_CRATE_NAME:
             crates.append(crate)
-        elif (name := _drive_crate_name(crate, root_crate)) in crate_names:
+        elif (name := _drive_crate_name(crate, dest_root_crate)) in crate_names:
             crates.append(name)
-    if root_crate and isinstance(pref_file, CrateOrder):
+    if dest_root_crate and isinstance(pref_file, CrateOrder):
         # first, where Serato puts it when it rewrites the drive's order file
-        crates.insert(0, root_crate)
+        crates.insert(0, dest_root_crate)
     pref_file.crates = crates
     pref_file.save(dest_file)
     logger.info(f"copied {dest_file}")
@@ -367,7 +367,7 @@ def main():
     copy_crates_to_usb(
         crate_files=crate_files,
         dest_drive_root=args.dest_dir,
-        root_crate=args.root_crate,
+        dest_root_crate=args.root_crate,
         delete_unused_tracks=args.delete_unused_tracks,
         library=library,
     )

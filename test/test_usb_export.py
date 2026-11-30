@@ -54,7 +54,7 @@ class Export(LibraryFolders):
         crate_files: Iterable[StrPath],
         tracks_dir: StrPath = DRIVE_TRACKS,
         *,
-        root_crate: str | None = None,
+        dest_root_crate: str | None = None,
         delete_unused_tracks: bool = False,
     ):
         """Exports `crate_files` from the local library to the drive, with its tracks in `tracks_dir`."""
@@ -62,7 +62,7 @@ class Export(LibraryFolders):
             crate_files,
             self.drive,
             tracks_dir,
-            root_crate=root_crate,
+            dest_root_crate=dest_root_crate,
             delete_unused_tracks=delete_unused_tracks,
             library=self.library,
         )
@@ -91,7 +91,7 @@ def test_copy_crates_to_usb(export: Export):
     export.make_crate(os.path.join("Serato Stems", "Stems"), [b, not_exported])
     (stale,) = mock_files({export.on_drive("_Serato_"): ["Stale.txt"]})
 
-    export.copy_to_drive(crates, root_crate="Root")
+    export.copy_to_drive(crates, dest_root_crate="Root")
 
     # as Serato stores paths on a drive: from its root
     on_drive = [f"{DRIVE_TRACKS}/A.mp3", f"{DRIVE_TRACKS}/B.mp3"]
@@ -132,7 +132,7 @@ def fixture_crates(export: Export) -> list[str]:
 
 @pytest.mark.parametrize("root", [None, "Root"])
 def test_copy_crates_to_usb_copies_the_crate_order(export: Export, fixture_crates: list[str], root: str | None):
-    export.copy_to_drive(fixture_crates, root_crate=root)
+    export.copy_to_drive(fixture_crates, dest_root_crate=root)
 
     prefix = f"{root}%%" if root else ""
     assert read_pref_file(export.on_drive("_Serato_", "neworder.pref")) == [
@@ -156,7 +156,7 @@ def test_copy_crates_to_usb_copies_the_crate_order(export: Export, fixture_crate
 
 @pytest.mark.parametrize("root", [None, "Root"])
 def test_copy_crates_to_usb_copies_the_collapsed_crates(export: Export, fixture_crates: list[str], root: str | None):
-    export.copy_to_drive(fixture_crates, root_crate=root)
+    export.copy_to_drive(fixture_crates, dest_root_crate=root)
 
     prefix = f"{root}%%" if root else ""
     assert read_pref_file(export.on_drive("_Serato_", "collapsed.pref")) == [
