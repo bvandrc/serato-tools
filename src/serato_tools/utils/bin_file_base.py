@@ -673,7 +673,6 @@ class SeratoBinFile:
         hold. If this or `func` raises for any track, no track is changed.
         """
         # upper(), as NTFS, FAT32, and exFAT match names ignoring case
-        # TODO(path-case): see https://github.com/bvandrc/serato-tools/issues/283
         relpaths = None if files is None else {SeratoBinFile.get_relative_path(f).upper() for f in files}
         replaced: list[tuple[int, SeratoBinFile.EntryList]] = []
         for i, value in self._entry_lists(SeratoBinFile.Fields.TRACK):
@@ -705,7 +704,6 @@ class SeratoBinFile:
 
         Paths match whatever their case, as `modify_tracks` matches its `files`.
         """
-        # TODO(path-case): see https://github.com/bvandrc/serato-tools/issues/283
         relpaths = {SeratoBinFile.get_relative_path(f).upper() for f in filepaths}
         return self.filter_tracks(lambda track: track.relpath.upper() not in relpaths)
 
@@ -717,7 +715,6 @@ class SeratoBinFile:
         seen_track_paths: set[str] = set()
 
         def filter_track(track: "SeratoBinFile.Track") -> bool:
-            # TODO(path-case): see https://github.com/bvandrc/serato-tools/issues/283
             relpath = track.relpath.upper()
             is_new = relpath not in seen_track_paths
             seen_track_paths.add(relpath)
@@ -836,7 +833,6 @@ class SeratoBinFile:
         rules = [cast("SeratoBinFile.ModifyRule", dict(rule)) for rule in rules]
         for rule in rules:
             if "files" in rule:
-                # TODO(path-case): see https://github.com/bvandrc/serato-tools/issues/283
                 rule["files"] = [SeratoBinFile.get_relative_path(file).upper() for file in rule["files"]]
 
         # if every rule is limited to certain files, no other track can change, so skip them entirely

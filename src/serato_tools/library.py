@@ -330,7 +330,6 @@ class Library:
         str_tracks = str_path_keys(tracks)
         # converted and checked before any file is written, so a value the database can't hold changes nothing
         db_values = {
-            # TODO(path-case): see https://github.com/bvandrc/serato-tools/issues/283
             DatabaseV2.get_relative_path(filepath).upper(): props.to_db_values(tags)
             for filepath, tags in str_tracks.items()
         }
@@ -460,7 +459,6 @@ class StemsFinder:
                 continue
             # a Path only for a stems file, rather than for every file in the folder
             path = Path(folder, filename)
-            # TODO(path-case): see https://github.com/bvandrc/serato-tools/issues/283
             by_name[name.upper()].append(path)
             # Serato names it with the separation's version, `A.1.2.serato-stems` for `A.mp3`, so it's also the stems
             # of the track named without the version
