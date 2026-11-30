@@ -260,7 +260,7 @@ class _UsbExport:
         crates: list[str] = []
         for crate in pref_file.crates:
             # never inside a root crate
-            if crate == Crate.SERATO_STEMS_CRATE_NAME:
+            if crate == Library.STEMS_CRATE_NAME:
                 crates.append(crate)
             elif (name := self._dest_crate_name(crate)) in self.dest_crate_names:
                 crates.append(name)

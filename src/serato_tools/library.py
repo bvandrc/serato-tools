@@ -90,6 +90,10 @@ class Library:
     Keep one Library per library folder: another copy's save would overwrite this one's changes, and the reverse.
     """
 
+    STEMS_CRATE_NAME = "Stems"
+    """The name Serato's pref files list the Stems crate (`Crate.SERATO_STEMS_CRATE_PATH`) by, which Serato shows above
+    the other crates wherever the crate order lists it."""
+
     def __init__(self, serato_dir: StrPath = SERATO_DIR, database: DatabaseV2 | None = None):
         """Pass `database` to use one already loaded, along with any unsaved changes it has, instead of parsing it."""
         # TODO(breaking): remove, once deprecated in favor of serato_path
