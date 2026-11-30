@@ -176,7 +176,7 @@ Library().delete_analysis(["/Users/Username/Music/Dubstep/Raaket - ILL.mp3"])
 
 ### Exporting crates to USB
 
-**NOTE: replaces the crates already on the drive!** The rest of the drive's `_Serato_` folder, such as its History, is kept.
+**NOTE: replaces the crate files already on the drive!** The rest of the drive's `_Serato_` folder, such as its History, is kept, as are the track files already on it, unless you pass `--delete_unused_tracks`.
 
 ```cmd
 >>> serato_usb_export --drive E --crate_matcher "*house*" "*techno*" --root_crate="Dave USB"
