@@ -28,6 +28,7 @@ from serato_tools.utils import (
 )
 from serato_tools.utils.bin_file_base import SeratoBinFile
 from serato_tools.utils.files import copy_if_changed, files_not_in, is_inside_dir, remove_empty_folders
+from serato_tools.utils.stems import StemsFinder
 
 # the local library's files the export reads, besides its crates
 LOCAL_SERATO_DATABASE_PATH = os.path.join(LOCAL_SERATO_DIR, DatabaseV2.FILENAME)
@@ -249,6 +250,9 @@ def _copy_tracks(dest_paths: Mapping[str, str], dest_drive_dir: str) -> set[str]
     root = LOCAL_SERATO_DRIVE + os.sep if LOCAL_SERATO_DRIVE else os.sep
     not_found: list[str] = []
     meant_to_hold: set[str] = set()
+    # one each for the library's folders and the drive's, so each folder is listed once, however many of its tracks
+    # there are, rather than once for every track
+    src_stems, dst_stems = StemsFinder(), StemsFinder()
 
     for track_path, dest_path in tqdm(dest_paths.items(), desc="Copying tracks", unit="track"):
         src_path = os.path.join(root, track_path)
@@ -258,7 +262,7 @@ def _copy_tracks(dest_paths: Mapping[str, str], dest_drive_dir: str) -> set[str]
         if not copy_if_changed(src_path, dst_path):
             not_found.append(src_path)
 
-        stems_files = Library.find_stems_files(src_path)
+        stems_files = src_stems.find(src_path)
         for stems_file in stems_files:
             stems_dest = os.path.join(os.path.dirname(dst_path), os.path.basename(stems_file))
             meant_to_hold.add(stems_dest)
@@ -267,7 +271,7 @@ def _copy_tracks(dest_paths: Mapping[str, str], dest_drive_dir: str) -> set[str]
                 logger.error(f"does not exist - {stems_file}")
         if not stems_files and not os.path.exists(src_path):
             # a missing track's file on the drive is kept, so its stems files there are too
-            meant_to_hold.update(Library.find_stems_files(dst_path))
+            meant_to_hold.update(dst_stems.find(dst_path))
 
     if dest_paths and len(not_found) == len(dest_paths):
         uniq_dirs = sorted({os.path.dirname(os.path.join(root, d)) for d in dest_paths})

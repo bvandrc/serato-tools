@@ -15,12 +15,10 @@ from serato_tools.smart_crate import SmartCrate
 from serato_tools.utils import SERATO_DIR, logger
 from serato_tools.utils.bin_file_base import SeratoBinFile
 from serato_tools.utils.crate_base import CrateBase
+from serato_tools.utils.stems import StemsFinder
 
 if TYPE_CHECKING:
     from serato_tools.db_track_props import DbTrackTags
-
-# the extension of the file Serato keeps a track's stems in, beside the track
-STEMS_EXTENSION = ".serato-stems"
 
 
 @dataclass(frozen=True)
@@ -141,18 +139,7 @@ class Library:
         one. A name without the version (`A.serato-stems`) counts too. Lists the track's folder, so it finds them whether
         or not the track's own file exists.
         """
-        folder, filename = os.path.split(track_path)
-        name = os.path.splitext(filename)[0]
-        # the version is two numbers, so another track's never matches: A.1.mp3's A.1.1.2.serato-stems has three after
-        # "A". Ignoring case, since Serato runs on case-insensitive filesystems, where the library's path for a track
-        # may differ in case from its file's.
-        pattern = re.compile(rf"{re.escape(name)}(?:\.\d+\.\d+)?{re.escape(STEMS_EXTENSION)}", re.IGNORECASE)
-        try:
-            filenames = os.listdir(folder or os.curdir)
-        except OSError:
-            # its folder is gone, so it has none
-            return []
-        return sorted(os.path.join(folder, f) for f in filenames if pattern.fullmatch(f))
+        return StemsFinder().find(track_path)
 
     def _get_crate_files(self, crate_class: type[CrateBase]) -> list[str]:
         crates_dir = os.path.join(self.serato_dir, crate_class.DIR)
@@ -261,8 +248,10 @@ class Library:
         changed = self._change_bin_files(lambda file: file.remove_tracks(filepaths))
         deleted: list[str] = []
         if delete_files:
+            # one for every track, so each folder is listed once, however many of its tracks there are
+            stems = StemsFinder()
             for filepath in filepaths:
-                for path in (filepath, *self.find_stems_files(filepath)):
+                for path in (filepath, *stems.find(filepath)):
                     if os.path.exists(path):
                         os.remove(path)
                         logger.info(f"deleted {path}")
