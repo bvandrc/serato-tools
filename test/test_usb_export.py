@@ -59,12 +59,12 @@ class Export(LibraryFolders):
     ):
         """Exports `crate_files` from the local library to the drive, with its tracks in `tracks_dir`."""
         usb_export.copy_crates_to_usb(
-            crate_files,
-            self.drive,
-            tracks_dir,
+            library=self.library,
+            crate_files=crate_files,
+            dest_drive_root=self.drive,
+            dest_tracks_relpath=tracks_dir,
             dest_root_crate=dest_root_crate,
             delete_unused_tracks=delete_unused_tracks,
-            library=self.library,
         )
 
     def exported_database(self) -> DatabaseV2:
@@ -308,13 +308,23 @@ def test_copy_crates_to_usb_takes_path_objects(export: Export):
     a = export.make_track("A.mp3", b"a")
     export.add_to_database(a)
     crate = export.make_crate("House", [a])
-    usb_export.copy_crates_to_usb([Path(crate)], Path(export.drive), Path(DRIVE_TRACKS), library=export.library)
+    usb_export.copy_crates_to_usb(
+        library=export.library,
+        crate_files=[Path(crate)],
+        dest_drive_root=Path(export.drive),
+        dest_tracks_relpath=Path(DRIVE_TRACKS),
+    )
     assert export.exported_database().get_track_paths() == [f"{DRIVE_TRACKS}/A.mp3"]
 
 
 def test_copy_crates_to_usb_needs_the_drive_to_exist(export: Export):
     with pytest.raises(FileNotFoundError):
-        usb_export.copy_crates_to_usb([], os.path.join(export.drive, "Missing"), DRIVE_TRACKS, library=export.library)
+        usb_export.copy_crates_to_usb(
+            library=export.library,
+            crate_files=[],
+            dest_drive_root=os.path.join(export.drive, "Missing"),
+            dest_tracks_relpath=DRIVE_TRACKS,
+        )
 
 
 @pytest.mark.parametrize(
@@ -532,7 +542,9 @@ def test_copy_crates_to_usb_leaves_the_library_as_it_was(export: Export):
     # parsed before the export, as a caller's Library may already hold them
     database, crates = library.database, library.crates
 
-    usb_export.copy_crates_to_usb([crate], export.drive, DRIVE_TRACKS, library=library)
+    usb_export.copy_crates_to_usb(
+        library=library, crate_files=[crate], dest_drive_root=export.drive, dest_tracks_relpath=DRIVE_TRACKS
+    )
 
     assert not database.has_changed, "the Library's database still points at the local tracks"
     assert not any(c.has_changed for c in crates), "the Library's crates still point at the local tracks"

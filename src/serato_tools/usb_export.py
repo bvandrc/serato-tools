@@ -402,11 +402,11 @@ def main():
         args.dest_dir = Path(f"{args.dest_dir}:\\")
 
     copy_crates_to_usb(
+        library=library,
         crate_files=crate_files,
         dest_drive_root=args.dest_dir,
         dest_root_crate=args.root_crate,
         delete_unused_tracks=args.delete_unused_tracks,
-        library=library,
     )
     # ruff: enable[PLC0415]
 
