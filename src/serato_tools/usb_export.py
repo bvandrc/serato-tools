@@ -17,7 +17,9 @@ from tqdm import tqdm
 
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
-from serato_tools.library import Library, _StemsFinder
+
+# _StemsFinder is internal to the package, which it shares with the USB export
+from serato_tools.library import Library, _StemsFinder  # pyright: ignore[reportPrivateUsage]
 from serato_tools.pref_files import CollapsedCrates, CrateOrder
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.utils import (
