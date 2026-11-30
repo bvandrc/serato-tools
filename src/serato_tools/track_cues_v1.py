@@ -151,10 +151,10 @@ class TrackCuesV1(SeratoGeobTag):
             if len(entry_data) != 0x16:
                 raise ValueError(f"tag ends partway through an entry: {len(entry_data)} of its 22 bytes")
 
-            entry = TrackCuesV1.Entry._parse(entry_data)  # noqa: SLF001
+            entry = TrackCuesV1.Entry._parse(entry_data)  # noqa: SLF001  # pyright: ignore[reportPrivateUsage]
             yield entry
 
-        yield TrackCuesV1.Color._parse(fp.read())  # noqa: SLF001
+        yield TrackCuesV1.Color._parse(fp.read())  # noqa: SLF001  # pyright: ignore[reportPrivateUsage]
 
     def delete(self):
         """Deletes the tag in memory, returning whether the file had it; call `save()` to write the deletion."""
@@ -175,7 +175,7 @@ class TrackCuesV1(SeratoGeobTag):
         num_entries = len(entries) - 1
         data += struct.pack(">I", num_entries)
         for entry_data in entries:
-            data += entry_data._serialize()  # noqa: SLF001
+            data += entry_data._serialize()  # noqa: SLF001  # pyright: ignore[reportPrivateUsage]
         self._raw_data = data
 
 
