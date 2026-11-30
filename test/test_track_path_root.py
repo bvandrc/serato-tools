@@ -7,7 +7,7 @@ import pytest
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.library import Library
-from serato_tools.utils import HOME_TRACK_PATH_ROOT, get_track_path_root
+from serato_tools.utils import SERATO_TRACK_PATH_ROOT, get_track_path_root
 
 from test.helpers.bin_files import TEST_DATABASE
 from test.helpers.files import copy_into, mock_files
@@ -59,7 +59,7 @@ def test_root_of_home_library_is_its_drive_root(drive: str, as_mount: AsMount):
 
 def test_root_of_file_outside_a_serato_folder_is_home_library_root(drive: str, as_mount: AsMount):
     as_mount(drive)
-    assert get_track_path_root(os.path.join(drive, "Music", "Exported.crate")) == HOME_TRACK_PATH_ROOT
+    assert get_track_path_root(os.path.join(drive, "Music", "Exported.crate")) == SERATO_TRACK_PATH_ROOT
 
 
 def test_paths_relative_to_given_root(drive: str):

@@ -14,8 +14,8 @@ SERATO_DIR_NAME = "_Serato_"
 # expanduser rather than Path.home, which raises when there's no home directory to find, failing every import
 SERATO_DIR = str(Path(os.path.expanduser("~"), "Music", SERATO_DIR_NAME))  # noqa: PTH111
 SERATO_DRIVE = Path(SERATO_DIR).drive
-# the folder the home library's track paths are relative to: the root of the drive it's on
-HOME_TRACK_PATH_ROOT = Path(SERATO_DRIVE, os.sep)
+# the folder the default library's (SERATO_DIR's) track paths are relative to: the root of the drive it's on
+SERATO_TRACK_PATH_ROOT = Path(SERATO_DRIVE, os.sep)
 
 # a file or folder's path, as a str or a path object such as pathlib.Path; functions taking one return str paths
 type StrPath = str | os.PathLike[str]
@@ -54,7 +54,7 @@ def get_track_path_root(file: StrPath) -> Path:
     # upper(), as NTFS, FAT32, and exFAT match names ignoring case
     serato_dir = next((p for p in (path, *path.parents) if p.name.upper() == SERATO_DIR_NAME.upper()), None)
     if serato_dir is None:
-        return HOME_TRACK_PATH_ROOT
+        return SERATO_TRACK_PATH_ROOT
     # an external drive keeps its _Serato_ folder at the drive's root, while the home library keeps it in the user's
     # Music folder, so the folder holding _Serato_ is a mount point only for an external drive
     if serato_dir.parent.is_mount():

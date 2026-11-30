@@ -24,7 +24,7 @@ from typing import (
     overload,
 )
 
-from serato_tools.utils import HOME_TRACK_PATH_ROOT, StrPath, get_track_path_root, logger
+from serato_tools.utils import SERATO_TRACK_PATH_ROOT, StrPath, get_track_path_root, logger
 
 
 class DataTypeError(Exception):
@@ -440,7 +440,7 @@ class SeratoBinFile:
         """A track's entry, with its path as stored (`relpath`: no drive, `/`-separated) read from `path_key`."""
 
         def __init__(
-            self, entries: "SeratoBinFile.EntryList", path_key: str, track_path_root: StrPath = HOME_TRACK_PATH_ROOT
+            self, entries: "SeratoBinFile.EntryList", path_key: str, track_path_root: StrPath = SERATO_TRACK_PATH_ROOT
         ):
             """`track_path_root` is the folder the track's path is relative to, the home library's drive root if not
             given.
@@ -777,7 +777,7 @@ class SeratoBinFile:
             )
 
     @staticmethod
-    def get_relative_path(filepath: StrPath, root: StrPath = HOME_TRACK_PATH_ROOT) -> str:
+    def get_relative_path(filepath: StrPath, root: StrPath = SERATO_TRACK_PATH_ROOT) -> str:
         """`filepath` as Serato stores a track path: relative to `root`, and `/`-separated.
 
         `root` is the folder the library's track paths are relative to, which is a file's `track_path_root`, and
@@ -793,7 +793,7 @@ class SeratoBinFile:
 
     # TODO(breaking): rename to get_abspath, as a track's abspath is named
     @staticmethod
-    def get_full_path(filepath: StrPath, root: StrPath = HOME_TRACK_PATH_ROOT) -> str:
+    def get_full_path(filepath: StrPath, root: StrPath = SERATO_TRACK_PATH_ROOT) -> str:
         """Get the absolute, normalized form of a track path.
 
         - A path with a drive or UNC share keeps it.
