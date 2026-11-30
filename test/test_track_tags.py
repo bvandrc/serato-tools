@@ -20,7 +20,14 @@ from serato_tools.utils.track_tags import ID3FileTag, get_geob
 
 from test.helpers.cli import cli_args
 from test.helpers.files import read_bytes
-from test.helpers.track_tags import GEOB_DATA, TEST_MP3, copy_mp3_with_empty_id3, copy_mp3_without_id3, tagfile_saves
+from test.helpers.track_tags import (
+    GEOB_DATA,
+    TEST_MP3,
+    copy_mp3,
+    copy_mp3_with_empty_id3,
+    copy_mp3_without_id3,
+    tagfile_saves,
+)
 
 GEOB_TAG_CLASSES = tuple(GEOB_DATA)
 # all but TrackWaveform, which is read-only
@@ -66,6 +73,15 @@ def test_every_tag_class_is_tested():
 @pytest.mark.parametrize("tag_class", TAG_CLASSES, ids=lambda cls: cls.__name__)
 def test_opens_a_path_object(mp3: str, tag_class):
     assert tag_class(Path(mp3)).tagfile.filename == mp3
+
+
+@pytest.mark.parametrize("tag_class", TAG_CLASSES, ids=lambda cls: cls.__name__)
+def test_setting_tagfile_is_deprecated_but_still_moves_the_tag(mp3: str, tag_class):
+    tag = tag_class(mp3)
+    other = MP3(copy_mp3(os.path.dirname(mp3), "other.mp3"))
+    with pytest.warns(DeprecationWarning, match=rf"setting {tag_class.__name__}\.tagfile is deprecated"):
+        tag.tagfile = other
+    assert tag.tagfile is other
 
 
 @pytest.mark.parametrize("tag_class", GEOB_TAG_CLASSES, ids=lambda cls: cls.__name__)

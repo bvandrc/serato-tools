@@ -25,6 +25,7 @@ from typing import (
 )
 
 from serato_tools.utils import SERATO_DRIVE, StrPath, logger
+from serato_tools.utils.warn import warn_deprecated
 
 
 class DataTypeError(Exception):
@@ -192,9 +193,8 @@ class SeratoBinFile:
         not in `TESTED_VERSIONS`.
         """
         path = Path(file)
-        # TODO(breaking): remove, once deprecated in favor of path
         # abspath, since unlike Path.absolute it collapses "..", and unlike Path.resolve it doesn't follow symlinks
-        self.filepath = os.path.abspath(path)  # noqa: PTH100
+        self._filepath = os.path.abspath(path)  # noqa: PTH100
 
         # every value's type matches its field's, as checked wherever one comes in (parsing, JSON, set_value), so
         # code reading a value can rely on its field's type rather than check it
@@ -440,12 +440,26 @@ class SeratoBinFile:
         def __init__(self, entries: "SeratoBinFile.EntryList", path_key: str):
             super().__init__(entries)
 
-            self.path_key = path_key
+            self._path_key = path_key
+
+        @property
+        def path_key(self) -> str:
+            """The field the track's path is stored in."""
+            return self._path_key
+
+        # TODO(breaking): remove, leaving path_key read-only
+        @path_key.setter
+        def path_key(self, value: str):
+            warn_deprecated(
+                "setting a track's path_key is deprecated, and a future major version will make it read-only: it's the "
+                "field its file stores track paths in"
+            )
+            self._path_key = value
 
         @property
         def relpath(self) -> str:
             """The track's path as stored: without its drive, `/`-separated."""
-            return self.get_value(self.path_key, str)
+            return self.get_value(self._path_key, str)
 
         # TODO(breaking): remove, once deprecated in favor of abspath
         @property
@@ -475,13 +489,13 @@ class SeratoBinFile:
 
             Raises ValueError for the track's path, since a track can't be without one.
             """
-            if field == self.path_key:
+            if field == self._path_key:
                 raise ValueError(f"can't remove a track's path ({field})")
             return super().remove_field(field)
 
         def set_path(self, path: StrPath):
             """Points the track at `path`, stored without its drive, as Serato stores paths."""
-            self.set_value(self.path_key, SeratoBinFile.get_relative_path(path))
+            self.set_value(self._path_key, SeratoBinFile.get_relative_path(path))
 
     def _get_track(self, entries: "SeratoBinFile.EntryList"):
         return SeratoBinFile.Track(entries, path_key=self.TRACK_PATH_KEY)
@@ -609,7 +623,21 @@ class SeratoBinFile:
     @property
     def path(self) -> Path:
         """The file's absolute path, as a `Path`: `filepath`, which is a `str`."""
-        return Path(self.filepath)
+        return Path(self._filepath)
+
+    # TODO(breaking): remove, once deprecated in favor of path
+    @property
+    def filepath(self) -> str:
+        """The file's absolute path, as a `str`: `path`."""
+        return self._filepath
+
+    @filepath.setter
+    def filepath(self, value: StrPath):
+        warn_deprecated(
+            f"setting {type(self).__name__}.filepath is deprecated, and a future major version will make it read-only: "
+            "pass the other path to save() instead, which writes it whether or not the file changed"
+        )
+        self._filepath = os.path.abspath(value)  # noqa: PTH100
 
     @property
     def has_changed(self) -> bool:

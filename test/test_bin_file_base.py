@@ -639,6 +639,21 @@ def test_loads_and_saves_path_objects(tmp_dir: str, cls: type[SeratoBinFile], fi
     assert cls(json_file).to_bytes() == file.to_bytes(), "written and read back as JSON"
 
 
+def test_setting_filepath_is_deprecated_but_still_moves_the_file(crate_file: str, tmp_dir: str):
+    crate = Crate(crate_file)
+    moved = os.path.join(tmp_dir, "Moved.crate")
+    with pytest.warns(DeprecationWarning, match=r"setting Crate\.filepath is deprecated"):
+        crate.filepath = moved
+    assert crate.path == Path(moved)
+
+
+def test_setting_a_tracks_path_key_is_deprecated_but_still_reads_the_path_there():
+    track = SeratoBinFile.Track([("ptrk", "A.mp3"), ("pfil", "B.mp3")], "ptrk")
+    with pytest.warns(DeprecationWarning, match="setting a track's path_key is deprecated"):
+        track.path_key = "pfil"
+    assert track.relpath == "B.mp3"
+
+
 @pytest.mark.parametrize(
     "field, value",
     [
@@ -718,7 +733,7 @@ def test_saving_a_value_it_cant_write_raises_and_leaves_the_file(
 def test_saving_before_parsing_finished_raises_and_leaves_the_file(db_file: str):
     class SavesTooEarly(DatabaseV2):
         def __init__(self, file: str):
-            self.filepath = file
+            self._filepath = file
             self.save()
             super().__init__(file)
 

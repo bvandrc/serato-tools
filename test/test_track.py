@@ -1,9 +1,11 @@
 import dataclasses
+import os
 from collections.abc import Callable
 from unittest import mock
 
 import pytest
 from mutagen.aiff import AIFF
+from mutagen.mp3 import MP3
 
 from serato_tools.track import Track
 from serato_tools.track_autotags import TrackAutotags
@@ -15,6 +17,7 @@ from test.helpers.track_tags import (
     SNAPPED_CUE_POSITIONS,
     TEST_MP3,
     aiff_with_the_mp3s_tags,
+    copy_mp3,
     copy_mp3_with_empty_id3,
     copy_mp3_without,
     cue_positions,
@@ -49,6 +52,14 @@ def test_reads_each_tag_from_one_open_file_and_saves_none_unchanged(mp3: str):
         assert not track.has_changed, "as read"
         assert track.save() is False
     writes.assert_not_called()
+
+
+def test_setting_tagfile_is_deprecated_but_still_moves_the_track(mp3: str):
+    track = Track(mp3)
+    other = MP3(copy_mp3(os.path.dirname(mp3), "other.mp3"))
+    with pytest.warns(DeprecationWarning, match=r"setting Track\.tagfile is deprecated"):
+        track.tagfile = other
+    assert track.tagfile is other
 
 
 def test_parses_every_tag_but_the_waveform_by_default(mp3: str):

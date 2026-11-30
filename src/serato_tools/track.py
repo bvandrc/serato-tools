@@ -10,7 +10,8 @@ from serato_tools.track_cues_v2 import TrackCuesV2
 from serato_tools.track_gain import TrackGain
 from serato_tools.track_text_frames import TrackTextFrames
 from serato_tools.track_waveform import TrackWaveform
-from serato_tools.utils.track_tags import ID3FileOrPath, ID3FileTag, open_tagfile
+from serato_tools.utils.track_tags import ID3File, ID3FileOrPath, ID3FileTag, open_tagfile
+from serato_tools.utils.warn import warn_deprecated
 
 
 class Track:
@@ -38,14 +39,28 @@ class Track:
         Each tag passed False isn't parsed or saved, and using it raises ValueError. `waveform` is False by default,
         since it's display data that's rarely changed.
         """
-        self.tagfile = open_tagfile(file)
-        self._cues_v2 = TrackCuesV2(self.tagfile) if cues_v2 else None
-        self._cues_v1 = TrackCuesV1(self.tagfile) if cues_v1 else None
-        self._beatgrid = TrackBeatgrid(self.tagfile) if beatgrid else None
-        self._autotags = TrackAutotags(self.tagfile) if autotags else None
-        self._waveform = TrackWaveform(self.tagfile) if waveform else None
-        self._gain = TrackGain(self.tagfile) if gain else None
-        self._text_frames = TrackTextFrames(self.tagfile) if text_frames else None
+        self._tagfile = tagfile = open_tagfile(file)
+        self._cues_v2 = TrackCuesV2(tagfile) if cues_v2 else None
+        self._cues_v1 = TrackCuesV1(tagfile) if cues_v1 else None
+        self._beatgrid = TrackBeatgrid(tagfile) if beatgrid else None
+        self._autotags = TrackAutotags(tagfile) if autotags else None
+        self._waveform = TrackWaveform(tagfile) if waveform else None
+        self._gain = TrackGain(tagfile) if gain else None
+        self._text_frames = TrackTextFrames(tagfile) if text_frames else None
+
+    @property
+    def tagfile(self) -> ID3File:
+        """The open file every tag is read from and written to."""
+        return self._tagfile
+
+    # TODO(breaking): remove, leaving tagfile read-only
+    @tagfile.setter
+    def tagfile(self, value: ID3File):
+        warn_deprecated(
+            "setting Track.tagfile is deprecated, and a future major version will make it read-only: its tags keep "
+            "the file they were read from, so open a new Track for another file instead"
+        )
+        self._tagfile = value
 
     @staticmethod
     def _parsed[T](tag: T | None, name: str) -> T:

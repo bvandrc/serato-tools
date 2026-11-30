@@ -13,6 +13,7 @@ from mutagen.id3._frames import GEOB
 from mutagen.mp3 import MP3
 
 from serato_tools.utils import StrPath, logger
+from serato_tools.utils.warn import warn_deprecated
 
 # an open track file whose tags can be read and written: an ID3 file (.mp3), an AIFF file, or a file's bare ID3 tags
 type ID3File = ID3FileType | ID3 | AIFF
@@ -141,7 +142,24 @@ class ID3FileTag:
 
     def __init__(self, file: ID3FileOrPath):
         """Opens the track file at `file`, or uses `file` if it's an already open mutagen file."""
-        self.tagfile: ID3File = open_tagfile(file)
+        self._tagfile: ID3File | None = open_tagfile(file)
+
+    @property
+    def tagfile(self) -> ID3File:
+        """The open file the tag is read from and written to, which tags can share."""
+        return self._require_tagfile()
+
+    # TODO(breaking): remove, leaving tagfile read-only
+    @tagfile.setter
+    def tagfile(self, value: ID3File):
+        self._set_tagfile(value)
+
+    def _set_tagfile(self, value: ID3File | None):
+        warn_deprecated(
+            f"setting {type(self).__name__}.tagfile is deprecated, and a future major version will make it read-only: "
+            "the tag compares its data with what it read from its file, so make a new one for another file instead"
+        )
+        self._tagfile = value
 
     @property
     def has_changed(self) -> bool:
@@ -151,9 +169,9 @@ class ID3FileTag:
 
     def _require_tagfile(self) -> ID3File:
         """The tag's open file; raises if it has none, as a `SeratoGeobTag` read from bytes doesn't."""
-        if self.tagfile is None:
+        if self._tagfile is None:
             raise ValueError(f"{type(self).__name__} was read from bytes, so has no file to read or write")
-        return self.tagfile
+        return self._tagfile
 
     def _write_to_tagfile(self) -> bool:
         """Puts this tag's unsaved changes into `tagfile` without saving the file; returns whether it had any."""
@@ -197,7 +215,7 @@ class SeratoGeobTag(ID3FileTag):
 
         Read from bytes, the tag has no file, so `save()` raises. A file without the tag leaves its data None.
         """
-        self.tagfile: ID3File | None = None  # pyright: ignore[reportIncompatibleVariableOverride]
+        self._tagfile = None
         self._raw_data: bytes | None = None
 
         if isinstance(file_or_data, (bytes, bytearray, memoryview)):
@@ -211,11 +229,22 @@ class SeratoGeobTag(ID3FileTag):
     def __repr__(self) -> str:
         return str(self._raw_data)
 
+    # None read from bytes, unlike other tags', which always have a file
+    @property
+    def tagfile(self) -> ID3File | None:  # pyright: ignore[reportIncompatibleMethodOverride]
+        """The open file the tag is read from and written to, which tags can share, or None for a tag read from bytes."""
+        return self._tagfile
+
+    # TODO(breaking): remove, leaving tagfile read-only
+    @tagfile.setter
+    def tagfile(self, value: ID3File | None):
+        self._set_tagfile(value)
+
     # TODO(breaking): remove, once deprecated in favor of path
     @property
     def filename(self) -> str | None:
         """The track file's path, or None for a tag read from bytes."""
-        return self.tagfile.filename if self.tagfile is not None else None
+        return self._tagfile.filename if self._tagfile is not None else None
 
     @property
     def path(self) -> Path | None:
