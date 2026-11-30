@@ -572,12 +572,16 @@ def test_set_db_track_tags_in_a_batch_saves_the_database_when_it_ends(folders: L
     assert folders.db_values(DatabaseV2.Fields.COLOR)[relpath(track)] == PURPLE_IN_DB
 
 
-def test_set_db_tracks_tags_refuses_a_track_given_twice(folders: LibraryFolders, file_writes: list[str]):
+@pytest.mark.parametrize("spelling", [[], ["."]], ids=["the same spelling", "a spelling Path rewrites"])
+def test_set_db_tracks_tags_refuses_a_track_given_twice(
+    folders: LibraryFolders, file_writes: list[str], spelling: list[str]
+):
     track = copy_mp3(folders.music_dir, "Twice.mp3")
     folders.add_to_database(track)
     file_writes.clear()
-    # two keys, since a str and a Path don't hash alike, but one track
-    tracks: dict[StrPath, DbTrackTags] = {track: {"title": "One"}, Path(track): {"title": "Two"}}
+    # two keys, since a str and a Path don't hash alike, but one track; Path drops a `.` folder from its spelling
+    as_str = os.path.join(folders.music_dir, *spelling, "Twice.mp3")
+    tracks: dict[StrPath, DbTrackTags] = {as_str: {"title": "One"}, Path(track): {"title": "Two"}}
 
     before = read_bytes(track)
 
