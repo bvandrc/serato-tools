@@ -10,9 +10,10 @@ import logging
 import os
 import platform
 import shutil
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Final
 
 from tqdm import tqdm
 
@@ -88,15 +89,15 @@ class _UsbExport:
         root_crate: str | None,
         delete_unused_tracks: bool,
     ):
-        self.dest_drive_root = Path(dest_drive_root)
+        self.dest_drive_root: Final = Path(dest_drive_root)
         if not self.dest_drive_root.is_dir():
             raise FileNotFoundError(f"destination drive directory does not exist: {self.dest_drive_root}")
-        self.dest_serato_dir = self.dest_drive_root / SERATO_DIR_NAME
-        self.dest_tracks_path = self.dest_drive_root / dest_tracks_relpath
-        self.root_crate = root_crate
-        self.delete_unused_tracks = delete_unused_tracks
+        self.dest_serato_dir: Final = self.dest_drive_root / SERATO_DIR_NAME
+        self.dest_tracks_path: Final = self.dest_drive_root / dest_tracks_relpath
+        self.root_crate: Final = root_crate
+        self.delete_unused_tracks: Final = delete_unused_tracks
         # the root of the library's drive, which Serato stores its track paths relative to
-        self.local_drive_root = Path(LOCAL_SERATO_DRIVE, os.sep)
+        self.local_drive_root: Final = Path(LOCAL_SERATO_DRIVE, os.sep)
 
         # each crate, with its name on the drive
         crates = [
@@ -105,17 +106,18 @@ class _UsbExport:
             if not file.is_dir()
         ]
         # the names of the exported crates on the drive, and of every crate they're subcrates of
-        self.drive_crate_names = _with_parents(name for _, name in crates)
+        self.drive_crate_names: Final = frozenset(_with_parents(name for _, name in crates))
         # each crate to write to the drive, with its path in the drive's _Serato_ folder
-        self.drive_crates = [(crate, Path(Crate.DIR, name + Crate.EXTENSION)) for crate, name in crates]
+        drive_crates = [(crate, Path(Crate.DIR, name + Crate.EXTENSION)) for crate, name in crates]
         if LOCAL_SERATO_STEMS_CRATE_PATH.exists():
-            self.drive_crates.append((Crate(LOCAL_SERATO_STEMS_CRATE_PATH), Path(Crate.SERATO_STEMS_CRATE_PATH)))
-        self.database = DatabaseV2(LOCAL_SERATO_DATABASE_PATH)
-        self.crate_order = self._load_pref_file(CrateOrder, missing_level=logging.WARNING)
+            drive_crates.append((Crate(LOCAL_SERATO_STEMS_CRATE_PATH), Path(Crate.SERATO_STEMS_CRATE_PATH)))
+        self.drive_crates: Final = tuple(drive_crates)
+        self.database: Final = DatabaseV2(LOCAL_SERATO_DATABASE_PATH)
+        self.crate_order: Final = self._load_pref_file(CrateOrder, missing_level=logging.WARNING)
         # unlike the crate order, a library doesn't necessarily have one
-        self.collapsed_crates = self._load_pref_file(CollapsedCrates, missing_level=logging.INFO)
+        self.collapsed_crates: Final = self._load_pref_file(CollapsedCrates, missing_level=logging.INFO)
         # where on the drive each track goes, relative to its root, by its path as Serato stores it
-        self.dest_paths = _dest_track_paths(
+        self.dest_paths: Final[Mapping[str, str]] = _dest_track_paths(
             [os.path.normpath(p) for crate, _ in crates for p in crate.get_track_paths()], dest_tracks_relpath
         )
 
