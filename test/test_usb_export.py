@@ -15,6 +15,7 @@ from serato_tools.utils import files
 from test.helpers.bin_files import LibraryFolders
 from test.helpers.cli import cli_args
 from test.helpers.files import copy_into, mock_files, read_bytes
+from test.helpers.usb_export import export_from
 
 # the folder on the drive the tests export tracks to
 DRIVE_TRACKS = "Tracks"
@@ -54,14 +55,7 @@ def export(tmp_dir: str, monkeypatch: pytest.MonkeyPatch) -> Export:
         music_dir=os.path.join(tmp_dir, "Music"),
         drive=os.path.join(tmp_dir, "Drive"),
     )
-    monkeypatch.setattr(usb_export, "LOCAL_SERATO_DIR", export.serato_dir)
-    # built from the real library folder at import, so each is pointed at the test's too
-    for name, path in [
-        ("LOCAL_SERATO_DATABASE_PATH", DatabaseV2.FILENAME),
-        ("LOCAL_SERATO_STEMS_CRATE_PATH", Crate.SERATO_STEMS_CRATE_PATH),
-    ]:
-        monkeypatch.setattr(usb_export, name, os.path.join(export.serato_dir, path))
-    monkeypatch.setattr(usb_export, "LOCAL_SERATO_DRIVE", os.path.splitdrive(tmp_dir)[0])
+    export_from(export.serato_dir, monkeypatch)
     return export
 
 

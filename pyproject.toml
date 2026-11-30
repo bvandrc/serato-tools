@@ -38,7 +38,8 @@ waveform_drawing = [
 ]
 beatgrid_analysis = ["mutagen", "librosa", "numpy"]
 all = ["serato-tools[track_tags,waveform_drawing,beatgrid_analysis]"]
-test = ["pytest"]
+# pytest-codspeed for the benchmark suite, in benchmarks/
+test = ["pytest", "pytest-codspeed>=5"]
 # the test extra too, so pyright can check the tests' pytest imports; Ruff up to its next minor version, since a minor
 # release can change its default rules and its formatting
 dev = ["serato-tools[test]", "ruff>=0.17,<0.18", "pyright"]
@@ -127,11 +128,12 @@ ignore-variadic-names = true
 # Groups the imports into the standard library, third-party packages, and this repo's modules, each sorted.
 [tool.ruff.lint.isort]
 known-first-party = ["serato_tools"]
-# the tests' shared helpers, in their own group after the package's imports
-known-local-folder = ["test"]
+# the tests' and benchmarks' shared helpers, in their own group after the package's imports
+known-local-folder = ["test", "benchmarks"]
 combine-as-imports = true
 
 [tool.pytest.ini_options]
+# not benchmarks/, which takes minutes, so runs only when named: `python -m pytest benchmarks`
 testpaths = ["test"]
 
 [tool.pyright]

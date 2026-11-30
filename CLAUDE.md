@@ -33,11 +33,27 @@ ruff check --fix .                                                # lint, and so
 ruff format .                                                     # format, line-length 120
 ```
 
+```bash
+python -m pytest benchmarks                                       # the benchmark suite, each benchmark run once, which the full suite leaves out
+python -m pytest benchmarks --codspeed                            # ...timed, in wall-clock time (CI counts instructions instead)
+```
+
 Tests import the installed `serato_tools` (editable locally, a regular install in CI) and open fixtures by paths relative to the repo root, so `python -m pytest` only works from there.
 
 CI (`.github/workflows/ci.yml`) runs two jobs: `Lint` (pyright, plus Ruff's lint and format checks once) on ubuntu-latest, and `Test` on windows-latest, macos-latest, and ubuntu-latest, both across Python 3.12-3.15.
 - **Required checks:** the `main` ruleset requires these checks by name, so renaming a job or matrix entry means updating the ruleset too.
+- **Releases:** `release.yml` publishes only if `ci.yml` passes, which it calls (its `workflow_call` trigger), and if CodSpeed's check on the release's commit passed, which its `benchmark` job reads through the GitHub API. For a slowdown that's intended, accept it or raise the threshold in CodSpeed, then re-run that job.
+- **Benchmarks:** `.github/workflows/benchmark.yml` runs `benchmarks/` under [CodSpeed](https://codspeed.io) on every push to `main`, and on a PR only once it has the `run benchmarks` label (then on each push to it), on one job (ubuntu-latest, Python 3.13). A run takes several times longer than any CI job, which is why a PR has to ask for one. A push to a PR cancels that PR's run still going.
+  - **Counts, not times:** CodSpeed's simulation mode counts each benchmark's CPU instructions under Valgrind, which barely varies between runs or runners, where times on GitHub's runners varied by up to a third. It doesn't count time waiting on the disk, so the USB export's copying isn't measured.
+  - **Regressions:** CodSpeed compares a commit's counts with `main`'s, comments the change on a PR, and fails its check on a regression. Runs on `main` keep the history it compares with, and are what a release is checked against, so a regression a PR didn't benchmark still stops the release.
+  - **Library size:** 2,000 tracks (`TRACK_COUNT`), fewer than a large library's, since Valgrind makes each run many times slower; an instruction count shows a slowdown at any size.
 - **OS-specific tests** (drive letters, backslash separators, POSIX mount points): a parametrized test marks just its OS-specific cases, with `WINDOWS_ONLY` / `POSIX_ONLY` from `test.helpers.platforms`.
+
+Action labels, which a workflow reads (see `all.md`'s Labels):
+
+| Label | What adding it does | Workflow |
+| --- | --- | --- |
+| `run benchmarks` | Runs the benchmarks under CodSpeed on the PR, now and on each push to it. | `benchmark.yml` |
 
 A version's `CHANGELOG.md` entries are grouped by the part of the package they're in, so a reader can skip the parts they don't use. Follow these guidelines in a PR's entries; the maintainer may make exceptions in review, as some past versions' entries are:
 - **Sections:** a version's entries are grouped under `###` headings, in title case, for the part of the package they're in (`Library`, `Database / Crates`, `Track Cues`, `USB Export`, ...). A change to one tag class goes in that tag's section (`Track Cues`, `Track Beatgrid`, ...), and one to the tag classes as a whole in `Track Tags`, before them. Every version has sections, however few its entries. There's no section for CLIs: a CLI change goes in the section for what it works on. A change spanning several parts goes in one section naming them all (`Database / Crates / Track Tags`), placed before the sections of each, rather than repeated in each.
@@ -193,10 +209,17 @@ Console scripts are declared in `[project.scripts]` in `pyproject.toml` and poin
   - `files`: `copy_into` a folder, `mock_files` (empty files and folders, from a tree of their names), and `read_bytes` / `read_text`.
   - `bin_files`: the database and crate fixture paths (`TEST_DATABASE`, `TEST_CRATE`, `TEST_SMART_CRATE`), and the tracks' paths: `TRACKS_DIR`, the folder they're in, and `MP3_FILENAMES`, the track filenames the tests use; and `LibraryFolders`, a library folder holding a copy of the test database and a music folder, with methods to add tracks, crates, and database entries and read the saved database back.
   - `track_tags`: the test mp3 and copies of it (`copy_mp3`, `copy_mp3_without_cues`, `copy_mp3_without`, `copy_mp3_without_id3`, `copy_mp3_with_empty_id3`), AIFFs with its tags or none (`aiff_with_the_mp3s_tags`, `untagged_aiff`), the GEOB tag fixtures (`DATA_FILES`, their paths, and `GEOB_DATA`, each GEOB tag class with its fixture's path), reading its tags (`has_tags_v1`, `cue_positions`), and `tagfile_saves`, which counts an audio file's saves: how tests check what was written to one, or that nothing was. It's the only helper module that needs the track_tags extra, so tests that don't touch audio files must not import it.
+  - `usb_export`: `export_from`, which points the USB export at a test's library folder instead of the default one, through `monkeypatch`.
   - `cli`: `cli_args`, for running a console script's `main()` with a command line.
   - `platforms`: `WINDOWS_ONLY` / `POSIX_ONLY`, marks for tests that only make sense on one OS family.
 
   Tests of a base class's behaviour go in the base's own module (`test_bin_file_base.py`, `test_track_tags.py`), driven through one subclass or looped over all of them, not repeated per subclass.
+- `benchmarks/` — the benchmark suite (pytest-codspeed, whose `benchmark` fixture has pytest-benchmark's API), measuring operations on a synthetic library of 2,000 tracks and 50 crates, from loading the database to a whole USB export. Its fixtures are in `benchmarks/conftest.py`, and its other helpers in `benchmarks/helpers/`, a module for each kind, as in `test/helpers/`:
+  - `library`: the synthetic library (`write_library`, `SyntheticLibrary`), and `TRACK_COUNT`, its size. It's built with `test/helpers/bin_files`' `LibraryFolders`: the test database with the tracks added through `add_to_database`, each with the fields of its first track, and crates made with `make_crate`.
+  - `files`: `make_file`, for a benchmark that needs a track's file, and `small_mp3`, the test mp3 cut to its tags and the start of its audio, to copy to each track a benchmark tags.
+  - `pedantic`: `target_args`, which builds what a `benchmark.pedantic` setup returns, the target's arguments.
+  - **The test suite's helpers:** benchmarks import fixture paths and data from `test/helpers/` (`TEST_MP3`, `cues_v2_data`) rather than naming them again.
+  - **Each measurement from the same state:** a benchmark that changes the library takes a fresh copy in `benchmark.pedantic`'s untimed `setup` (`fresh_library`); the session's `library` is only read.
 - `test/data/` — fixtures for the test suite. Tests assert **byte-exact** round-trips (parse → serialize must reproduce the input), so regenerate fixtures deliberately, never to make a test pass.
 - `data/` — reference dumps of raw GEOB tags captured from real tracks, organized by container (`id3`, `flac`, `mp4`, `aif`, `ogg`) and scenario (`hotcue-colors`, `saved-loops`, `bpmlock`, ...). Used as evidence for the format writeups in `docs/`, not by the test suite. Committed as binary via `.gitattributes`.
 - `docs/` — per-tag format documentation; `docs/fileformats.md` covers how each container stores the tags.
