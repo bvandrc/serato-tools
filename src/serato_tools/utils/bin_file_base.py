@@ -24,7 +24,10 @@ from typing import (
     overload,
 )
 
-from serato_tools.utils import SERATO_DRIVE, StrPath, logger
+from serato_tools.utils import SERATO_DIR, StrPath, logger
+
+# the default library's drive, which track paths without one are on: read once, as get_full_path runs per track
+_SERATO_DRIVE = SERATO_DIR.drive
 
 
 class DataTypeError(Exception):
@@ -453,7 +456,7 @@ class SeratoBinFile:
 
         @property
         def full_path(self) -> Path:
-            """The track's absolute path, which is its `relpath` on `SERATO_DRIVE`."""
+            """The track's absolute path, which is its `relpath` on the default library's drive (`SERATO_DIR`'s)."""
             return Path(SeratoBinFile.get_full_path(self.relpath))
 
         def set_value(self, field: str, value: "SeratoBinFile.Value"):
@@ -769,7 +772,8 @@ class SeratoBinFile:
         """Get the absolute, normalized form of a track path.
 
         - A path with a drive or UNC share keeps it.
-        - A path without one, which is how Serato stores track paths, is resolved from the root of `SERATO_DRIVE`.
+        - A path without one, which is how Serato stores track paths, is resolved from the root of the default
+          library's drive (`SERATO_DIR`'s).
 
         Doesn't check that the file exists.
         """
@@ -777,7 +781,7 @@ class SeratoBinFile:
         path = os.fspath(filepath)
         # with no drive, splitdrive's path half is the whole of filepath, so filepath serves both branches
         drive = os.path.splitdrive(path)[0]
-        return os.path.normpath(path if drive else os.path.join(SERATO_DRIVE, os.sep, path))  # noqa: PTH118
+        return os.path.normpath(path if drive else os.path.join(_SERATO_DRIVE, os.sep, path))  # noqa: PTH118
 
     def get_entries(self, track_matcher: str | Pattern[str] | None = None) -> Generator[EntryFull, None, None]:
         """Each entry with its field's readable name, as is each entry in a nested entry list.

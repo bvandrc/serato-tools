@@ -15,6 +15,8 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Feature:** Every function and method that takes a file or folder path now also takes it as a `pathlib.Path`, or any other path object, where before it took only a `str`.
 - **[BREAKING]** The tag classes' (`TrackCuesV2`, `TrackBeatgrid`, ...) and `MissingTagError`'s `filename` is renamed `filepath`, as on the database and crates, since it holds the track file's whole path, and it's a `pathlib.Path`.
   - **Upgrading:** Read `filepath` where you read `filename`, comparing it with a `Path` as above.
+- **[BREAKING] Removed:** `SERATO_DRIVE` (`serato_tools.utils`), the drive of `SERATO_DIR`.
+  - **Upgrading:** Use `SERATO_DIR.drive`.
 - **Feature:** `serato_tools.utils.serato_process.serato_is_running()` says whether Serato DJ is open, so a script can check before saving the library, which Serato overwrites when it closes.
 
 ### USB Export
