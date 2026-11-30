@@ -156,7 +156,7 @@ class Library:
         return files
 
     def find_stems_files(self, track_path: StrPath, *, use_cached: bool = False) -> list[Path]:
-        """The stems files Serato keeps beside the track at `track_path`, named as on disk and sorted: empty if it has none.
+        """The stems files Serato keeps beside the track at `track_path`, named as on disk and sorted, or none.
 
         Serato names one after the track without its extension, with the version of the separation before the
         extension: `A.1.2.serato-stems` for `A.mp3`. A track separated again with a newer version can have more than
