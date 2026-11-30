@@ -387,14 +387,26 @@ def test_copy_crates_to_usb_deletes_unused_tracks_only_when_asked(export: Export
     assert os.path.isdir(export.on_drive(DRIVE_TRACKS, "Sub")) != delete_unused_tracks, "and an emptied folder"
 
 
-def test_copy_crates_to_usb_puts_a_track_named_as_another_but_for_a_letters_case_in_a_subfolder(export: Export):
-    # a drive matches the micro sign with the Greek mu, as it matches other cases, so one would overwrite the other
-    micro, mu = "\N{MICRO SIGN}-Ziq.mp3", "\N{GREEK SMALL LETTER MU}-Ziq.mp3"
-    tracks = [export.make_track(f"M1/{micro}", b"m1"), export.make_track(f"M2/{mu}", b"m2")]
+@pytest.mark.parametrize(
+    "first, second",
+    [
+        # a drive matches the micro sign with the Greek mu, as it matches other cases
+        pytest.param("\N{MICRO SIGN}-Ziq.mp3", "\N{GREEK SMALL LETTER MU}-Ziq.mp3", id="case"),
+        # macOS matches an accented letter with the letter and a combining accent
+        pytest.param(
+            "Caf\N{LATIN SMALL LETTER E WITH ACUTE}.mp3", "Cafe\N{COMBINING ACUTE ACCENT}.mp3", id="normalization"
+        ),
+    ],
+)
+def test_copy_crates_to_usb_puts_a_track_a_drive_takes_for_another_in_a_subfolder(
+    export: Export, first: str, second: str
+):
+    # on the drive, one would overwrite the other
+    tracks = [export.make_track(f"M1/{first}", b"m1"), export.make_track(f"M2/{second}", b"m2")]
 
     usb_export.copy_crates_to_usb([export.make_crate("House", tracks)], export.drive, DRIVE_TRACKS)
 
-    assert read_bytes(export.on_drive(DRIVE_TRACKS, "M2", mu)) == b"m2"
+    assert read_bytes(export.on_drive(DRIVE_TRACKS, "M2", second)) == b"m2"
 
 
 def test_copy_crates_to_usb_keeps_a_track_the_drive_kept_under_its_old_case(export: Export):
