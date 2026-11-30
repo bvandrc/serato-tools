@@ -15,11 +15,11 @@ def export_from(serato_dir: str | Path, monkeypatch: pytest.MonkeyPatch):
     Undone at the end of the test, as `monkeypatch` undoes everything it set.
     """
     folder = Path(serato_dir)
-    # the export builds these from the default library folder at import, as str
+    # the export builds these from the default library folder at import
     for name, value in [
-        ("LOCAL_SERATO_DIR", folder),
+        ("LOCAL_SERATO_DIR", str(folder)),
         ("LOCAL_SERATO_DATABASE_PATH", folder / DatabaseV2.FILENAME),
         ("LOCAL_SERATO_STEMS_CRATE_PATH", folder / Crate.SERATO_STEMS_CRATE_PATH),
         ("LOCAL_SERATO_DRIVE", folder.drive),
     ]:
-        monkeypatch.setattr(usb_export, name, str(value))
+        monkeypatch.setattr(usb_export, name, value)
