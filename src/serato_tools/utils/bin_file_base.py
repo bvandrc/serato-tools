@@ -672,8 +672,7 @@ class SeratoBinFile:
         which is much faster on a large library. Raises as `check_value` does for a value a changed track's field can't
         hold. If this or `func` raises for any track, no track is changed.
         """
-        # casefold(), as lower() misses letters a drive matches, such as the Greek final and capital sigma; it also
-        # matches "ß" with "ss", which a drive may not, but two tracks' paths rarely differ only by that
+        # casefold(), as these are only matched, ignoring case, never used as paths
         relpaths = None if files is None else {SeratoBinFile.get_relative_path(f).casefold() for f in files}
         replaced: list[tuple[int, SeratoBinFile.EntryList]] = []
         for i, value in self._entry_lists(SeratoBinFile.Fields.TRACK):
