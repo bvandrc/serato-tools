@@ -40,8 +40,6 @@ from serato_tools.utils.warn import warn_deprecated
 
 # the folder on the drive the tracks go in, unless the caller names another
 DEFAULT_DEST_TRACKS_RELPATH = "Tracks"
-# the crate Serato keeps tracks with stems in, named so in the crate order, never inside a root crate
-_STEMS_CRATE_NAME = "Stems"
 
 
 def copy_crates_to_usb(
@@ -261,7 +259,8 @@ class _UsbExport:
         """
         crates: list[str] = []
         for crate in pref_file.crates:
-            if crate == _STEMS_CRATE_NAME:
+            # never inside a root crate
+            if crate == Crate.SERATO_STEMS_CRATE_NAME:
                 crates.append(crate)
             elif (name := self._dest_crate_name(crate)) in self.dest_crate_names:
                 crates.append(name)

@@ -20,6 +20,9 @@ class Crate(CrateBase):
     # TODO(breaking): change these to Paths
     DIR_PATH = str(Path(SERATO_DIR, DIR))
     SERATO_STEMS_CRATE_PATH = str(Path(DIR, "Serato Stems", "Stems.crate"))
+    SERATO_STEMS_CRATE_NAME = "Stems"
+    """The name Serato's pref files list the Stems crate (`SERATO_STEMS_CRATE_PATH`) by, which Serato shows above the
+    other crates wherever the crate order lists it."""
 
     DEFAULT_ENTRIES: ClassVar[CrateBase.EntryList] = [
         (CrateBase.Fields.VERSION, "1.0/Serato ScratchLive Crate"),

@@ -61,6 +61,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 ### Crates
 
 - **Feature:** Add `Crate.SUBCRATE_SEPARATOR` (`%%`) and `SmartCrate.SUBCRATE_SEPARATOR` (`≫≫`), which join a subcrate's name to its parents' in its filename and Serato's crate lists, and `split_crate_name` (`serato_tools.library`), which splits either kind's name into its parts.
+- **Feature:** Add `Crate.SERATO_STEMS_CRATE_NAME`, the name Serato's crate order lists the Stems crate by (`Stems`).
 
 ## [6.0.2] - 2026-11-24
 
