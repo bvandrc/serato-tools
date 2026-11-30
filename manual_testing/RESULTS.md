@@ -23,3 +23,9 @@ Each run of a manual check (see [README.md](README.md)): its date, Serato versio
 2026-11-30, Serato DJ Pro 3.3.5, Windows 11: a track listed 3 times in the database and a crate, twice with the same path and once with its filename in lower case.
 - Shown: 2 rows in the library and the crate, one for each spelling.
 - Saved: 2 entries in the database and the crate, one for each spelling. Serato drops a repeat of the same path, but keeps a path that differs only in case as its own track, where serato-tools matches the two as one.
+
+## `check_usb_export`
+
+2026-11-30, exported on Windows 11 with Serato DJ Pro 3.3.5, checked in Serato DJ Pro 3.2.4 on another computer:
+- Files on the drive: all 17 expected, where expected, and no others.
+- In Serato: every item on the checklist passed. The root crate held the crates in the library's order, with its collapsed crate collapsed and its expanded one expanded, the smart crates shown as regular crates, each crate listing its tracks, the file with two spellings listed once, and every track loading and playing with its own hot cue name.
