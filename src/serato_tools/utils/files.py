@@ -56,10 +56,9 @@ def _stat_or_none(path: Path) -> os.stat_result | None:
 
 
 def drive_path_key(path: str | Path) -> str:
-    """`path` as a drive compares paths, ignoring case and Unicode normalization, erring toward a match.
+    """`path` as a drive compares paths, ignoring case and Unicode normalization.
 
-    Two paths a drive might hold as one file always match, but some it holds as two do too (`ß` matches `ss`), so it
-    suits only a check where a false match is the safe mistake.
+    Some names a drive holds as two files match too (`ß` matches `ss`), as with any `upper()` match (#283).
     """
     # a FAT32 or exFAT drive keeps a file's old name when it's overwritten under one differing in case, and macOS lists
     # an HFS+ drive's filenames decomposed (NFD), while paths from elsewhere are usually composed
