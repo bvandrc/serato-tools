@@ -17,3 +17,9 @@ Each run of a manual check (see [README.md](README.md)): its date, Serato versio
 - The last top-level crate, moved above the first in `neworder.pref`: listed first in the sidebar, below the Stems crate, which Serato always shows first.
 - An expanded crate with subcrates, added to `collapsed.pref`: shown collapsed.
 - `neworder.pref` and `collapsed.pref`: kept as written.
+
+## `check_duplicate_paths`
+
+2026-11-30, Serato DJ Pro 3.3.5, Windows 11: a track listed 3 times in the database and a crate, twice with the same path and once with its filename in lower case.
+- Shown: 2 rows in the library and the crate, one for each spelling.
+- Saved: 2 entries in the database and the crate, one for each spelling. Serato drops a repeat of the same path, but keeps a path that differs only in case as its own track, where serato-tools matches the two as one.
