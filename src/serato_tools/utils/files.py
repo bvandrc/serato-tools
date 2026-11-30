@@ -15,31 +15,31 @@ from serato_tools.utils import logger
 _COPY_MTIME_TOLERANCE = 2
 
 
-def copy_if_changed(src_path: str, dst_path: str) -> bool:
-    """Copies `src_path` to `dst_path`, unless it's there unchanged, and returns False if `src_path` doesn't exist."""
+def copy_if_changed(src_path: str, dest_path: str) -> bool:
+    """Copies `src_path` to `dest_path`, unless it's there unchanged, and returns False if `src_path` doesn't exist."""
     if not os.path.exists(src_path):
         return False
-    if not os.path.exists(dst_path) or _is_changed_copy(src_path, dst_path):
-        os.makedirs(os.path.dirname(dst_path), exist_ok=True)
+    if not os.path.exists(dest_path) or _is_changed_copy(src_path, dest_path):
+        os.makedirs(os.path.dirname(dest_path), exist_ok=True)
         logger.info(f"copying {src_path}")
-        shutil.copy2(src_path, dst_path)
+        shutil.copy2(src_path, dest_path)
     return True
 
 
-def _is_changed_copy(src_path: str, dst_path: str) -> bool:
-    """Whether the file at `dst_path` differs from `src_path`, so has to be copied again.
+def _is_changed_copy(src_path: str, dest_path: str) -> bool:
+    """Whether the file at `dest_path` differs from `src_path`, so has to be copied again.
 
     Reads neither file when they're the same size and were modified within 2 seconds of each other, as a copy made
     since `src_path` last changed is; otherwise compares their contents.
     """
-    src, dst = os.stat(src_path), os.stat(dst_path)
-    if src.st_size != dst.st_size:
+    src, dest = os.stat(src_path), os.stat(dest_path)
+    if src.st_size != dest.st_size:
         return True
     # copy2 gives the copy src's modification time, but FAT32 stores it to 2 seconds (exFAT to 10 ms), so it rarely
     # matches exactly, which made filecmp's quick check fail and read both files in full on every copy
-    if abs(src.st_mtime - dst.st_mtime) <= _COPY_MTIME_TOLERANCE:
+    if abs(src.st_mtime - dest.st_mtime) <= _COPY_MTIME_TOLERANCE:
         return False
-    return not filecmp.cmp(src_path, dst_path, shallow=False)
+    return not filecmp.cmp(src_path, dest_path, shallow=False)
 
 
 def _path_key(path: str) -> str:

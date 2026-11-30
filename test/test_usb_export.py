@@ -477,7 +477,7 @@ def test_cli_exports_to_the_drive(drive: str, system: str, dest: str):
         mock.patch.object(usb_export, "copy_crates_to_usb") as copy_crates_to_usb,
     ):
         usb_export.main()
-    assert copy_crates_to_usb.call_args.kwargs["dest_drive_dir"] == dest
+    assert copy_crates_to_usb.call_args.kwargs["dest_drive_root"] == dest
 
 
 @pytest.mark.parametrize(
