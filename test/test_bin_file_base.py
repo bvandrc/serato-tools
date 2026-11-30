@@ -266,7 +266,9 @@ def test_modify_given_files():
             else []
         ),
     }
-    assert db.modify([rule]) is True, "reports change"
+    with mock.patch.object(DatabaseV2, "_get_track", autospec=True, side_effect=DatabaseV2._get_track) as get_track:
+        assert db.modify([rule]) is True, "reports change"
+    assert get_track.call_count == 2, "only the given tracks built, every other skipped after reading its path"
     assert db.__str__() == read_text("test/data/database_v2_test_modified_output_2.txt")
     assert db.to_bytes() == read_bytes("test/data/database_v2_test_modified_output_2.bin")
 
@@ -331,14 +333,6 @@ def test_modify_tracks_given_files():
     assert seen == [DatabaseV2.get_relative_path(target)], "only the given track is passed to func"
 
 
-def test_loading_doesnt_serialize(db_file: str):
-    with mock.patch.object(DatabaseV2, "to_bytes", autospec=True, side_effect=DatabaseV2.to_bytes) as to_bytes:
-        db = DatabaseV2(db_file)
-        assert to_bytes.call_count == 0, "loaded without serializing: it hashes the bytes it read"
-        assert db.has_changed is False
-        assert to_bytes.call_count == 1, "has_changed serializes instead, once"
-
-
 def test_modify_tracks_checks_only_the_tracks_it_changed():
     db = DatabaseV2(TEST_DATABASE)
     target = DatabaseV2.get_relative_path(f"{TRACKS_DIR}/{MP3_FILENAMES.TRIPPST_ENLIGHTEN}")
@@ -355,20 +349,6 @@ def test_modify_tracks_checks_only_the_tracks_it_changed():
     checked = [call.args for call in check_value.call_args_list]
     assert checked, "the changed track checked"
     assert all(entry in changed for entry in checked), "only the changed track's values checked, not every track's"
-
-
-def test_modify_given_only_files_builds_only_their_tracks():
-    db = DatabaseV2(TEST_DATABASE)
-    rule: DatabaseV2.ModifyRule = {
-        "field": DatabaseV2.Fields.GENRE,
-        "func": lambda *_: "New Genre",
-        "files": [f"{TRACKS_DIR}/{MP3_FILENAMES.TRIPPST_ENLIGHTEN}"],
-    }
-
-    with mock.patch.object(DatabaseV2, "_get_track", autospec=True, side_effect=DatabaseV2._get_track) as get_track:
-        db.modify([rule])
-
-    assert get_track.call_count == 1, "only the given track built, every other skipped after reading its path"
 
 
 def _raises_for_the_second_track():
@@ -576,8 +556,11 @@ def crate_file(tmp_dir: str) -> str:
 
 
 def test_save_writes_its_own_file_only_when_changed(tmp_dir: str, crate_file: str, bin_file_writes: list[str]):
-    crate = Crate(crate_file)
-    assert not crate.has_changed, "as loaded"
+    with mock.patch.object(Crate, "to_bytes", autospec=True, side_effect=Crate.to_bytes) as to_bytes:
+        crate = Crate(crate_file)
+        assert to_bytes.call_count == 0, "loaded without serializing: it hashes the bytes it read"
+        assert not crate.has_changed, "as loaded"
+        assert to_bytes.call_count == 1, "has_changed serializes instead, once"
     assert crate.save() is False, "unchanged"
     assert bin_file_writes == [], "unchanged, so not written"
     assert crate.save(force=True) is True, "forced"
