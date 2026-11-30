@@ -12,14 +12,17 @@ Each release groups its changes by the part of the package they're in. Within ea
   - The order lists only the exported crates, with the root crate first.
 - **Feature (CLI):** `delete_unused_tracks` on `copy_crates_to_usb`, and `--delete_unused_tracks` on `serato_usb_export`, delete the other files in the drive's tracks folder, such as tracks no exported crate uses.
 - **Feature:** The drive keeps which crates are collapsed.
-- **Feature:** `copy_crates_to_usb`'s `dest_tracks_dir` defaults to `Tracks`, the folder `serato_usb_export` uses.
+- **Feature:** `copy_crates_to_usb`'s tracks folder (`dest_tracks_relpath`) defaults to `Tracks`, the folder `serato_usb_export` uses.
 - **Fix:** An export with a library file it can't read (a crate, the database, or the stems crate) fails before writing anything to the drive, rather than after deleting the drive's `_Serato_` folder.
   - A crate order file it can't read is skipped with a warning, as a missing one is, so the drive lists its crates in Serato's default order.
 - **Fix:** Stems files named with their separation's version, as Serato names them (`Track.1.2.serato-stems`), are copied with their track.
   - A track with more than one stems file has them all copied, rather than failing the export.
 - **Performance:** Exporting again to a FAT32 or exFAT drive is much faster when few tracks have changed, since unchanged tracks are no longer read in full.
-- **[BREAKING] Removed:** `usb_export.get_crate_files`, replaced by `Library.find_crate_files`.
-  - **Upgrading:** Call `Library().find_crate_files(pattern)`, or pass `Library` a library folder to search another.
+- **[BREAKING]** `copy_crates_to_usb`'s `dest_drive_dir` and `dest_tracks_dir` are renamed `dest_drive_root` and `dest_tracks_relpath`, saying that one is the drive's top-level folder and the other is relative to it.
+  - Each takes the same value as before, and does the same with it.
+  - **Upgrading:** Pass them by their new names, or by position, which is unchanged.
+- **Deprecated:** `usb_export.get_crate_files`, in favor of `Library.find_crate_files`.
+  - It still works, with a `DeprecationWarning`, until a future major release.
 
 ### Crate Order / Collapsed Crates
 

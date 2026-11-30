@@ -9,9 +9,9 @@ from serato_tools.database_v2 import DatabaseV2
 from test.helpers.bin_files import TEST_DATABASE, LibraryFolders
 
 # how many tracks the database holds: fewer than a large DJ library's 10,000 or more, since CodSpeed runs each benchmark
-# under Valgrind, many times slower, and an instruction count shows a slowdown at any size
-TRACK_COUNT = 2000
-CRATE_COUNT = 50
+# under Valgrind, many times slower, and a run's time grows with this; an instruction count shows a slowdown at any size
+TRACK_COUNT = 1000
+CRATE_COUNT = 25
 # each crate holds this many tracks, overlapping the next crates', so most tracks are in more than one crate
 CRATE_SIZE = 100
 
