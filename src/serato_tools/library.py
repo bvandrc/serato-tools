@@ -134,7 +134,7 @@ class Library:
     @property
     def crate_files(self) -> list[str]:
         """The paths of the library's crate and smart crate files, as `str`s: `crate_paths`."""
-        return [str(path) for path in self.crate_paths]
+        return list(map(str, self.crate_paths))
 
     def find_crate_files(self, pattern: str) -> list[Path]:
         """The paths of the library's crate and smart crate files whose name matches `pattern`, crates first.
