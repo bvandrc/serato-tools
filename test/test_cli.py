@@ -1,7 +1,11 @@
+from pathlib import Path
+from unittest import mock
+
 import pytest
 
 from serato_tools.track_autotags import TrackAutotags
-from serato_tools.utils.cli import open_tag_file_or_data, save_tag_file_or_data
+from serato_tools.utils import cli
+from serato_tools.utils.cli import drive_root, open_tag_file_or_data, save_tag_file_or_data
 
 from test.helpers.files import copy_into, read_bytes
 from test.helpers.track_tags import DATA_FILES, GEOB_DATA, TEST_MP3
@@ -30,3 +34,17 @@ def test_save_tag_file_or_data_saves_an_audio_file(mp3: str):
     tags.set(bpm=128)
     assert save_tag_file_or_data(tags, mp3) is True
     assert TrackAutotags(mp3).bpm == 128
+
+
+@pytest.mark.parametrize(
+    "given, system, root",
+    [
+        pytest.param("D", "Windows", "D:\\", id="a drive letter on Windows"),
+        pytest.param("D:\\", "Windows", "D:\\", id="a drive root on Windows"),
+        pytest.param("D", "Darwin", "D", id="a one-letter folder elsewhere"),
+        pytest.param("/Volumes/USB", "Darwin", "/Volumes/USB", id="a drive's folder"),
+    ],
+)
+def test_drive_root_takes_a_bare_drive_letter_as_its_root_on_windows(given: str, system: str, root: str):
+    with mock.patch.object(cli.platform, "system", return_value=system):
+        assert drive_root(Path(given)) == Path(root)

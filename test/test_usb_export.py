@@ -16,7 +16,7 @@ from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.library import Library
 from serato_tools.smart_crate import SmartCrate
-from serato_tools.utils import StrPath, files
+from serato_tools.utils import StrPath, cli, files
 
 from test.helpers.bin_files import LibraryFolders
 from test.helpers.cli import cli_args
@@ -635,7 +635,7 @@ def run_cli(*args: str, system: str = "Darwin") -> Mapping[str, Any]:
     """Runs serato_usb_export with `args` as if on `system`, and returns the keyword arguments it exports with."""
     with (
         cli_args("serato_usb_export", "--crates", "*", *args),
-        mock.patch.object(usb_export.platform, "system", return_value=system),
+        mock.patch.object(cli.platform, "system", return_value=system),
         mock.patch.object(usb_export, "copy_crates_to_usb") as copy_crates_to_usb,
     ):
         usb_export.main()

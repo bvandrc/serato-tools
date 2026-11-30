@@ -8,7 +8,6 @@ Also the `serato_usb_export` CLI.
 import itertools
 import logging
 import os
-import platform
 import shutil
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
@@ -29,6 +28,7 @@ from serato_tools.utils import (
     logger,
 )
 from serato_tools.utils.bin_file_base import SeratoBinFile
+from serato_tools.utils.cli import drive_root
 from serato_tools.utils.files import (
     copy_if_changed,
     drive_path_key,
@@ -387,13 +387,6 @@ def get_crate_files(pattern: str) -> list[str]:
     return list(map(str, Library(LOCAL_SERATO_DIR).find_crate_files(pattern)))
 
 
-def _drive_root(path: Path) -> Path:
-    """`path` as given on the command line, with a bare drive letter like "D" taken as that drive's root on Windows."""
-    if platform.system() == "Windows" and len(str(path)) == 1:
-        return Path(f"{path}:\\")
-    return path
-
-
 def main():
     """The `serato_usb_export` CLI: exports the crates matching the patterns given to a drive, under `Tracks`."""
     # ruff: disable[PLC0415]
@@ -453,7 +446,7 @@ def main():
     args = Args(**vars(parser.parse_args()))
 
     try:
-        args.source_dir = find_serato_dir(_drive_root(args.source_dir))
+        args.source_dir = find_serato_dir(drive_root(args.source_dir))
     except FileNotFoundError as e:
         parser.error(str(e))
 
@@ -462,7 +455,7 @@ def main():
     for cm in args.crate_matcher:
         crate_files += library.find_crate_files(cm)
 
-    args.dest_dir = _drive_root(args.dest_dir)
+    args.dest_dir = drive_root(args.dest_dir)
 
     copy_crates_to_usb(
         library=library,
