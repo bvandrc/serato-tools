@@ -171,7 +171,7 @@ class _UsbExport:
     ):
         self.library: Final = library
         # the root of the library's drive, which Serato stores its track paths relative to
-        self.local_drive_root: Final = Path(library.serato_path.drive, os.sep)
+        self.local_drive_root: Final = Path(library.serato_dir.drive, os.sep)
 
         self.dest_drive_root: Final = Path(dest_drive_root)
         if not self.dest_drive_root.is_dir():
@@ -229,9 +229,9 @@ class _UsbExport:
         # parsed afresh rather than taken from library.database and library.crates: the export filters and re-points
         # the tracks of what it parses, which in the Library's own copies a later library.save() would write over its
         # files
-        if (stems_crate_path := self.library.serato_path / Crate.SERATO_STEMS_CRATE_PATH).exists():
-            dest_crates.append((Crate(stems_crate_path), Path(Crate.SERATO_STEMS_CRATE_PATH)))
-        database = DatabaseV2(self.library.serato_path / DatabaseV2.FILENAME)
+        if (stems_crate_path := self.library.serato_dir / Crate.SERATO_STEMS_CRATE_PATH).exists():
+            dest_crates.append((Crate(stems_crate_path), Crate.SERATO_STEMS_CRATE_PATH))
+        database = DatabaseV2(self.library.serato_dir / DatabaseV2.FILENAME)
         crate_order = self._load_pref_file(CrateOrder, missing_level=logging.WARNING)
         # unlike the crate order, a library doesn't necessarily have one
         collapsed_crates = self._load_pref_file(CollapsedCrates, missing_level=logging.INFO)
@@ -293,7 +293,7 @@ class _UsbExport:
 
         The drive then gets no such file, and Serato lists its crates in its default order, or shows them all expanded.
         """
-        file = self.library.serato_path / cls.FILENAME
+        file = self.library.serato_dir / cls.FILENAME
         if not file.is_file():
             logger.log(missing_level, f"no {cls.FILENAME} to copy: {file}")
             return None
@@ -489,7 +489,7 @@ def main():
         dest="source_dir",
         type=Path,
         required=False,
-        default=Path(LOCAL_SERATO_DIR),
+        default=LOCAL_SERATO_DIR,
         help='The library to export from: its _Serato_ folder, or the drive it\'s on (e.g. "D" on Windows, "/Volumes/Music" on macOS). Defaults to the home library, ~/Music/_Serato_',
     )
     parser.add_argument(

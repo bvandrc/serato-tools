@@ -12,7 +12,7 @@ from serato_tools.utils import SERATO_DIR
 from manual_testing.helpers.serato import wait_for_serato
 
 # the library files a check, or Serato during one, may change
-LIBRARY_FILES = (Path(SERATO_DIR, DatabaseV2.FILENAME), CrateOrder.DEFAULT_FILE, CollapsedCrates.DEFAULT_FILE)
+LIBRARY_FILES = (SERATO_DIR / DatabaseV2.FILENAME, CrateOrder.DEFAULT_FILE, CollapsedCrates.DEFAULT_FILE)
 
 
 def backup_path(path: Path) -> Path:

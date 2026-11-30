@@ -24,7 +24,7 @@ from manual_testing.helpers.tracks import CHECKS_ARTIST, CHECKS_DIR, empty_dir, 
 TITLE = "Duplicate track paths"
 FOLDER = CHECKS_DIR / "duplicate-paths"
 CRATE_NAME = "serato-tools duplicate paths"
-CRATE_PATH = Path(Crate.DIR_PATH, CRATE_NAME + Crate.EXTENSION)
+CRATE_PATH = Crate.DIR_PATH / (CRATE_NAME + Crate.EXTENSION)
 
 
 def listed(file: SeratoBinFile, track: Path) -> str:
@@ -65,7 +65,7 @@ def check():
     crate._entries.extend((Crate.Fields.TRACK, [(Crate.Fields.TRACK_PATH, path)]) for path in paths)
     crate.save()
 
-    written = {database.path: database.path.read_bytes(), CRATE_PATH: CRATE_PATH.read_bytes()}
+    written = {database.filepath: database.filepath.read_bytes(), CRATE_PATH: CRATE_PATH.read_bytes()}
     results = [f"Database before: {listed(database, track)}", f"Crate before: {listed(crate, track)}"]
 
     print(
@@ -82,7 +82,9 @@ def check():
 
     database, crate = DatabaseV2(), Crate(CRATE_PATH)
     for name, file in (("Database", database), ("Crate", crate)):
-        rewritten = "rewritten by Serato" if file.path.read_bytes() != written[file.path] else "not rewritten by Serato"
+        rewritten = (
+            "rewritten by Serato" if file.filepath.read_bytes() != written[file.filepath] else "not rewritten by Serato"
+        )
         results.append(f"{name} after ({rewritten}): {listed(file, track)}")
     print_summary(TITLE, results)
 

@@ -21,8 +21,7 @@ class SmartCrate(CrateBase):
     EXTENSION = ".scrate"
     DIR = "SmartCrates"
     SUBCRATE_SEPARATOR = "≫≫"
-    # TODO(breaking): change to a Path
-    DIR_PATH = str(Path(SERATO_DIR, DIR))
+    DIR_PATH = SERATO_DIR / DIR
 
     @unique
     class RuleFields(StrEnum):
@@ -352,14 +351,14 @@ def main():
             parser.error(f"{option} takes a comparison and a value, or DELETE")
 
     if args.all:
-        args.file_or_dir = Path(SmartCrate.DIR_PATH)
+        args.file_or_dir = SmartCrate.DIR_PATH
 
     if args.file_or_dir is None:
         print(f"must pass a file or dir, or --all!\nfiles in {SmartCrate.DIR_PATH}:")
-        print("\n".join(map(str, SmartCrate.get_crate_paths())))
+        print("\n".join(map(str, SmartCrate.get_crate_files())))
         sys.exit()
 
-    for crate_path in SmartCrate.get_crate_paths(args.file_or_dir):
+    for crate_path in SmartCrate.get_crate_files(args.file_or_dir):
         crate = SmartCrate(crate_path)
 
         if rules:

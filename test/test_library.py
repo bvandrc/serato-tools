@@ -78,8 +78,8 @@ def test_crate_files(folders: LibraryFolders):
     crate_dir, smart_crate_dir = (os.path.join(folders.serato_dir, c.DIR) for c in (Crate, SmartCrate))
     mock_files({crate_dir: ["House.crate", ".DS_Store"], smart_crate_dir: ["Deep.scrate"]})
     assert library.crate_files == [
-        os.path.join(crate_dir, "House.crate"),
-        os.path.join(smart_crate_dir, "Deep.scrate"),
+        Path(crate_dir, "House.crate"),
+        Path(smart_crate_dir, "Deep.scrate"),
     ], "crates made since the Library was, crates first, and only crate files"
     assert "crates" not in vars(library), "listing the files doesn't parse them"
 
@@ -134,7 +134,7 @@ def test_open_crate_file_opens_it_as_its_extension_says(folders: LibraryFolders,
     file = folders.make_crate("House", [], crate_class)
     crate = open_crate_file(file)
     assert type(crate) is crate_class
-    assert crate.filepath == file
+    assert crate.filepath == Path(file)
 
 
 @pytest.mark.parametrize(
@@ -180,8 +180,8 @@ def test_find_serato_dir_raises_with_no_library_there(tmp_dir: str):
 def test_library_takes_its_folder_or_the_drive_its_on(tmp_dir: str, folders: LibraryFolders, given: str):
     crate = folders.make_crate("House", [])
     library = Library(os.path.join(tmp_dir, given))
-    assert library.serato_path == Path(folders.serato_dir)
-    assert library.crate_paths == [Path(crate)], "and finds its crates there"
+    assert library.serato_dir == Path(folders.serato_dir)
+    assert library.crate_files == [Path(crate)], "and finds its crates there"
 
 
 def test_library_raises_with_no_library_there(tmp_dir: str):
@@ -343,7 +343,7 @@ def test_remove_track_files(folders: LibraryFolders, file_writes: list[str]):
 
     assert not os.path.exists(removed), "file deleted"
     assert os.path.exists(kept), "other file kept"
-    assert result.files_deleted == [removed], "lists only the file that was there to delete"
+    assert result.files_deleted == [Path(removed)], "lists only the file that was there to delete"
     assert sorted(file_writes) == sorted([DatabaseV2.FILENAME, "With.crate", "Smart.scrate"]), "only those with it"
     assert sorted(result.library_files_changed) == file_paths_named(library, file_writes)
     kept_path = relpath(kept)
@@ -386,21 +386,8 @@ def test_remove_track_files_deletes_their_stems_files(folders: LibraryFolders):
     result = library.remove_track_files([removed, missing], delete_files=True)
 
     assert not any(map(os.path.exists, stems)), "every stems file deleted, even the missing track's"
-    assert result.files_deleted == [removed, *stems], "each track's file, then its stems files"
+    assert result.files_deleted == list(map(Path, [removed, *stems])), "each track's file, then its stems files"
     assert library.find_stems_files(removed, use_cached=True) == [], "a cached lookup sees them deleted"
-
-
-def test_remove_track_files_lists_each_file_as_its_path_was_given(folders: LibraryFolders):
-    folders.make_track("Removed.mp3")
-    folders.make_track("Removed.1.2.serato-stems")
-    # a spelling a Path would rewrite
-    removed = os.path.join(folders.music_dir, ".", "Removed.mp3")
-
-    result = Library(folders.serato_dir).remove_track_files([removed], delete_files=True)
-
-    assert result.files_deleted == [removed, os.path.join(folders.music_dir, "Removed.1.2.serato-stems")], (
-        "the track as given, and its stems file as found"
-    )
 
 
 # a name too long for the filesystem, which Path.exists raises for on Python 3.12 and 3.13
@@ -556,7 +543,7 @@ def test_set_db_track_tags(folders: LibraryFolders, file_writes: list[str]):
     result = Library(folders.serato_dir).set_db_track_tags(track, color=Colors.PURPLE, beatgrid_locked=True)
 
     assert result.database_changed
-    assert result.files_written == [track]
+    assert result.files_written == [Path(track)]
     assert file_writes == [DatabaseV2.FILENAME], "database saved once"
     tags = TrackCuesV2(track)
     assert tags.get_track_color() == Colors.PURPLE.value, "color set in tags"
@@ -703,7 +690,7 @@ def test_set_db_tracks_tags_writes_only_what_changed(folders: LibraryFolders, fi
 
     result = library.set_db_tracks_tags({changed: {"color": Colors.PURPLE}, unchanged: {"color": Colors.GREY}})
     assert result.database_changed
-    assert result.files_written == [changed], "lists only the file it wrote"
+    assert result.files_written == [Path(changed)], "lists only the file it wrote"
 
 
 def test_set_db_track_tags_creates_a_missing_tag(folders: LibraryFolders):
@@ -799,7 +786,7 @@ def test_set_db_track_tags_track_not_in_database_warns(folders: LibraryFolders, 
         result = Library(folders.serato_dir).set_db_track_tags(track, color=Colors.RED)
 
     assert not result.database_changed, "database unchanged"
-    assert result.files_written == [track], "file still written"
+    assert result.files_written == [Path(track)], "file still written"
     assert "isn't in the database" in caplog.text
     assert TrackCuesV2(track).get_track_color() == Colors.RED.value, "file still set"
 
@@ -840,7 +827,7 @@ def test_delete_analysis(folders: LibraryFolders, file_writes: list[str]):
     result = Library(folders.serato_dir).delete_analysis([track])
 
     assert result.database_changed
-    assert result.files_written == [track]
+    assert result.files_written == [Path(track)]
     assert file_writes == [DatabaseV2.FILENAME], "database saved once"
     assert not has_beatgrid(track), "analysis deleted from the file"
     assert folders.db_track(track).get_value(DatabaseV2.Fields.OVERVIEW_BUILT) is False, "marked in the database"
@@ -888,16 +875,15 @@ def test_delete_analysis_in_a_batch_saves_the_database_when_it_ends(folders: Lib
     assert file_writes == [DatabaseV2.FILENAME]
 
 
-def test_methods_take_path_objects_and_return_str_paths(folders: LibraryFolders):
+def test_methods_take_path_objects_and_return_paths(folders: LibraryFolders):
     track = copy_mp3(folders.music_dir, "Track.mp3")
     renamed = folders.music_path("Renamed.mp3")
     folders.add_to_database(track)
     library = Library(Path(folders.serato_dir))
-    assert library.serato_dir == folders.serato_dir, "kept as a str path"
-    assert library.serato_path == Path(folders.serato_dir), "and given as a Path"
+    assert library.serato_dir == Path(folders.serato_dir)
 
-    assert library.set_db_track_tags(Path(track), title="A Title").files_written == [track]
-    assert library.delete_analysis([Path(track)]).files_written == [track]
-    assert library.rename_track_file(Path(track), Path(renamed)) == [folders.db_file]
+    assert library.set_db_track_tags(Path(track), title="A Title").files_written == [Path(track)]
+    assert library.delete_analysis([Path(track)]).files_written == [Path(track)]
+    assert library.rename_track_file(Path(track), Path(renamed)) == [Path(folders.db_file)]
     assert relpath(renamed) in track_paths(library.database), "renamed in the database"
-    assert library.remove_track_files([Path(renamed)], delete_files=True).files_deleted == [renamed]
+    assert library.remove_track_files([Path(renamed)], delete_files=True).files_deleted == [Path(renamed)]

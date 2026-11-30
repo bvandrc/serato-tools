@@ -65,7 +65,7 @@ class LibraryFolders:
         crate = crate_class.new(path)
         crate.add_tracks(tracks)
         crate.save()
-        return crate.filepath
+        return str(crate.filepath)
 
     def add_to_database(self, *tracks: str, fields: SeratoBinFile.EntryList | None = None):
         """Adds `tracks` to the database, in order, each with `fields` beside its path."""

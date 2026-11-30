@@ -508,9 +508,13 @@ def test_paths_follow_the_path_however_its_set():
     track = SeratoBinFile.Track([(path, "Music/a.mp3")], path_key=path)
 
     track.set_value(path, "Music/b.mp3")
-    assert (track.relpath, track.full_path) == ("Music/b.mp3", SeratoBinFile.get_full_path("Music/b.mp3")), "set_value"
+    assert (track.relpath, track.full_path) == ("Music/b.mp3", Path(SeratoBinFile.get_full_path("Music/b.mp3"))), (
+        "set_value"
+    )
     track.set_path("Music/c.mp3")
-    assert (track.relpath, track.full_path) == ("Music/c.mp3", SeratoBinFile.get_full_path("Music/c.mp3")), "set_path"
+    assert (track.relpath, track.full_path) == ("Music/c.mp3", Path(SeratoBinFile.get_full_path("Music/c.mp3"))), (
+        "set_path"
+    )
 
 
 def test_set_value_refuses_a_value_its_field_cant_hold():
@@ -629,8 +633,7 @@ def test_file_loaded_from_json_hasnt_changed(tmp_dir: str, crate_file: str):
 )
 def test_loads_and_saves_path_objects(tmp_dir: str, cls: type[SeratoBinFile], fixture: str):
     file = cls(Path(fixture))
-    assert file.filepath == os.path.abspath(fixture), "kept as a str path"
-    assert file.path == Path(os.path.abspath(fixture)), "and given as a Path"
+    assert file.filepath == Path(os.path.abspath(fixture))
     copy = Path(tmp_dir, os.path.basename(fixture))
     assert file.save(copy) is True
     assert read_bytes(str(copy)) == read_bytes(fixture), "saved"

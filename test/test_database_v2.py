@@ -1,5 +1,7 @@
 """What only the database has. What every bin file has is tested in test_bin_file_base, through DatabaseV2."""
 
+from pathlib import Path
+
 from serato_tools.database_v2 import DatabaseV2
 
 from test.helpers.bin_files import MP3_FILENAMES, TEST_DATABASE, TRACKS_DIR
@@ -29,8 +31,8 @@ def test_get_corrupt_tracks():
         (fields.TRACK, [(fields.FILE_PATH, "Music/Fine.mp3"), (fields.CORRUPT, False)]),
     ]
     assert db.get_corrupt_tracks() == {
-        DatabaseV2.get_full_path("Music/Bad.mp3"): "why",
-        DatabaseV2.get_full_path("Music/No Reason.mp3"): "",
+        Path(DatabaseV2.get_full_path("Music/Bad.mp3")): "why",
+        Path(DatabaseV2.get_full_path("Music/No Reason.mp3")): "",
     }
 
 

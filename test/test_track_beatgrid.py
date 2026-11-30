@@ -1,4 +1,5 @@
 import struct
+from pathlib import Path
 from unittest import mock
 
 import pytest
@@ -147,7 +148,7 @@ def test_without_a_beatgrid_finding_beats_raises(no_beatgrid_mp3: str, find):
     # rather than returning None, which reads as "don't move the cue"
     with pytest.raises(NoBeatgridError) as caught:
         find(TrackBeatgrid(no_beatgrid_mp3))
-    assert caught.value.filename == no_beatgrid_mp3
+    assert caught.value.filepath == Path(no_beatgrid_mp3)
 
 
 def test_a_footer_only_tag_has_no_beatgrid():

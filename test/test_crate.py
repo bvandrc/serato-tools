@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 
 import pytest
 
@@ -79,21 +80,19 @@ def test_saving_needs_the_crate_extension(new_crate: Crate, tmp_dir: str):
         new_crate.save(os.path.join(tmp_dir, "Test.txt"))
 
 
-def test_get_crate_paths_lists_a_folders_crates(tmp_dir: str):
+def test_get_crate_files_lists_a_folders_crates(tmp_dir: str):
     mock_files({tmp_dir: ["A.crate", "B.crate", "Smart.scrate", "Notes.txt", {"Sub.crate": []}]})
 
-    paths = Crate.get_crate_paths(tmp_dir)
+    paths = Crate.get_crate_files(tmp_dir)
 
     assert sorted(path.name for path in paths) == ["A.crate", "B.crate"], "only this class's crate files"
-    assert Crate.get_crate_files(tmp_dir) == list(map(str, paths)), "the same, as strs"
 
 
-def test_get_crate_files_gives_a_file_as_it_was_given(tmp_dir: str):
-    mock_files({tmp_dir: ["A.crate"]})
-    # a spelling a Path would rewrite
-    given = os.path.join(tmp_dir, ".", "A.crate")
+def test_get_crate_files_of_a_file_is_just_it(tmp_dir: str):
+    mock_files({tmp_dir: ["A.crate", "B.crate"]})
+    file = os.path.join(tmp_dir, "A.crate")
 
-    assert Crate.get_crate_files(given) == [given]
+    assert Crate.get_crate_files(file) == [Path(file)]
 
 
 def run_cli(*args: str) -> str:

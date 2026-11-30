@@ -35,21 +35,18 @@ class DbTrackTagsResult:
 
     database_changed: bool
     """Whether the database changed. Inside `batch()`, it's saved when the block ends."""
-    # TODO(breaking): change to list[Path], with every other path result
-    files_written: list[str]
-    """The track files whose tags changed, so were written, as their paths were passed, in the order given."""
+    files_written: list[Path]
+    """The track files whose tags changed, so were written, in the order given."""
 
 
 @dataclass(frozen=True)
 class RemoveTrackFilesResult:
     """What `Library.remove_track_files` changed."""
 
-    # TODO(breaking): change to list[Path], with every other path result
-    files_deleted: list[str]
-    """The track files deleted, as their paths were passed, in the order given, each followed by its stems files. A
-    file already gone isn't listed, and none are with `delete_files=False`."""
-    # TODO(breaking): change to list[Path], with every other path result
-    library_files_changed: list[str]
+    files_deleted: list[Path]
+    """The track files deleted, in the order given, each followed by its stems files. A file already gone isn't listed,
+    and none are with `delete_files=False`."""
+    library_files_changed: list[Path]
     """The paths of the database, crates, and smart crates that held one of the tracks, so had it removed.
 
     Inside `batch()`, they're saved when the block ends.
@@ -62,9 +59,8 @@ class DeleteAnalysisResult:
 
     database_changed: bool
     """Whether the database changed. Inside `batch()`, it's saved when the block ends."""
-    # TODO(breaking): change to list[Path], with every other path result
-    files_written: list[str]
-    """The track files that had analysis to delete, so were written, as their paths were passed, in the order given."""
+    files_written: list[Path]
+    """The track files that had analysis to delete, so were written, in the order given."""
 
 
 @contextmanager
@@ -101,37 +97,31 @@ class Library:
         Raises FileNotFoundError if there's no library there. Pass `database` to use one already loaded, along with any
         unsaved changes it has, instead of parsing it.
         """
-        self._serato_path = find_serato_dir(serato_dir)
+        self._serato_dir = find_serato_dir(serato_dir)
         self._database = database
         # how many batch() blocks are open; while any is, this class's methods leave saving to the outermost one
         self._batch_depth = 0
 
     @property
-    def serato_path(self) -> Path:
-        """The library folder, as a `Path`: `serato_dir`, which is a `str`."""
-        return self._serato_path
-
-    # TODO(breaking): remove on next major version in favor of serato_path
-    @property
-    def serato_dir(self) -> str:
-        """The library folder, as a `str`: `serato_path`."""
-        return str(self._serato_path)
+    def serato_dir(self) -> Path:
+        """The library folder (`_Serato_`)."""
+        return self._serato_dir
 
     @cached_property
     def database(self) -> DatabaseV2:
         if self._database is not None:
             return self._database
-        return DatabaseV2(self.serato_path / DatabaseV2.FILENAME)
+        return DatabaseV2(self.serato_dir / DatabaseV2.FILENAME)
 
     @cached_property
     def crates(self) -> list[Crate]:
         """The library's crates, from its `Subcrates` folder."""
-        return list(map(Crate, self._get_crate_paths(Crate)))
+        return list(map(Crate, self._get_crate_files(Crate)))
 
     @cached_property
     def smart_crates(self) -> list[SmartCrate]:
         """The library's smart crates, from its `SmartCrates` folder."""
-        return list(map(SmartCrate, self._get_crate_paths(SmartCrate)))
+        return list(map(SmartCrate, self._get_crate_files(SmartCrate)))
 
     @cached_property
     def _stems(self) -> "StemsFinder":
@@ -139,18 +129,12 @@ class Library:
         return StemsFinder()
 
     @property
-    def crate_paths(self) -> list[Path]:
+    def crate_files(self) -> list[Path]:
         """The library's crate and smart crate files, crates first, without parsing them.
 
         Read from disk on each access, so it includes crates made since the Library was.
         """
-        return self._get_crate_paths(Crate) + self._get_crate_paths(SmartCrate)
-
-    # TODO(breaking): remove, once deprecated in favor of crate_paths
-    @property
-    def crate_files(self) -> list[str]:
-        """The paths of the library's crate and smart crate files, as `str`s: `crate_paths`."""
-        return list(map(str, self.crate_paths))
+        return self._get_crate_files(Crate) + self._get_crate_files(SmartCrate)
 
     def find_crate_files(self, pattern: str) -> list[Path]:
         """The paths of the library's crate and smart crate files whose name matches `pattern`, crates first.
@@ -159,7 +143,7 @@ class Library:
         subcrate's name includes its parents' (`Bass%%DnB`), so `"Bass*"` matches a crate and its subcrates. `pattern` is
         tried as a glob, and if nothing matches it, as a regex.
         """
-        names = {path: path.stem for path in self.crate_paths}
+        names = {path: path.stem for path in self.crate_files}
 
         # try the pattern as a glob first: most globs (e.g. "house*") are also valid regexes, so
         # checking re.compile first would silently give glob-looking patterns regex semantics
@@ -186,10 +170,10 @@ class Library:
         """
         return (self._stems if use_cached else StemsFinder()).find(track_path)
 
-    def _get_crate_paths(self, crate_class: type[CrateBase]) -> list[Path]:
-        crates_dir = self.serato_path / crate_class.DIR
+    def _get_crate_files(self, crate_class: type[CrateBase]) -> list[Path]:
+        crates_dir = self.serato_dir / crate_class.DIR
         # Serato only creates the folder once the first crate of its kind is made
-        return crate_class.get_crate_paths(crates_dir) if crates_dir.is_dir() else []
+        return crate_class.get_crate_files(crates_dir) if crates_dir.is_dir() else []
 
     def _get_bin_files(self) -> list[SeratoBinFile]:
         """Every file in the library that holds track paths: the database, crates, and smart crates."""
@@ -209,15 +193,14 @@ class Library:
             *parsed.get("smart_crates", []),
         ]
 
-    # TODO(breaking): change to list[Path], with every other path result
-    def save(self) -> list[str]:
+    def save(self) -> list[Path]:
         """Writes every parsed file that has changed, and returns the paths of the ones written.
 
         Saves changes made through `database`'s or the crates' own methods, such as `modify`; `batch()` calls it for this
         class's own methods. Each parsed file is serialized once, to check it and to write it if it changed, so call this
         once, after all of the changes.
         """
-        saved: list[str] = []
+        saved: list[Path] = []
         for file in self._get_parsed_bin_files():
             # a loop rather than a comprehension, so the save isn't hidden in its filter
             if file.save():
@@ -246,17 +229,16 @@ class Library:
         if not self._batch_depth:
             file.save()
 
-    def _change_bin_files(self, change: Callable[[SeratoBinFile], bool]) -> list[str]:
+    def _change_bin_files(self, change: Callable[[SeratoBinFile], bool]) -> list[Path]:
         """Applies `change` to every library file, saving each it changed unless batching; returns their paths."""
-        changed: list[str] = []
+        changed: list[Path] = []
         for file in self._get_bin_files():
             if change(file):
                 self._save_unless_batching(file)
                 changed.append(file.filepath)
         return changed
 
-    # TODO(breaking): change to list[Path], with every other path result
-    def rename_track_file(self, src: StrPath, dest: StrPath) -> list[str]:
+    def rename_track_file(self, src: StrPath, dest: StrPath) -> list[Path]:
         """Renames the file, and points the database and crates at the new path, so the track isn't missing in Serato.
 
         Returns the paths of the database, crates, and smart crates that held the track, so were changed: empty when
@@ -299,14 +281,14 @@ class Library:
                 "require it: pass delete_files=True to delete the track files, as it does without it"
             )
             delete_files = True
-        # as the caller spelled them, which each track's own file deleted is reported as, and a Path would rewrite
+        # strs, for os.path.exists, and for StemsFinder, which keeps a track's path a str
         given = [os.fspath(p) for p in filepaths]
         # os.path.exists, which is False for a path it can't stat, where Path.exists raises on Python 3.12 and 3.13 for
         # one in a folder the user may not read, or with too long a name
         if delete_files and not missing_ok and (missing := [p for p in given if not os.path.exists(p)]):  # noqa: PTH110
             raise FileNotFoundError(f"Track files not found: {', '.join(missing)}")
         changed = self._change_bin_files(lambda file: file.remove_tracks(filepaths))
-        deleted: list[str] = []
+        deleted: list[Path] = []
         if delete_files:
             # one for every track, so each folder is listed once, however many of its tracks there are
             stems = StemsFinder()
@@ -316,8 +298,7 @@ class Library:
                     if os.path.exists(path):  # noqa: PTH110
                         path.unlink()
                         logger.info(f"deleted {path}")
-                        # the track's own file as the caller spelled it, which str(Path) would rewrite
-                        deleted.append(filepath if path is track else str(path))
+                        deleted.append(path)
             # its listings may hold the stems files just deleted, so it's dropped from the instance's vars, where
             # cached_property keeps it, for the next cached call to make a new one. Dropped rather than forgetting their
             # folders, since a folder can be listed under other forms of its path.
@@ -351,7 +332,7 @@ class Library:
         """
         with _needs_track_tags_extra():
             from serato_tools import db_track_props as props  # noqa: PLC0415
-        # keyed by str paths, the type files_written lists them as
+        # keyed by str paths, as modify_tracks matches its `files`
         str_tracks = str_path_keys(tracks)
         # converted and checked before any file is written, so a value the database can't hold changes nothing
         db_values = {
@@ -396,7 +377,7 @@ class Library:
         """
         with _needs_track_tags_extra():
             from serato_tools.track import Track  # noqa: PLC0415
-        # as str paths, the type files_written lists them as
+        # as str paths, as modify_tracks matches its `files`
         filepaths = [os.fspath(p) for p in filepaths]
         # every file is read and checked before any is written, so a locked or unreadable one changes nothing
         tracks = {filepath: Track(filepath, cues_v1=False, text_frames=False) for filepath in filepaths}
@@ -406,11 +387,11 @@ class Library:
 
         for filepath in locked:
             tracks[filepath].set_beatgrid_locked(False)
-        files_written: list[str] = []
+        files_written: list[Path] = []
         for filepath, track in tracks.items():
             track.delete_analysis()
             if track.save():
-                files_written.append(filepath)
+                files_written.append(Path(filepath))
 
         changed = self.database.set_unanalyzed(filepaths)
         if locked:

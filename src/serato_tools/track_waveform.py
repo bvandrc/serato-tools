@@ -55,7 +55,7 @@ class TrackWaveform(SeratoGeobTag):
         Raises NoWaveformError if there's no overview.
         """
         if self.data is None:
-            raise NoWaveformError(self.filename)
+            raise NoWaveformError(self.filepath)
         try:
             from PIL import Image, ImageColor  # noqa: PLC0415
         except ImportError as error:

@@ -193,7 +193,7 @@ class SeratoBinFile:
         """
         path = Path(file)
         # abspath, since unlike Path.absolute it collapses "..", and unlike Path.resolve it doesn't follow symlinks
-        self._filepath = os.path.abspath(path)  # noqa: PTH100
+        self._filepath = Path(os.path.abspath(path))  # noqa: PTH100
 
         # every value's type matches its field's, as checked wherever one comes in (parsing, JSON, set_value), so
         # code reading a value can rely on its field's type rather than check it
@@ -451,16 +451,9 @@ class SeratoBinFile:
             """The track's path as stored: without its drive, `/`-separated."""
             return self.get_value(self.path_key, str)
 
-        # TODO(breaking): remove, once deprecated in favor of abspath
         @property
-        def full_path(self) -> str:
+        def full_path(self) -> Path:
             """The track's absolute path, which is its `relpath` on `SERATO_DRIVE`."""
-            return SeratoBinFile.get_full_path(self.relpath)
-
-        @property
-        def abspath(self) -> Path:
-            """The track's absolute path, as a `Path`: `full_path`, which is a `str`."""
-            # not `path`, as a track keeps its fields as attributes, and a 4-character name could be one
             return Path(SeratoBinFile.get_full_path(self.relpath))
 
         def set_value(self, field: str, value: "SeratoBinFile.Value"):
@@ -611,14 +604,8 @@ class SeratoBinFile:
         return hashlib.sha256(data).digest()
 
     @property
-    def path(self) -> Path:
-        """The file's absolute path, as a `Path`: `filepath`, which is a `str`."""
-        return Path(self._filepath)
-
-    # TODO(breaking): remove, once deprecated in favor of path
-    @property
-    def filepath(self) -> str:
-        """The file's absolute path, as a `str`: `path`."""
+    def filepath(self) -> Path:
+        """The file's absolute path."""
         return self._filepath
 
     @property
@@ -639,11 +626,11 @@ class SeratoBinFile:
     def _is_own_path(self, file: Path) -> bool:
         """Whether `file` is the file this was loaded from, by any path to it."""
         # abspath, as filepath was made with; Path equality ignores case only on Windows, as os.path.normcase does
-        if Path(os.path.abspath(file)) == self.path:  # noqa: PTH100
+        if Path(os.path.abspath(file)) == self.filepath:  # noqa: PTH100
             return True
         # the same file by another name: a symlink or hard link, or another case on a case-insensitive filesystem
         try:
-            return file.samefile(self.path)
+            return file.samefile(self.filepath)
         except OSError:  # either doesn't exist, so they can't be the same file
             return False
 
@@ -671,7 +658,7 @@ class SeratoBinFile:
 
     def get_track_paths(self, include_drive: bool = False) -> list[str]:
         """Each track's path: as stored, with no drive, or with `include_drive`, as an absolute path."""
-        # get_full_path's str rather than abspath's Path, which costs more for every track
+        # get_full_path's str rather than a track's full_path, whose Path costs more for every track
         return [self.get_full_path(t.relpath) if include_drive else t.relpath for t in self.get_tracks()]
 
     def modify_tracks(self, func: Callable[[Track], Track], files: Iterable[StrPath] | None = None) -> bool:
@@ -743,7 +730,7 @@ class SeratoBinFile:
         """
         if not self._parsed:
             raise RuntimeError(f"cannot save a {type(self).__name__} before it has finished parsing")
-        path = self.path if file is None else Path(file)
+        path = self.filepath if file is None else Path(file)
         if path.suffix.lower() == ".json":
             raise ValueError("cannot save raw data to .json")
         # serialize before opening, since opening truncates and a serialization error would leave the file empty
@@ -777,7 +764,6 @@ class SeratoBinFile:
         relpath = os.path.normpath(path).replace(os.path.sep, "/").lstrip("/")
         return relpath  # noqa: RET504
 
-    # TODO(breaking): rename to get_abspath, as a track's abspath is named
     @staticmethod
     def get_full_path(filepath: StrPath) -> str:
         """Get the absolute, normalized form of a track path.
@@ -910,7 +896,7 @@ class SeratoBinFile:
 
         def relocate(track: SeratoBinFile.Track) -> SeratoBinFile.Track:
             nonlocal new_dir
-            track_path = track.abspath
+            track_path = track.full_path
             # os.path's checks, which are False for a path they can't stat, where Path's raise on Python 3.12 and 3.13
             # for one in a folder the user may not read, or with too long a name, which then isn't reported missing
             if os.path.isfile(track_path):  # noqa: PTH113
