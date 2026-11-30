@@ -58,6 +58,10 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Feature:** Add `Library.find_crate_files(pattern)`, which finds the library's crate and smart crate files by name, with a glob or a regex.
 - **Feature:** Add `open_crate_file(file)` (`serato_tools.library`), which opens a crate or smart crate file as a `Crate` or `SmartCrate`, by its extension.
 
+### Crates
+
+- **Feature:** Add `Crate.SUBCRATE_SEPARATOR` (`%%`) and `SmartCrate.SUBCRATE_SEPARATOR` (`≫≫`), which join a subcrate's name to its parents' in its filename and Serato's crate lists, and `split_crate_name` (`serato_tools.library`), which splits either kind's name into its parts.
+
 ## [6.0.2] - 2026-11-24
 
 ### Smart Crates

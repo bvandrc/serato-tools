@@ -11,7 +11,7 @@ import pytest
 
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
-from serato_tools.library import Library, open_crate_file
+from serato_tools.library import Library, open_crate_file, split_crate_name
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.track import Track
 from serato_tools.track_cues_v2 import TrackCuesV2
@@ -133,6 +133,18 @@ def test_open_crate_file_opens_it_as_its_extension_says(folders: LibraryFolders,
     crate = open_crate_file(file)
     assert type(crate) is crate_class
     assert crate.filepath == file
+
+
+@pytest.mark.parametrize(
+    "name, parts",
+    [
+        ("House", ["House"]),
+        ("Bass%%DnB", ["Bass", "DnB"]),
+        ("Bass≫≫Riddim≫≫Wonky Monxxy Riddim", ["Bass", "Riddim", "Wonky Monxxy Riddim"]),
+    ],
+)
+def test_split_crate_name_splits_either_kinds_name(name: str, parts: list[str]):
+    assert split_crate_name(name) == parts
 
 
 def test_open_crate_file_refuses_another_extension(tmp_dir: str):

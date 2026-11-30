@@ -25,6 +25,8 @@ if TYPE_CHECKING:
 # the extension of the file Serato keeps a track's stems in, beside the track
 STEMS_EXTENSION = ".serato-stems"
 
+_SUBCRATE_SEPARATOR_RE = re.compile("|".join(map(re.escape, (Crate.SUBCRATE_SEPARATOR, SmartCrate.SUBCRATE_SEPARATOR))))
+
 
 @dataclass(frozen=True)
 class DbTrackTagsResult:
@@ -416,6 +418,16 @@ def open_crate_file(file: StrPath) -> Crate | SmartCrate:
             return SmartCrate(file)
         case _:
             raise ValueError(f"not a crate file, should end with {Crate.EXTENSION} or {SmartCrate.EXTENSION}: {file}")
+
+
+def split_crate_name(name: str) -> list[str]:
+    """A crate's or smart crate's name split into its parents' names and its own, top-level first: `"Bass%%DnB"` (or
+    `"Bass≫≫DnB"`) gives `["Bass", "DnB"]`.
+
+    Splits on either kind's `SUBCRATE_SEPARATOR`, so it takes a name from a crate's filename or a pref file's list,
+    whichever kind of crate it names.
+    """
+    return _SUBCRATE_SEPARATOR_RE.split(name)
 
 
 class StemsFinder:

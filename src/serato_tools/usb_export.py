@@ -19,7 +19,7 @@ from tqdm import tqdm
 
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
-from serato_tools.library import Library, StemsFinder, open_crate_file
+from serato_tools.library import Library, StemsFinder, open_crate_file, split_crate_name
 from serato_tools.pref_files import CollapsedCrates, CrateOrder
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.utils import (
@@ -210,9 +210,9 @@ class _UsbExport:
 
         A smart crate's is the regular crate's it's exported as.
         """
-        # a smart crate's subcrate separator is ≫≫, a regular crate's %%
-        name = name.replace("≫≫", "%%")
-        return f"{self.dest_root_crate}%%{name}" if self.dest_root_crate else name
+        # exported as a regular crate, so a smart crate's separators become a regular crate's
+        parts = split_crate_name(name)
+        return Crate.SUBCRATE_SEPARATOR.join([self.dest_root_crate, *parts] if self.dest_root_crate else parts)
 
     def _load_pref_file[T: (CrateOrder, CollapsedCrates)](self, cls: type[T], missing_level: int) -> T | None:
         """The library's crate order or collapsed crates, or None if it has none, logged at `missing_level`, or if it
@@ -356,8 +356,8 @@ class _UsbExport:
         """`names`, and the names of every crate they're subcrates of."""
         result: set[str] = set()
         for name in names:
-            parts = name.split("%%")
-            result.update("%%".join(parts[:i]) for i in range(1, len(parts) + 1))
+            parts = split_crate_name(name)
+            result.update(Crate.SUBCRATE_SEPARATOR.join(parts[:i]) for i in range(1, len(parts) + 1))
         return result
 
 

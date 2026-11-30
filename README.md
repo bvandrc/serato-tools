@@ -416,16 +416,15 @@ print(s_crate)
 
 ### Reordering crates
 
-`CrateOrder` reads and writes Serato's crate order file, `neworder.pref`. Its `crates` lists the crates and smart crates in the order Serato shows them, each name including its parents': `%%` separates a regular crate's (`Bass%%DnB`), `≫≫` a smart crate's.
+`CrateOrder` reads and writes Serato's crate order file, `neworder.pref`. Its `crates` lists the crates and smart crates in the order Serato shows them, each name including its parents': `%%` separates a regular crate's (`Bass%%DnB`), `≫≫` a smart crate's, which are `Crate.SUBCRATE_SEPARATOR` and `SmartCrate.SUBCRATE_SEPARATOR`. `split_crate_name` (`serato_tools.library`) splits either kind's name into its parts (`["Bass", "DnB"]`).
 
 ```python
-import re
-
+from serato_tools.library import split_crate_name
 from serato_tools.pref_files import CrateOrder
 
 order = CrateOrder()  # the default library's; or pass a path
 # sorted by each name's parts, so a crate's subcrates stay right after it
-order.crates.sort(key=lambda name: re.split("%%|≫≫", name.casefold()))
+order.crates.sort(key=lambda name: split_crate_name(name.casefold()))
 order.save()  # or save(path) to write it elsewhere
 ```
 
