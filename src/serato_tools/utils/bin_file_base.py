@@ -678,7 +678,7 @@ class SeratoBinFile:
             if relpaths is not None:
                 # check the path first: building a Track, running func, and comparing the result costs far more
                 relpath = self._get_entry_value(value, self.TRACK_PATH_KEY)
-                if isinstance(relpath, str) and relpath.upper() not in relpaths:
+                if not isinstance(relpath, str) or relpath.upper() not in relpaths:
                     continue
             track = self._get_track(value)
             # Track copies the values out of `value`, so this compares against the untouched original
