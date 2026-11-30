@@ -160,7 +160,6 @@ class _UsbExport:
         Reads the rest of the library first, so a file that can't be read leaves the drive as it was.
         """
         # read the rest of the library before touching the drive
-
         # each crate to write to the drive, with its path in the drive's _Serato_ folder
         dest_crates = [(c.crate, c.dest_path) for c in self.crates]
         # parsed afresh rather than taken from library.database and library.crates: the export filters and re-points
@@ -177,7 +176,7 @@ class _UsbExport:
         if self.dest_serato_dir.is_dir():
             shutil.rmtree(self.dest_serato_dir)
 
-        # create the crates' folders: Subcrates even with no crates, and the stems crate's own
+        # create the crates' folders: `Subcrates` even with no crates, and the stems crate's own
         for folder in {Path(Crate.DIR), *(path.parent for _, path in dest_crates)}:
             (self.dest_serato_dir / folder).mkdir(parents=True, exist_ok=True)
 
