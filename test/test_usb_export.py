@@ -1,6 +1,7 @@
 import logging
 import os
 import unicodedata
+from collections import Counter
 from dataclasses import dataclass
 from unittest import mock
 
@@ -165,9 +166,20 @@ def test_copy_crates_to_usb_copies_only_changed_files(export: Export):
     crates = [export.make_crate("House", [a, b])]
     usb_export.copy_crates_to_usb(crates, export.drive, DRIVE_TRACKS)
 
-    with mock.patch.object(files.shutil, "copy2", wraps=files.shutil.copy2) as copy2:
+    with (
+        mock.patch.object(files.shutil, "copy2", wraps=files.shutil.copy2) as copy2,
+        mock.patch.object(files.os, "stat", wraps=os.stat) as stat,
+    ):
         usb_export.copy_crates_to_usb(crates, export.drive, DRIVE_TRACKS)
         assert copy2.call_count == 0, "nothing changed, so nothing copied"
+        # os.stat, which os.path.exists calls too: a call to the drive for each copy, which an export makes per track
+        statted = Counter(
+            os.path.normcase(os.path.normpath(path))
+            for path in (call.args[0] for call in stat.call_args_list)
+            if isinstance(path, str | os.PathLike)
+        )
+        each_file = [a, b, export.on_drive(DRIVE_TRACKS, "A.mp3"), export.on_drive(DRIVE_TRACKS, "B.mp3")]
+        assert [statted[os.path.normcase(f)] for f in each_file] == [1, 1, 1, 1], "each track and its copy statted once"
 
         export.make_track("B.mp3", b"b changed")
         usb_export.copy_crates_to_usb(crates, export.drive, DRIVE_TRACKS)
