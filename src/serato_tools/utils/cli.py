@@ -32,5 +32,5 @@ def save_tag_file_or_data(tag: "SeratoGeobTag", path: str) -> bool:
     if not tag.has_changed:
         return False
     with open(path, "wb") as f:
-        f.write(tag._raw_data or b"")  # noqa: SLF001
+        f.write(tag._raw_data or b"")  # noqa: SLF001  # pyright: ignore[reportPrivateUsage]
     return True

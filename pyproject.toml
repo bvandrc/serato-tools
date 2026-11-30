@@ -142,3 +142,14 @@ disableBytesTypePromotions = true
 # gets type-checked as a second copy of the source. Setting exclude replaces
 # Pyright's defaults, hence __pycache__ and dotted dirs are restated here.
 exclude = ["build", "dist", "**/__pycache__", "**/.*"]
+# a _-prefixed name used outside its module or class, including one imported from another module of the package,
+# which Ruff doesn't check (SLF001 only sees attribute access); off in pyright's standard mode
+reportPrivateUsage = "error"
+
+# the tests reach into internals, as Ruff's SLF001 ignore for them says. An environment's imports resolve from its
+# root, so extraPaths restores the repo root, for `test.helpers`, and src, which pyright otherwise adds itself: without
+# it, serato_tools would resolve to the installed copy, which CI installs as a regular package.
+[[tool.pyright.executionEnvironments]]
+root = "test"
+extraPaths = [".", "src"]
+reportPrivateUsage = false
