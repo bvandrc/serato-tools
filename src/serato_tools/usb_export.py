@@ -18,7 +18,7 @@ from tqdm import tqdm
 
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
-from serato_tools.library import Library
+from serato_tools.library import Library, StemsFinder
 from serato_tools.pref_files import CollapsedCrates, CrateOrder
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.utils import (
@@ -254,6 +254,9 @@ def _copy_tracks(dest_paths: Mapping[str, str], dest_drive_root: Path) -> set[Pa
     local_drive_root = Path(LOCAL_SERATO_DRIVE, os.sep)
     not_found: list[Path] = []
     meant_to_hold: set[Path] = set()
+    # one each for the library's folders and the drive's, so each folder is listed once, however many of its tracks
+    # there are, rather than once for every track
+    src_stems, dest_stems = StemsFinder(), StemsFinder()
 
     for track_path, dest_relpath in tqdm(dest_paths.items(), desc="Copying tracks", unit="track"):
         src_path = local_drive_root / track_path
@@ -264,7 +267,7 @@ def _copy_tracks(dest_paths: Mapping[str, str], dest_drive_root: Path) -> set[Pa
         if not found:
             not_found.append(src_path)
 
-        stems_files = Library.find_stems_files(src_path)
+        stems_files = src_stems.find(src_path)
         for stems_file in stems_files:
             stems_dest = dest_path.parent / stems_file.name
             meant_to_hold.add(stems_dest)
@@ -273,7 +276,7 @@ def _copy_tracks(dest_paths: Mapping[str, str], dest_drive_root: Path) -> set[Pa
                 logger.error(f"does not exist - {stems_file}")
         if not stems_files and not found:
             # a missing track's file on the drive is kept, so its stems files there are too
-            meant_to_hold.update(Library.find_stems_files(dest_path))
+            meant_to_hold.update(dest_stems.find(dest_path))
 
     if dest_paths and len(not_found) == len(dest_paths):
         uniq_dirs = sorted({str((local_drive_root / d).parent) for d in dest_paths})

@@ -24,10 +24,44 @@ jobs:
         id: build
         uses: bvandrc/bvandrc-conventions/.github/actions/pypi-build@main
 
+  # the lint and tests, as on a PR, so a release is published only from a commit that passes them
+  ci:
+    name: "CI"
+    uses: ./.github/workflows/ci.yml
+
+  # CodSpeed's check on the release's commit, which it posts after comparing the commit's benchmarks with main's, so a
+  # release that made the package slower isn't published. For a slowdown that's intended, accept it or raise the
+  # threshold in CodSpeed, then re-run this job.
+  benchmark:
+    name: "Benchmark"
+    runs-on: ubuntu-latest
+    permissions:
+      checks: read # to read CodSpeed's check on the commit
+    steps:
+      - name: Check CodSpeed's result
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          # every CodSpeed check on the commit, by its app or its name, as "name<TAB>status<TAB>conclusion"
+          checks=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/check-runs?per_page=100" --jq '
+            .check_runs[]
+            | select((.app.slug // "" | test("codspeed"; "i")) or (.name | test("codspeed"; "i")))
+            | [.name, .status, .conclusion // ""] | @tsv')
+          if [ -z "$checks" ]; then
+            echo "::error::No CodSpeed check on $SHA: the Benchmark workflow hasn't run on it, or CodSpeed isn't set up."
+            exit 1
+          fi
+          echo "$checks"
+          if echo "$checks" | awk -F '\t' '$2 != "completed" || $3 != "success" { found = 1 } END { exit !found }'; then
+            echo "::error::CodSpeed's check on $SHA hasn't passed: fix the slowdown, or accept it in CodSpeed, then re-run."
+            exit 1
+          fi
+
   # in its own job, so only these steps get the publish token
   publish:
     name: "Publish"
-    needs: build
+    needs: [build, ci, benchmark]
     runs-on: ubuntu-latest
     environment:
       name: pypi

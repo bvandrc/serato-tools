@@ -1,0 +1,57 @@
+name: Benchmark
+
+# Runs the benchmark suite (benchmarks/) under CodSpeed, which counts each benchmark's CPU instructions rather than
+# timing it, so its results barely vary between runs or runners. CodSpeed compares each commit's results with main's,
+# reports the change, and fails its check on a regression.
+# - Every push to main, which keeps the history CodSpeed compares with, and which a release's commit is checked against.
+# - A PR only once it has the "run benchmarks" label, and then on each push to it, since a run takes several times longer
+#   than any CI job.
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+    types: [ opened, synchronize, reopened, labeled ]
+  # lets CodSpeed run past commits, to fill in its history
+  workflow_dispatch:
+
+jobs:
+  benchmark:
+    name: "Benchmark"
+    # on a PR, only with the label, and not again when some other label is added
+    if: >-
+      github.event_name != 'pull_request' || (
+        contains(github.event.pull_request.labels.*.name, 'run benchmarks')
+        && (github.event.action != 'labeled' || github.event.label.name == 'run benchmarks')
+      )
+    # a push to a PR cancels that PR's run still going, whose results its new commit replaces; runs on main all finish,
+    # since each one is a commit's place in the history. On the job, not the workflow, so a run whose job is skipped,
+    # such as for another label, doesn't cancel one.
+    concurrency:
+      group: benchmark-${{ github.event.pull_request.number || github.sha }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write # to authenticate with CodSpeed, which needs no token for a public repository
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    # one version, since instruction counts depend on the interpreter, and a regression shows on any
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.13"
+
+    - name: Install Dependencies
+      run: |
+        python -m pip install --upgrade pip
+        python -m pip install ".[track_tags,test]"
+
+    - name: Run the benchmarks
+      uses: CodSpeedHQ/action@v5
+      with:
+        mode: simulation
+        run: python -m pytest benchmarks --codspeed

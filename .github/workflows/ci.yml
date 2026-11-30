@@ -6,6 +6,8 @@ on:
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
+  # from release.yml, so a release is published only from a commit that passes
+  workflow_call:
 
 jobs:
   # on every Python version, since pyright checks against the running one (3.12 catches use of anything newer, later

@@ -144,7 +144,28 @@ def test_find_crate_files(folders: LibraryFolders, names: list[str], pattern: st
 def test_find_stems_files(folders: LibraryFolders, files: list[str], found: list[str]):
     for name in files:
         folders.make_track(name)
-    assert Library.find_stems_files(folders.music_path("A.mp3")) == [Path(folders.music_path(name)) for name in found]
+    library, track = Library(folders.serato_dir), folders.music_path("A.mp3")
+    assert library.find_stems_files(track) == [Path(folders.music_path(name)) for name in found]
+    assert library.find_stems_files(track, use_cached=True) == library.find_stems_files(track), "same when cached"
+
+
+def test_find_stems_files_cached_lists_each_folder_once(folders: LibraryFolders):
+    stems = folders.make_track("A.1.2.serato-stems")
+    library, a, b = Library(folders.serato_dir), folders.music_path("A.mp3"), folders.music_path("B.mp3")
+
+    with mock.patch("serato_tools.library.os.listdir", wraps=os.listdir) as listdir:
+        assert library.find_stems_files(a, use_cached=True) == [Path(stems)]
+        assert library.find_stems_files(b, use_cached=True) == []
+        assert listdir.call_count == 1, "cached: the folder listed once, for both of its tracks"
+        library.find_stems_files(a)
+        library.find_stems_files(a)
+        assert listdir.call_count == 3, "not cached: listed again on each call"
+
+    added = folders.make_track("B.1.2.serato-stems")
+    assert library.find_stems_files(b, use_cached=True) == [], (
+        "cached: one added after the folder was listed isn't found"
+    )
+    assert library.find_stems_files(b) == [Path(added)]
 
 
 def test_rename_track_file(folders: LibraryFolders, file_writes: list[str]):
@@ -169,6 +190,10 @@ def test_rename_track_file(folders: LibraryFolders, file_writes: list[str]):
     crates = {os.path.basename(c.filepath): c for c in [*library.crates, *library.smart_crates]}
     assert track_paths(crates["With.crate"]) == [new_path], "crate path updated"
     assert track_paths(crates["Smart.scrate"]) == [new_path], "smart crate path updated"
+
+    with mock.patch.object(SeratoBinFile, "__init__", autospec=True, side_effect=SeratoBinFile.__init__) as parse:
+        library.rename_track_file(dest, src)
+    assert parse.call_count == 0, "a second rename uses the files already parsed, rather than parsing them again"
 
 
 def test_rename_track_file_in_a_given_database(folders: LibraryFolders, file_writes: list[str]):
@@ -275,10 +300,14 @@ def test_remove_track_files_deletes_their_stems_files(folders: LibraryFolders):
         folders.make_track("Missing.1.2.serato-stems"),
     ]
 
-    result = Library(folders.serato_dir).remove_track_files([removed, missing], delete_files=True)
+    library = Library(folders.serato_dir)
+    assert library.find_stems_files(removed, use_cached=True) == [Path(path) for path in stems[:2]]
+
+    result = library.remove_track_files([removed, missing], delete_files=True)
 
     assert not any(map(os.path.exists, stems)), "every stems file deleted, even the missing track's"
     assert result.files_deleted == [removed, *stems], "each track's file, then its stems files"
+    assert library.find_stems_files(removed, use_cached=True) == [], "a cached lookup sees them deleted"
 
 
 def test_remove_track_files_lists_each_file_as_its_path_was_given(folders: LibraryFolders):
@@ -512,8 +541,12 @@ def test_set_db_tracks_tags_sets_each_its_own_values(folders: LibraryFolders, fi
     folders.add_to_database(red, blue)
     file_writes.clear()
 
-    Library(folders.serato_dir).set_db_tracks_tags({red: {"color": Colors.RED}, blue: {"color": Colors.BLUE1}})
+    with mock.patch("serato_tools.db_track_props.Track", wraps=Track) as opened:
+        Library(folders.serato_dir).set_db_tracks_tags(
+            {red: {"color": Colors.RED, "title": "Red"}, blue: {"color": Colors.BLUE1, "title": "Blue"}}
+        )
 
+    assert sorted(call.args[0] for call in opened.call_args_list) == sorted([red, blue]), "each file opened once"
     assert file_writes == [DatabaseV2.FILENAME], "database saved once for every track"
     colors = folders.db_values(DatabaseV2.Fields.COLOR)
     assert colors[relpath(red)] == RED_IN_DB

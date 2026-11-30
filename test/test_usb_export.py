@@ -16,6 +16,7 @@ from serato_tools.utils import files
 from test.helpers.bin_files import LibraryFolders
 from test.helpers.cli import cli_args
 from test.helpers.files import copy_into, mock_files, read_bytes
+from test.helpers.usb_export import export_from
 
 # the folder on the drive the tests export tracks to
 DRIVE_TRACKS = "Tracks"
@@ -55,14 +56,7 @@ def export(tmp_dir: str, monkeypatch: pytest.MonkeyPatch) -> Export:
         music_dir=os.path.join(tmp_dir, "Music"),
         drive=os.path.join(tmp_dir, "Drive"),
     )
-    monkeypatch.setattr(usb_export, "LOCAL_SERATO_DIR", export.serato_dir)
-    # built from the real library folder at import, so each is pointed at the test's too
-    for name, path in [
-        ("LOCAL_SERATO_DATABASE_PATH", DatabaseV2.FILENAME),
-        ("LOCAL_SERATO_STEMS_CRATE_PATH", Crate.SERATO_STEMS_CRATE_PATH),
-    ]:
-        monkeypatch.setattr(usb_export, name, Path(export.serato_dir, path))
-    monkeypatch.setattr(usb_export, "LOCAL_SERATO_DRIVE", os.path.splitdrive(tmp_dir)[0])
+    export_from(export.serato_dir, monkeypatch)
     return export
 
 
@@ -252,12 +246,22 @@ def test_copy_crates_to_usb_logs_a_stems_file_gone_before_its_copied(export: Exp
 
     with (
         caplog.at_level(logging.ERROR),
-        mock.patch.object(usb_export.Library, "find_stems_files", return_value=[Path(gone)]),
+        mock.patch.object(usb_export.StemsFinder, "find", return_value=[Path(gone)]),
     ):
         usb_export.copy_crates_to_usb([export.make_crate("House", [a])], export.drive, DRIVE_TRACKS)
 
     assert f"does not exist - {gone}" in caplog.text
     assert read_bytes(export.on_drive(DRIVE_TRACKS, "A.mp3")) == b"a", "the track still copied"
+
+
+def test_copy_crates_to_usb_lists_each_track_folder_once(export: Export):
+    tracks = [export.make_track(f"{name}.mp3", name.encode()) for name in "ABC"]
+
+    with mock.patch("serato_tools.library.os.listdir", wraps=os.listdir) as listdir:
+        usb_export.copy_crates_to_usb([export.make_crate("House", tracks)], export.drive, DRIVE_TRACKS)
+
+    listed = [os.path.normcase(os.path.normpath(call.args[0])) for call in listdir.call_args_list]
+    assert listed.count(os.path.normcase(export.music_dir)) == 1, "listed once for its stems, for all three tracks"
 
 
 def test_copy_crates_to_usb_raises_when_every_track_is_missing(export: Export):
