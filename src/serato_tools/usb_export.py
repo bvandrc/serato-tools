@@ -210,7 +210,9 @@ class _UsbExport:
         """
         # exported as a regular crate, so a smart crate's separators become a regular crate's
         parts = split_crate_name(name)
-        return Crate.SUBCRATE_SEPARATOR.join([self.dest_root_crate, *parts] if self.dest_root_crate else parts)
+        if self.dest_root_crate:
+            parts.insert(0, self.dest_root_crate)
+        return Crate.SUBCRATE_SEPARATOR.join(parts)
 
     def _load_pref_file[T: (CrateOrder, CollapsedCrates)](self, cls: type[T], missing_level: int) -> T | None:
         """The library's crate order or collapsed crates, or None if it has none, logged at `missing_level`, or if it
