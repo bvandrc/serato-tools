@@ -70,7 +70,7 @@ def copy_crates_to_usb(
         crate_files=crate_files,
         dest_drive_root=dest_drive_root,
         dest_tracks_relpath=dest_tracks_relpath,
-        root_crate=root_crate,
+        dest_root_crate=root_crate,
         delete_unused_tracks=delete_unused_tracks,
     ).write()
 
@@ -91,7 +91,7 @@ class _UsbExport:
         crate_files: Iterable[StrPath],
         dest_drive_root: StrPath,
         dest_tracks_relpath: StrPath,
-        root_crate: str | None,
+        dest_root_crate: str | None,
         delete_unused_tracks: bool,
     ):
         self.library: Final = library
@@ -104,10 +104,11 @@ class _UsbExport:
         self.dest_serato_dir: Final = self.dest_drive_root / SERATO_DIR_NAME
         self.dest_tracks_path: Final = self.dest_drive_root / dest_tracks_relpath
 
-        self.root_crate: Final = root_crate
+        # the crate on the drive every exported crate goes inside, if any
+        self.dest_root_crate: Final = dest_root_crate
         self.delete_unused_tracks: Final = delete_unused_tracks
 
-        # each crate, with its name on the drive, which needs root_crate
+        # each crate, with its name on the drive, which needs dest_root_crate
         self.crates: Final = tuple(
             (open_crate_file(file), self._drive_crate_name(file.stem))
             for file in map(Path, crate_files)
@@ -182,7 +183,7 @@ class _UsbExport:
         """
         # a smart crate's subcrate separator is ≫≫, a regular crate's %%
         name = name.replace("≫≫", "%%")
-        return f"{self.root_crate}%%{name}" if self.root_crate else name
+        return f"{self.dest_root_crate}%%{name}" if self.dest_root_crate else name
 
     def _load_pref_file[T: (CrateOrder, CollapsedCrates)](self, cls: type[T], missing_level: int) -> T | None:
         """The library's crate order or collapsed crates, or None if it has none, logged at `missing_level`, or if it
@@ -236,9 +237,9 @@ class _UsbExport:
                 crates.append(crate)
             elif (name := self._drive_crate_name(crate)) in self.drive_crate_names:
                 crates.append(name)
-        if self.root_crate and isinstance(pref_file, CrateOrder):
+        if self.dest_root_crate and isinstance(pref_file, CrateOrder):
             # first, where Serato puts it when it rewrites the drive's order file
-            crates.insert(0, self.root_crate)
+            crates.insert(0, self.dest_root_crate)
         pref_file.crates = crates
         dest_file = self.dest_serato_dir / pref_file.FILENAME
         pref_file.save(dest_file)
