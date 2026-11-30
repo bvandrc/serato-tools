@@ -319,7 +319,7 @@ class Library:
         - Only ID3 files (.mp3, .aiff, .aif) are currently supported.
         - A track whose tags don't have a value yet, since Serato hasn't analyzed it, gets it added as Serato writes it.
         - A bad key or value, or a file that can't be read, raises before any file or the database is changed.
-        - A track given twice, as a `str` and as a path object for the same path, raises ValueError, changing nothing.
+        - A track given twice, as a path object and as another key for the same path, raises ValueError, changing nothing.
         - Every file is written before the database, which is saved once: here, or, inside `batch()`, when it ends.
         - A track that isn't in the database only has its file's tags set, with a warning.
         - See TrackCuesV2.save for `delete_tags_v1`.
