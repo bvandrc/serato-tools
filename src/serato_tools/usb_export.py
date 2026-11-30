@@ -18,7 +18,7 @@ from tqdm import tqdm
 
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
-from serato_tools.library import Library, StemsFinder
+from serato_tools.library import Library, StemsFinder, open_crate_file
 from serato_tools.pref_files import CollapsedCrates, CrateOrder
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.utils import (
@@ -68,7 +68,11 @@ def copy_crates_to_usb(
 
     # everything is read from the local library before anything on the drive changes, so a file that can't be read
     # leaves the drive as it was
-    crates = [_load_crate(file, root_crate) for file in map(Path, crate_files) if not file.is_dir()]
+    crates = [
+        (open_crate_file(file), _drive_crate_name(file.stem, root_crate))
+        for file in map(Path, crate_files)
+        if not file.is_dir()
+    ]
     # each crate to write to the drive, with its path in the drive's _Serato_ folder
     drive_crates = [(crate, Path(Crate.DIR, name + Crate.EXTENSION)) for crate, name in crates]
     if LOCAL_SERATO_STEMS_CRATE_PATH.exists():
@@ -121,21 +125,6 @@ def copy_crates_to_usb(
     copied = _copy_tracks(dest_paths, dest_drive_root_path)
     if delete_unused_tracks:
         _delete_unused_tracks(dest_tracks_path, copied)
-
-
-def _load_crate(crate_file: Path, root_crate: str | None) -> tuple[Crate | SmartCrate, str]:
-    """The crate or smart crate in `crate_file`, and its name on the drive."""
-    crate: Crate | SmartCrate
-    match crate_file.suffix:
-        case Crate.EXTENSION:
-            crate = Crate(str(crate_file))
-        case SmartCrate.EXTENSION:
-            crate = SmartCrate(str(crate_file))
-        case _:
-            raise ValueError(
-                f"not a crate file, should end with {Crate.EXTENSION} or {SmartCrate.EXTENSION}: {crate_file}"
-            )
-    return crate, _drive_crate_name(crate_file.stem, root_crate)
 
 
 def _drive_crate_name(name: str, root_crate: str | None) -> str:
