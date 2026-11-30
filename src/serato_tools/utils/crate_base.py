@@ -134,4 +134,4 @@ class CrateBase(SeratoBinFile):
         # a file's own path as the caller spelled it, which str(Path) would rewrite
         if file_or_dir is not None and Path(file_or_dir).is_file():
             return [os.fspath(file_or_dir)]
-        return [str(path) for path in cls.get_crate_paths(file_or_dir)]
+        return list(map(str, cls.get_crate_paths(file_or_dir)))
