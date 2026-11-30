@@ -10,7 +10,7 @@ import pytest
 
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
-from serato_tools.library import Library
+from serato_tools.library import Library, open_crate_file
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.track import Track
 from serato_tools.track_cues_v2 import TrackCuesV2
@@ -120,6 +120,20 @@ def test_find_crate_files(folders: LibraryFolders, names: list[str], pattern: st
     )
     found = Library(folders.serato_dir).find_crate_files(pattern)
     assert {f.name for f in found} == matched
+
+
+@pytest.mark.parametrize("crate_class", [Crate, SmartCrate])
+def test_open_crate_file_opens_it_as_its_extension_says(folders: LibraryFolders, crate_class: type[Crate | SmartCrate]):
+    file = folders.make_crate("House", [], crate_class)
+    crate = open_crate_file(file)
+    assert type(crate) is crate_class
+    assert crate.filepath == file
+
+
+def test_open_crate_file_refuses_another_extension(tmp_dir: str):
+    [notes] = mock_files({tmp_dir: ["Notes.txt"]})
+    with pytest.raises(ValueError, match="not a crate file"):
+        open_crate_file(notes)
 
 
 @pytest.mark.parametrize(
