@@ -28,7 +28,7 @@ from serato_tools.utils import (
     logger,
 )
 from serato_tools.utils.bin_file_base import SeratoBinFile
-from serato_tools.utils.cli import drive_root
+from serato_tools.utils.cli import expand_drive_letter
 from serato_tools.utils.files import (
     copy_if_changed,
     drive_path_key,
@@ -456,7 +456,7 @@ def main():
     args = Args(**vars(parser.parse_args()))
 
     try:
-        args.source_dir = find_serato_dir(drive_root(args.source_dir))
+        args.source_dir = find_serato_dir(expand_drive_letter(args.source_dir))
     except FileNotFoundError as e:
         parser.error(str(e))
 
@@ -465,7 +465,7 @@ def main():
     for cm in args.crate_matcher:
         crate_files += library.find_crate_files(cm)
 
-    args.dest_dir = drive_root(args.dest_dir)
+    args.dest_dir = expand_drive_letter(args.dest_dir)
 
     copy_crates_to_usb(
         library=library,

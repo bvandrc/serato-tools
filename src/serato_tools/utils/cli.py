@@ -39,7 +39,7 @@ def save_tag_file_or_data(tag: "SeratoGeobTag", path: StrPath) -> bool:
     return True
 
 
-def drive_root(path: Path) -> Path:
+def expand_drive_letter(path: Path) -> Path:
     """`path` as given on the command line, with a bare drive letter like "D" taken as that drive's root on Windows."""
     if platform.system() == "Windows" and len(str(path)) == 1:
         return Path(f"{path}:\\")

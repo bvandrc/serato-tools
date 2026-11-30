@@ -5,7 +5,7 @@ import pytest
 
 from serato_tools.track_autotags import TrackAutotags
 from serato_tools.utils import cli
-from serato_tools.utils.cli import drive_root, open_tag_file_or_data, save_tag_file_or_data
+from serato_tools.utils.cli import expand_drive_letter, open_tag_file_or_data, save_tag_file_or_data
 
 from test.helpers.files import copy_into, read_bytes
 from test.helpers.track_tags import DATA_FILES, GEOB_DATA, TEST_MP3
@@ -48,6 +48,6 @@ def test_save_tag_file_or_data_saves_an_audio_file(mp3: str):
         pytest.param("/Users/me/Music/_Serato_", "Darwin", "/Users/me/Music/_Serato_", id="a folder in subfolders"),
     ],
 )
-def test_drive_root_takes_a_bare_drive_letter_as_its_root_on_windows(given: str, system: str, root: str):
+def test_expand_drive_letter_takes_a_bare_letter_as_its_drive_root_on_windows(given: str, system: str, root: str):
     with mock.patch.object(cli.platform, "system", return_value=system):
-        assert drive_root(Path(given)) == Path(root)
+        assert expand_drive_letter(Path(given)) == Path(root)
