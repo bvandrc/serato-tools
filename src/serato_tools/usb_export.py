@@ -33,7 +33,7 @@ from serato_tools.utils.files import copy_if_changed, files_not_in, is_inside_di
 from serato_tools.utils.warn import warn_deprecated
 
 # the folder on the drive the tracks go in, unless the caller names another
-DEFAULT_DRIVE_TRACKS_DIR = "Tracks"
+DEFAULT_DEST_TRACKS_RELPATH = "Tracks"
 # the crate Serato keeps tracks with stems in, named so in the crate order, never inside a root crate
 _STEMS_CRATE_NAME = "Stems"
 
@@ -41,7 +41,7 @@ _STEMS_CRATE_NAME = "Stems"
 def copy_crates_to_usb(
     crate_files: Iterable[StrPath],
     dest_drive_root: StrPath,
-    dest_tracks_relpath: StrPath = DEFAULT_DRIVE_TRACKS_DIR,
+    dest_tracks_relpath: StrPath = DEFAULT_DEST_TRACKS_RELPATH,
     dest_root_crate: str | None = None,
     delete_unused_tracks: bool = False,
     *,
@@ -110,12 +110,12 @@ class _UsbExport:
 
         # each crate, with its name on the drive, which needs dest_root_crate
         self.crates: Final = tuple(
-            (open_crate_file(file), self._drive_crate_name(file.stem))
+            (open_crate_file(file), self._dest_crate_name(file.stem))
             for file in map(Path, crate_files)
             if not file.is_dir()
         )
         # the names of the exported crates on the drive, and of every crate they're subcrates of
-        self.drive_crate_names: Final = frozenset(self._with_parents(name for _, name in self.crates))
+        self.dest_crate_names: Final = frozenset(self._with_parents(name for _, name in self.crates))
         # where on the drive each track goes, relative to its root, by its path as Serato stores it
         self.dest_paths: Final[Mapping[str, str]] = self._dest_track_paths(
             [os.path.normpath(p) for crate, _ in self.crates for p in crate.get_track_paths()], dest_tracks_relpath
@@ -140,12 +140,12 @@ class _UsbExport:
         Reads the rest of the library first, so a file that can't be read leaves the drive as it was.
         """
         # each crate to write to the drive, with its path in the drive's _Serato_ folder
-        drive_crates = [(crate, Path(Crate.DIR, name + Crate.EXTENSION)) for crate, name in self.crates]
+        dest_crates = [(crate, Path(Crate.DIR, name + Crate.EXTENSION)) for crate, name in self.crates]
         # parsed afresh rather than taken from library.database and library.crates: the export filters and re-points
         # the tracks of what it parses, which in the Library's own copies a later library.save() would write over its
         # files
         if (stems_crate_path := self.library.serato_path / Crate.SERATO_STEMS_CRATE_PATH).exists():
-            drive_crates.append((Crate(stems_crate_path), Path(Crate.SERATO_STEMS_CRATE_PATH)))
+            dest_crates.append((Crate(stems_crate_path), Path(Crate.SERATO_STEMS_CRATE_PATH)))
         database = DatabaseV2(self.library.serato_path / DatabaseV2.FILENAME)
         crate_order = self._load_pref_file(CrateOrder, missing_level=logging.WARNING)
         # unlike the crate order, a library doesn't necessarily have one
@@ -155,9 +155,9 @@ class _UsbExport:
         if self.dest_serato_dir.is_dir():
             shutil.rmtree(self.dest_serato_dir)
         # Subcrates even with no crates, and the stems crate's own folder
-        for folder in {Path(Crate.DIR), *(path.parent for _, path in drive_crates)}:
+        for folder in {Path(Crate.DIR), *(path.parent for _, path in dest_crates)}:
             (self.dest_serato_dir / folder).mkdir(parents=True, exist_ok=True)
-        for crate, path in drive_crates:
+        for crate, path in dest_crates:
             dest_crate_file = self.dest_serato_dir / path
             regular_crate = crate.to_regular_crate(dest_crate_file) if isinstance(crate, SmartCrate) else crate
             self._export_library_file(regular_crate, dest_crate_file)
@@ -175,7 +175,7 @@ class _UsbExport:
         if self.delete_unused_tracks:
             self._delete_unused_tracks(copied)
 
-    def _drive_crate_name(self, name: str) -> str:
+    def _dest_crate_name(self, name: str) -> str:
         """The name on the drive of the crate named `name` in the local library, as its filename and Serato's files say
         it.
 
@@ -235,7 +235,7 @@ class _UsbExport:
         for crate in pref_file.crates:
             if crate == _STEMS_CRATE_NAME:
                 crates.append(crate)
-            elif (name := self._drive_crate_name(crate)) in self.drive_crate_names:
+            elif (name := self._dest_crate_name(crate)) in self.dest_crate_names:
                 crates.append(name)
         if self.dest_root_crate and isinstance(pref_file, CrateOrder):
             # first, where Serato puts it when it rewrites the drive's order file
@@ -389,7 +389,7 @@ def main():
     parser.add_argument(
         "--delete_unused_tracks",
         action="store_true",
-        help=f"Delete every other file in the drive's {DEFAULT_DRIVE_TRACKS_DIR} folder, such as tracks since taken out of the crates",
+        help=f"Delete every other file in the drive's {DEFAULT_DEST_TRACKS_RELPATH} folder, such as tracks since taken out of the crates",
     )
     args = Args(**vars(parser.parse_args()))
 

@@ -11,7 +11,7 @@ from serato_tools.library import Library
 
 from benchmarks.helpers.library import SyntheticLibrary, write_library
 
-DRIVE_TRACKS = "Tracks"
+DEST_TRACKS = "Tracks"
 
 
 @pytest.fixture
@@ -25,7 +25,7 @@ def exported(tmp_path: Path) -> tuple[SyntheticLibrary, str]:
         library=Library(library.serato_dir),
         crate_files=library.crate_files,
         dest_drive_root=str(drive),
-        dest_tracks_relpath=DRIVE_TRACKS,
+        dest_tracks_relpath=DEST_TRACKS,
     )
     return library, str(drive)
 
@@ -34,4 +34,4 @@ def test_export_again_unchanged(benchmark: BenchmarkFixture, exported: tuple[Syn
     # every track is on the drive already, so this rewrites the drive's library and copies no track
     library, drive = exported
     export = partial(usb_export.copy_crates_to_usb, library=Library(library.serato_dir))
-    benchmark(export, crate_files=library.crate_files, dest_drive_root=drive, dest_tracks_relpath=DRIVE_TRACKS)
+    benchmark(export, crate_files=library.crate_files, dest_drive_root=drive, dest_tracks_relpath=DEST_TRACKS)
