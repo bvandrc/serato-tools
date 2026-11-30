@@ -416,7 +416,7 @@ print(s_crate)
 
 ### Reordering crates
 
-`CrateOrder` reads and writes Serato's crate order file, `neworder.pref`. Its `crates` lists the crates and smart crates in the order Serato shows them, each name including its parents': `%%` separates a regular crate's (`Bass%%DnB`), `≫≫` a smart crate's, which are `Crate.SUBCRATE_SEPARATOR` and `SmartCrate.SUBCRATE_SEPARATOR`. `split_crate_name` (`serato_tools.library`) splits either kind's name into its parts (`["Bass", "DnB"]`).
+`CrateOrder` reads and writes Serato's crate order file, `neworder.pref`. Its `crates` lists the crates and smart crates in the order Serato shows them, each name including its parents': `%%` (`Crate.SUBCRATE_SEPARATOR`) separates a regular crate's (e.g. `Bass%%DnB`), `≫≫` (`SmartCrate.SUBCRATE_SEPARATOR`) a smart crate's. `split_crate_name` (`serato_tools.library`) splits either kind's name into its parts (`["Bass", "DnB"]`).
 
 ```python
 from serato_tools.library import split_crate_name
