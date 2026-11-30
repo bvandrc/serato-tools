@@ -2,7 +2,7 @@
 
 Each release groups its changes by the part of the package they're in. Within each part, the most significant changes come first, and each **[BREAKING]** one says how to upgrade past it.
 
-## [7.0.0] - 2026-11-30
+## [6.1.0] - 2026-11-30
 
 ### General
 
@@ -54,8 +54,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Library
 
-- **[BREAKING]** `Library.remove_track_files` takes a required keyword argument, `delete_files`, so each call says whether it deletes the track files.
-  - **Upgrading:** Pass `delete_files=True`, which does what it did before.
+- **Feature:** `Library.remove_track_files` takes `delete_files`, so each call says whether it deletes the track files.
   - With `delete_files=False`, it removes the tracks from the database and crates and leaves their files.
 - **Fix:** `Library.remove_track_files` with `delete_files=True` deletes the tracks' stems files too, and lists them in `files_deleted`.
 - **Feature:** `Library.remove_track_files` takes `missing_ok`, and with `delete_files=True, missing_ok=False` raises `FileNotFoundError` for track files that don't exist, before changing anything.
@@ -65,6 +64,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Feature:** Add `open_crate_file(file)` (`serato_tools.library`), which opens a crate or smart crate file as a `Crate` or `SmartCrate`, by its extension.
 - **Feature:** Add `find_serato_dir(path)` (`serato_tools.library`), which finds a library's `_Serato_` folder given it or the drive or folder it's in.
 - **Feature:** Add `Library.STEMS_CRATE_NAME`, the name Serato's crate order lists the Stems crate by (`Stems`).
+- **Deprecated:** Calling `Library.remove_track_files` without `delete_files`, which still deletes the files, with a `DeprecationWarning`, until a future major release requires it.
 
 ### Crates
 
@@ -754,7 +754,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** First release on PyPI, for changing Serato's library database and track metadata.
 
-[7.0.0]: https://github.com/bvandrc/serato-tools/compare/v6.0.2...v7.0.0
+[6.1.0]: https://github.com/bvandrc/serato-tools/compare/v6.0.2...v6.1.0
 [6.0.2]: https://github.com/bvandrc/serato-tools/compare/v6.0.1...v6.0.2
 [6.0.1]: https://github.com/bvandrc/serato-tools/compare/v6.0.0...v6.0.1
 [6.0.0]: https://github.com/bvandrc/serato-tools/compare/v5.8.1...v6.0.0
