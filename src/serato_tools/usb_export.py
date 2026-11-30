@@ -356,8 +356,7 @@ class _UsbExport:
     def _with_parent_crates(names: Iterable[str]) -> set[str]:
         """`names`, and the names of every crate they're subcrates of, each a regular crate's name on the drive."""
         sep = Crate.SUBCRATE_SEPARATOR
-        # each name's parts joined up to each one in turn: its parents' names, then its own. Split on only a regular
-        # crate's separator, so a root crate's name keeps any other as it is
+        # each name's parts joined up to each one in turn: its parents' names, then its own
         return {
             crate
             for name in names
