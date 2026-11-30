@@ -28,16 +28,32 @@ pip install -e ".[all,dev]"                                  # all optional deps
 python -m pytest                                                  # full suite
 python -m pytest test/test_crate.py                               # one module
 python -m pytest test/test_crate.py::test_saving_needs_the_crate_extension  # one test
-pyright                                                           # type check (config in pyproject.toml)
+pyright                                                           # type check (config in pyproject.toml); private access is allowed in test/
 ruff check --fix .                                                # lint, and sort imports (config in pyproject.toml); private access is allowed in test/
 ruff format .                                                     # format, line-length 120
+```
+
+```bash
+python -m pytest benchmarks                                       # the benchmark suite, each benchmark run once, which the full suite leaves out
+python -m pytest benchmarks --codspeed                            # ...timed, in wall-clock time (CI counts instructions instead)
 ```
 
 Tests import the installed `serato_tools` (editable locally, a regular install in CI) and open fixtures by paths relative to the repo root, so `python -m pytest` only works from there.
 
 CI (`.github/workflows/ci.yml`) runs two jobs: `Lint` (pyright, plus Ruff's lint and format checks once) on ubuntu-latest, and `Test` on windows-latest, macos-latest, and ubuntu-latest, both across Python 3.12-3.15.
 - **Required checks:** the `main` ruleset requires these checks by name, so renaming a job or matrix entry means updating the ruleset too.
+- **Releases:** `release.yml` publishes only if `ci.yml` passes, which it calls (its `workflow_call` trigger), and if CodSpeed's check on the release's commit passed, which its `benchmark` job reads through the GitHub API. For a slowdown that's intended, accept it or raise the threshold in CodSpeed, then re-run that job.
+- **Benchmarks:** `.github/workflows/benchmark.yml` runs `benchmarks/` under [CodSpeed](https://codspeed.io) on every push to `main`, and on a PR only once it has the `run benchmarks` label (then on each push to it), on one job (ubuntu-latest, Python 3.13). A run takes several times longer than any CI job, which is why a PR has to ask for one. A push to a PR cancels that PR's run still going.
+  - **Counts, not times:** CodSpeed's simulation mode counts each benchmark's CPU instructions under Valgrind, which barely varies between runs or runners, where times on GitHub's runners varied by up to a third. It doesn't count time waiting on the disk, so the USB export's copying isn't measured.
+  - **Regressions:** CodSpeed compares a commit's counts with `main`'s, comments the change on a PR, and fails its check on a regression. Runs on `main` keep the history it compares with, and are what a release is checked against, so a regression a PR didn't benchmark still stops the release.
+  - **Library size:** 2,000 tracks (`TRACK_COUNT`), fewer than a large library's, since Valgrind makes each run many times slower; an instruction count shows a slowdown at any size.
 - **OS-specific tests** (drive letters, backslash separators, POSIX mount points): a parametrized test marks just its OS-specific cases, with `WINDOWS_ONLY` / `POSIX_ONLY` from `test.helpers.platforms`.
+
+Action labels, which a workflow reads (see `all.md`'s Labels):
+
+| Label | What adding it does | Workflow |
+| --- | --- | --- |
+| `run benchmarks` | Runs the benchmarks under CodSpeed on the PR, now and on each push to it. | `benchmark.yml` |
 
 A version's `CHANGELOG.md` entries are grouped by the part of the package they're in, so a reader can skip the parts they don't use. Follow these guidelines in a PR's entries; the maintainer may make exceptions in review, as some past versions' entries are:
 - **Sections:** a version's entries are grouped under `###` headings, in title case, for the part of the package they're in (`Library`, `Database / Crates`, `Track Cues`, `USB Export`, ...). A change to one tag class goes in that tag's section (`Track Cues`, `Track Beatgrid`, ...), and one to the tag classes as a whole in `Track Tags`, before them. Every version has sections, however few its entries. There's no section for CLIs: a CLI change goes in the section for what it works on. A change spanning several parts goes in one section naming them all (`Database / Crates / Track Tags`), placed before the sections of each, rather than repeated in each.
@@ -134,7 +150,7 @@ Each of these accepts *either* a file path / mutagen tagfile *or* raw `bytes` (`
 
 `TrackCuesV2` exposes each entry kind (`CueEntry`, `LoopEntry`, `ColorEntry`, `FlipEntry`, `BpmLockEntry`) as a dataclass, aggregated into `TrackCuesInfo`.
 - **Editing:** `modify_entries(callback)` hands the callback the whole `TrackCuesInfo` and expects a new one back (use `dataclasses.replace`) or `None` for no change.
-- **Converting:** each entry class (and `TrackCuesV1.Entry`) converts with `_parse()` / `_serialize()`, which are internal to its module. Callers go through `modify_entries` and `save()`, so the tag class is the only user, and each call is marked `# noqa: SLF001`, Ruff's check for access to another class's private members.
+- **Converting:** each entry class (and `TrackCuesV1.Entry`) converts with `_parse()` / `_serialize()`, which are internal to its module. Callers go through `modify_entries` and `save()`, so the tag class is the only user, and each call is marked `# noqa: SLF001  # pyright: ignore[reportPrivateUsage]`, Ruff's and pyright's checks for access to another class's private members.
 
 ### Version gating
 
@@ -148,7 +164,7 @@ Both bases refuse unknown formats: `SeratoBinFile._check_version` rejects any `v
   - **The `serato_snap_cues_v2` CLI** (`track_cues_v2:main`) reads a `TrackBeatgrid` from its open file only for `--snap_cues`.
 - `Library` (`library.py`) holds one library folder's `DatabaseV2`, `Crate`s, and `SmartCrate`s, each parsed on first use and then kept.
   - **Whole-library operations:** `rename_track_file` and `remove_track_files` change the files on disk (`remove_track_files` only with `delete_files=True`, which callers must pass, so each call says whether it deletes) and update every one of them that contains the track, saving only those.
-    - With `delete_files=True`, `remove_track_files` deletes each track's stems files too, found by `find_stems_files`, which the USB export also uses: Serato finds a track's stems only by name, beside the track, as `<track name>.<version>.serato-stems`. `rename_track_file` leaves them as they are, until how Serato takes a renamed one is known (#257).
+    - With `delete_files=True`, `remove_track_files` deletes each track's stems files too, found as `find_stems_files` finds them: Serato finds a track's stems only by name, beside the track, as `<track name>.<version>.serato-stems`. The lookup is `StemsFinder`, beside `Library` in `library.py`, which lists each folder once however many of its tracks are looked up; `find_stems_files`, `remove_track_files`, and the USB export all use it, keeping one for a pass over many tracks. `find_stems_files(use_cached=True)` uses one the `Library` keeps, made on its first call, which `remove_track_files` drops when it deletes files, since its listings may hold them. `rename_track_file` leaves them as they are, until how Serato takes a renamed one is known (#257).
     - Each returns the paths of the library files it changed, which inside `batch()` aren't written until the block ends: `rename_track_file` as a list, and `remove_track_files` as its `RemoveTrackFilesResult`'s `library_files_changed`, beside `files_deleted`. `rename_track_file` raises `FileExistsError` rather than overwrite a different file at `dest`.
     - Smart crates are included because Serato re-adds a missing path from a smart crate to the database as a blank "?" entry.
     - New operations that have to reach the whole library (database and every crate) belong on `Library`, not on `DatabaseV2`.
@@ -178,10 +194,10 @@ Both bases refuse unknown formats: `SeratoBinFile._check_version` rejects any `v
 - `SERATO_DIR` (`~/Music/_Serato_`) in `utils/__init__.py` is the default root for all library lookups.
 - **Paths:** code working on files and folders uses `pathlib`, which Ruff's `PTH` rules check outside `test/`, except:
   - **Track paths as Serato stores them** stay strings (`get_relative_path`, `get_full_path`, the USB export's `_dest_track_paths`, and wherever they're matched): they aren't local paths, and `Path` doesn't collapse `..` as `os.path.normpath` does. Each `os.path` call there is marked `# noqa` saying so.
-  - **Code run for every track** (12,000 is a large library) avoids a `Path` per item: `Library.find_stems_files` uses `os.listdir`, as `Path.iterdir` made a USB export twice as slow.
+  - **Code run for every track** (12,000 is a large library) avoids a `Path` per item: `StemsFinder` uses `os.listdir`, as `Path.iterdir` made a USB export twice as slow, and makes a `Path` only for each stems file it finds.
 - **Paths in the API:** a parameter taking one is typed `StrPath` (`utils/__init__.py`: a `str` or any `os.PathLike`), and every path it returns, or keeps in a released attribute or constant, stays a `str`.
   - A released attribute gets a read-only `Path` property beside it, which the class's own code uses (`SeratoBinFile.path`, `SeratoBinFile.Track.abspath`, `Library.serato_path`, `Library.crate_paths` for `crate_files`, `get_crate_paths()` for a crate class's `get_crate_files()`, and `path` for a tag's or `MissingTagError`'s `filename`, which holds a path despite its name), rather than changing the attribute's type, which would break callers without warning. A `TODO(breaking)` at each, at each constant (`SERATO_DIR`, ...), and at each path result (`files_deleted`, `Library.save()`, ...), marks it for a breaking release, which changes them to `Path`s together.
-  - Code not yet released has only the `Path`, in what it returns and keeps: the pref files' `path`, and `Library.find_crate_files` and `find_stems_files`. Its parameters still take a `StrPath`, as every other path parameter does.
+  - Code not yet released has only the `Path`, in what it returns and keeps: the pref files' `path`, `Library.find_crate_files` and `find_stems_files`, and `StemsFinder.find`. Its parameters still take a `StrPath`, as every other path parameter does.
 
 ### CLI conventions
 
@@ -190,6 +206,7 @@ Console scripts are declared in `[project.scripts]` in `pyproject.toml` and poin
 ## Repository layout notes
 
 - **Test style:** the tests are pytest: plain test functions with bare `assert`s (with a message where it says what a check means), fixtures instead of setup methods, and `pytest.mark.parametrize` instead of loops over cases. A class groups tests only where they share a fixture of their own (`test_smart_crate.py`'s `TestCli`). A module's tests of a console script come last.
+- **Performance rules in the tests:** a documented rule about how much work something does (a file parsed once, a load that doesn't serialize, a `modify` limited to `files` that builds only those tracks) is pinned by counting that work, in the existing test of that behavior where there is one: a `mock.patch(..., wraps=...)`, or `autospec=True, side_effect=` the real method, then a check of `call_count` or the calls' arguments. Unlike the benchmarks, these run on every PR and every OS, and a regression that loops over every track fails one outright.
 - `test/conftest.py` — the shared fixtures:
   - `tmp_dir`: pytest's `tmp_path` as the `str` path `serato_tools` takes.
   - `new_crate`: a new, empty, unsaved crate at `Test.crate` in `tmp_dir`.
@@ -199,10 +216,17 @@ Console scripts are declared in `[project.scripts]` in `pyproject.toml` and poin
   - `files`: `copy_into` a folder, `mock_files` (empty files and folders, from a tree of their names), and `read_bytes` / `read_text`.
   - `bin_files`: the database and crate fixture paths (`TEST_DATABASE`, `TEST_CRATE`, `TEST_SMART_CRATE`), and the tracks' paths: `TRACKS_DIR`, the folder they're in, and `MP3_FILENAMES`, the track filenames the tests use; and `LibraryFolders`, a library folder holding a copy of the test database and a music folder, with methods to add tracks, crates, and database entries and read the saved database back.
   - `track_tags`: the test mp3 and copies of it (`copy_mp3`, `copy_mp3_without_cues`, `copy_mp3_without`, `copy_mp3_without_id3`, `copy_mp3_with_empty_id3`), AIFFs with its tags or none (`aiff_with_the_mp3s_tags`, `untagged_aiff`), the GEOB tag fixtures (`DATA_FILES`, their paths, and `GEOB_DATA`, each GEOB tag class with its fixture's path), reading its tags (`has_tags_v1`, `cue_positions`), and `tagfile_saves`, which counts an audio file's saves: how tests check what was written to one, or that nothing was. It's the only helper module that needs the track_tags extra, so tests that don't touch audio files must not import it.
+  - `usb_export`: `export_from`, which points the USB export at a test's library folder instead of the default one, through `monkeypatch`.
   - `cli`: `cli_args`, for running a console script's `main()` with a command line.
   - `platforms`: `WINDOWS_ONLY` / `POSIX_ONLY`, marks for tests that only make sense on one OS family.
 
   Tests of a base class's behaviour go in the base's own module (`test_bin_file_base.py`, `test_track_tags.py`), driven through one subclass or looped over all of them, not repeated per subclass.
+- `benchmarks/` — the benchmark suite (pytest-codspeed, whose `benchmark` fixture has pytest-benchmark's API), measuring operations on a synthetic library of 2,000 tracks and 50 crates, from loading the database to a whole USB export. Its fixtures are in `benchmarks/conftest.py`, and its other helpers in `benchmarks/helpers/`, a module for each kind, as in `test/helpers/`:
+  - `library`: the synthetic library (`write_library`, `SyntheticLibrary`), and `TRACK_COUNT`, its size. It's built with `test/helpers/bin_files`' `LibraryFolders`: the test database with the tracks added through `add_to_database`, each with the fields of its first track, and crates made with `make_crate`.
+  - `files`: `make_file`, for a benchmark that needs a track's file, and `small_mp3`, the test mp3 cut to its tags and the start of its audio, to copy to each track a benchmark tags.
+  - `pedantic`: `target_args`, which builds what a `benchmark.pedantic` setup returns, the target's arguments.
+  - **The test suite's helpers:** benchmarks import fixture paths and data from `test/helpers/` (`TEST_MP3`, `cues_v2_data`) rather than naming them again.
+  - **Each measurement from the same state:** a benchmark that changes the library takes a fresh copy in `benchmark.pedantic`'s untimed `setup` (`fresh_library`); the session's `library` is only read.
 - `test/data/` — fixtures for the test suite. Tests assert **byte-exact** round-trips (parse → serialize must reproduce the input), so regenerate fixtures deliberately, never to make a test pass.
 - `data/` — reference dumps of raw GEOB tags captured from real tracks, organized by container (`id3`, `flac`, `mp4`, `aif`, `ogg`) and scenario (`hotcue-colors`, `saved-loops`, `bpmlock`, ...). Used as evidence for the format writeups in `docs/`, not by the test suite. Committed as binary via `.gitattributes`.
 - `docs/` — per-tag format documentation; `docs/fileformats.md` covers how each container stores the tags.

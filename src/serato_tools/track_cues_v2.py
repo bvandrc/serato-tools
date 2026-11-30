@@ -353,7 +353,7 @@ class TrackCuesV2(SeratoGeobTag):
                 raise ValueError(f"{entry_name} entry has no data")
 
             entry_class = TrackCuesV2._get_entry_class(entry_name)
-            yield entry_class._parse(fp.read(entry_len))  # noqa: SLF001
+            yield entry_class._parse(fp.read(entry_len))  # noqa: SLF001  # pyright: ignore[reportPrivateUsage]
             num_entries += 1
 
     def _serialize(self):
@@ -362,7 +362,7 @@ class TrackCuesV2(SeratoGeobTag):
 
         contents: list[bytes] = [version]
         for entry in self.entries:
-            data = entry._serialize()  # noqa: SLF001
+            data = entry._serialize()  # noqa: SLF001  # pyright: ignore[reportPrivateUsage]
             if entry.NAME is not None:
                 data = b"".join(
                     (
