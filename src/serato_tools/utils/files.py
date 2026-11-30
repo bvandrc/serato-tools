@@ -16,15 +16,14 @@ from serato_tools.utils import logger
 _COPY_MTIME_TOLERANCE = 2
 
 
-def copy_if_changed(src_path: str | Path, dest_path: str) -> bool:
+def copy_if_changed(src_path: Path, dest_path: Path) -> bool:
     """Copies `src_path` to `dest_path`, unless it's there unchanged, and returns False if `src_path` doesn't exist.
 
     Reads neither file when they're the same size and were modified within 2 seconds of each other, as a copy made
     since `src_path` last changed is; otherwise compares their contents.
     """
     # each file stat'd once, rather than checking exists() before stat(), since this runs for every exported track and
-    # a USB drive is slow to answer. Strings, as the export's track paths are, rather than a Path for each track's file
-    # and its copy (see _copy_tracks)
+    # a USB drive is slow to answer
     src_stat = _stat_or_none(src_path)
     if src_stat is None:
         return False
@@ -39,16 +38,16 @@ def copy_if_changed(src_path: str | Path, dest_path: str) -> bool:
             and not filecmp.cmp(src_path, dest_path, shallow=False)
         )
     ):
-        os.makedirs(os.path.dirname(dest_path), exist_ok=True)  # noqa: PTH103, PTH120
+        dest_path.parent.mkdir(parents=True, exist_ok=True)
         logger.info(f"copying {src_path}")
         shutil.copy2(src_path, dest_path)
     return True
 
 
-def _stat_or_none(path: str | Path) -> os.stat_result | None:
+def _stat_or_none(path: Path) -> os.stat_result | None:
     """The file's `stat()`, or None if it doesn't exist or can't be read, as `os.path.exists` treats it."""
     try:
-        return os.stat(path)  # noqa: PTH116
+        return path.stat()
     # not only FileNotFoundError: a folder it may not read, a path through a file, or a NUL in the path, which the
     # export skips as missing rather than stopping halfway through
     except (OSError, ValueError):
@@ -62,13 +61,13 @@ def _path_key(path: str) -> str:
     return unicodedata.normalize("NFC", path).casefold()
 
 
-def files_not_in(folder: Path, keep: Iterable[str]) -> list[Path]:
+def files_not_in(folder: Path, keep: Iterable[Path]) -> list[Path]:
     """The paths of the files under `folder` that aren't in `keep`.
 
     Paths are compared as a drive compares them, ignoring case and Unicode normalization, so a file in `keep` under a
     name differing only in those isn't listed.
     """
-    keep_keys = {_path_key(path) for path in keep}
+    keep_keys = {_path_key(str(path)) for path in keep}
     # os.walk's names, rather than Path.walk's Paths: the drive's tracks folder holds a file for every track, and a Path
     # for each made this 4.5 times slower for 12,000, so only a file that isn't kept gets one
     return [
