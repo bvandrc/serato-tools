@@ -176,7 +176,7 @@ def test_copy_crates_to_usb_copies_only_changed_files(export: Export):
         statted = Counter(
             os.path.normcase(os.path.normpath(path))
             for path in (call.args[0] for call in stat.call_args_list)
-            if isinstance(path, str)
+            if isinstance(path, str | os.PathLike)
         )
         each_file = [a, b, export.on_drive(DRIVE_TRACKS, "A.mp3"), export.on_drive(DRIVE_TRACKS, "B.mp3")]
         assert [statted[os.path.normcase(f)] for f in each_file] == [1, 1, 1, 1], "each track and its copy statted once"

@@ -18,35 +18,39 @@ _COPY_MTIME_TOLERANCE = 2
 def copy_if_changed(src_path: str, dst_path: str) -> bool:
     """Copies `src_path` to `dst_path`, unless it's there unchanged, and returns False if `src_path` doesn't exist.
 
-    Stats each file once, so an export of a library that hasn't changed makes as few calls to the drive as it can. Reads
-    neither file when they're the same size and were modified within 2 seconds of each other, as a copy made since
-    `src_path` last changed is; otherwise compares their contents.
+    Reads neither file when they're the same size and were modified within 2 seconds of each other, as a copy made
+    since `src_path` last changed is; otherwise compares their contents.
     """
-    # stat in place of os.path.exists, which stats too, so the stat it takes is the one compared; an OSError means
-    # missing, as os.path.exists takes it
-    try:
-        src_stat = os.stat(src_path)
-    except OSError:
+    # each file stat'd once, rather than checking exists() before stat(), since this runs for every exported track and
+    # a USB drive is slow to answer
+    src_stat = _stat_or_none(src_path)
+    if src_stat is None:
         return False
-    try:
-        dst_stat = os.stat(dst_path)
-    except OSError:
-        dst_stat = None
-    unchanged = (
-        dst_stat is not None
-        and src_stat.st_size == dst_stat.st_size
+    dst_stat = _stat_or_none(dst_path)
+    if (
+        dst_stat is None
+        or src_stat.st_size != dst_stat.st_size
         # copy2 gives the copy src's modification time, but FAT32 stores it to 2 seconds (exFAT to 10 ms), so it
         # rarely matches exactly, which made filecmp's quick check fail and read both files in full on every copy
-        and (
-            abs(src_stat.st_mtime - dst_stat.st_mtime) <= _COPY_MTIME_TOLERANCE
-            or filecmp.cmp(src_path, dst_path, shallow=False)
+        or (
+            abs(src_stat.st_mtime - dst_stat.st_mtime) > _COPY_MTIME_TOLERANCE
+            and not filecmp.cmp(src_path, dst_path, shallow=False)
         )
-    )
-    if not unchanged:
+    ):
         os.makedirs(os.path.dirname(dst_path), exist_ok=True)
         logger.info(f"copying {src_path}")
         shutil.copy2(src_path, dst_path)
     return True
+
+
+def _stat_or_none(path: str) -> os.stat_result | None:
+    """The file's `stat()`, or None if it doesn't exist or can't be read, as `os.path.exists` treats it."""
+    try:
+        return os.stat(path)
+    # not only FileNotFoundError: a folder it may not read, a path through a file, or a NUL in the path, which the
+    # export skips as missing rather than stopping halfway through
+    except (OSError, ValueError):
+        return None
 
 
 def _path_key(path: str) -> str:
