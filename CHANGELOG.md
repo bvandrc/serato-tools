@@ -31,8 +31,9 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Fix:** Stems files named with their separation's version, as Serato names them (`Track.1.2.serato-stems`), are copied with their track.
   - A track with more than one stems file has them all copied, rather than failing the export.
 - **Performance:** Exporting again to a FAT32 or exFAT drive is much faster when few tracks have changed, since unchanged tracks are no longer read in full.
-- **[BREAKING]** `copy_crates_to_usb`'s `dest_drive_dir` and `dest_tracks_dir` are renamed `dest_drive_root` and `dest_tracks_relpath`, saying that one is the drive's top-level folder and the other is relative to it.
+- **[BREAKING]** `copy_crates_to_usb`'s `dest_drive_dir`, `dest_tracks_dir`, and `root_crate` are renamed `dest_drive_root`, `dest_tracks_relpath`, and `dest_root_crate`, saying that the first is the drive's top-level folder, the second is relative to it, and the third is a crate on the drive.
   - Each takes the same value as before, and does the same with it.
+  - `serato_usb_export`'s `--root_crate` is unchanged.
   - **Upgrading:** Pass them by their new names, or by position, which is unchanged.
 - **Deprecated:** `usb_export.get_crate_files`, in favor of `Library.find_crate_files`, which gives `pathlib.Path`s rather than `str`s.
   - It still works, with a `DeprecationWarning`, until a future major release.

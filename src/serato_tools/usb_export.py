@@ -42,7 +42,7 @@ def copy_crates_to_usb(
     crate_files: Iterable[StrPath],
     dest_drive_root: StrPath,
     dest_tracks_relpath: StrPath = DEFAULT_DRIVE_TRACKS_DIR,
-    root_crate: str | None = None,
+    dest_root_crate: str | None = None,
     delete_unused_tracks: bool = False,
     *,
     library: Library | None = None,
@@ -55,7 +55,7 @@ def copy_crates_to_usb(
       pointed at the new paths. Smart crates become regular crates of the tracks they hold, keeping their sort,
       columns, and place in the crate order but not their rules, since Serato can't use a smart crate on a drive.
     - A track whose file is already on the drive, unchanged, isn't copied again. Its stems files are copied too.
-    - Given `root_crate`, every crate goes inside a crate of that name.
+    - Given `dest_root_crate`, every crate goes inside a crate of that name on the drive.
     - Given `delete_unused_tracks`, every other file under `dest_tracks_relpath`, such as a track since taken out of
       the crates, is deleted. Raises ValueError, before writing anything, if `dest_tracks_relpath` isn't a folder inside
       the drive or there's no track to export, since that would delete more than unused tracks.
@@ -70,7 +70,7 @@ def copy_crates_to_usb(
         crate_files=crate_files,
         dest_drive_root=dest_drive_root,
         dest_tracks_relpath=dest_tracks_relpath,
-        dest_root_crate=root_crate,
+        dest_root_crate=dest_root_crate,
         delete_unused_tracks=delete_unused_tracks,
     ).write()
 
@@ -404,7 +404,7 @@ def main():
     copy_crates_to_usb(
         crate_files=crate_files,
         dest_drive_root=args.dest_dir,
-        root_crate=args.root_crate,
+        dest_root_crate=args.root_crate,
         delete_unused_tracks=args.delete_unused_tracks,
         library=library,
     )
