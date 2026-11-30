@@ -224,12 +224,22 @@ def test_copy_crates_to_usb_logs_a_stems_file_gone_before_its_copied(export: Exp
 
     with (
         caplog.at_level(logging.ERROR),
-        mock.patch.object(usb_export.Library, "find_stems_files", return_value=[gone]),
+        mock.patch.object(usb_export.StemsFinder, "find", return_value=[gone]),
     ):
         usb_export.copy_crates_to_usb([export.make_crate("House", [a])], export.drive, DRIVE_TRACKS)
 
     assert f"does not exist - {gone}" in caplog.text
     assert read_bytes(export.on_drive(DRIVE_TRACKS, "A.mp3")) == b"a", "the track still copied"
+
+
+def test_copy_crates_to_usb_lists_each_track_folder_once(export: Export):
+    tracks = [export.make_track(f"{name}.mp3", name.encode()) for name in "ABC"]
+
+    with mock.patch("serato_tools.library.os.listdir", wraps=os.listdir) as listdir:
+        usb_export.copy_crates_to_usb([export.make_crate("House", tracks)], export.drive, DRIVE_TRACKS)
+
+    listed = [os.path.normcase(os.path.normpath(call.args[0])) for call in listdir.call_args_list]
+    assert listed.count(os.path.normcase(export.music_dir)) == 1, "listed once for its stems, for all three tracks"
 
 
 def test_copy_crates_to_usb_raises_when_every_track_is_missing(export: Export):
