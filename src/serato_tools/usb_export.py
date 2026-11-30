@@ -356,12 +356,11 @@ class _UsbExport:
     def _with_parent_crates(names: Iterable[str]) -> set[str]:
         """`names`, and the names of every crate they're subcrates of, each a regular crate's name on the drive."""
         sep = Crate.SUBCRATE_SEPARATOR
-        # each name's parts joined up to each one in turn: its parents' names, then its own
-        return {
-            crate
-            for name in names
-            for crate in itertools.accumulate(name.split(sep), lambda parent, part: f"{parent}{sep}{part}")
-        }
+        result: set[str] = set()
+        for name in names:
+            parts = name.split(sep)
+            result.update(sep.join(parts[:i]) for i in range(1, len(parts) + 1))
+        return result
 
 
 # TODO(breaking): remove, as deprecated in favor of Library.find_crate_files
