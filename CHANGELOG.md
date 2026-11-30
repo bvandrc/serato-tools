@@ -42,7 +42,7 @@ Each release groups its changes by the part of the package they're in. Within ea
   - `dest_drive_dir` → `dest_drive_root`: the drive's top-level folder.
   - `dest_tracks_dir` → `dest_tracks_relpath`: a folder relative to it.
   - `root_crate` → `dest_root_crate`: root crate on the drive, of which all synced crates become children. `serato_usb_export`'s `--root_crate` is unchanged.
-  - Passing any of its arguments by position is deprecated too; the next major version will take them only by name.
+  - Passing its arguments after `crate_files` by position is deprecated too; the next major version will take them only by name.
 - **Deprecated:** `usb_export.get_crate_files`, in favor of `Library.find_crate_files`, which gives `pathlib.Path`s rather than `str`s.
 
 ### Crate Order / Collapsed Crates

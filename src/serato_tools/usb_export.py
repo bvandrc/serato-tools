@@ -44,8 +44,8 @@ DEFAULT_DEST_TRACKS_RELPATH = "Tracks"
 
 @overload
 def copy_crates_to_usb(
-    *,
     crate_files: Iterable[StrPath],
+    *,
     dest_drive_root: StrPath,
     dest_tracks_relpath: StrPath = DEFAULT_DEST_TRACKS_RELPATH,
     dest_root_crate: str | None = None,
@@ -55,8 +55,8 @@ def copy_crates_to_usb(
 
 
 # Deprecated calls, each in an overload so that a type checker still accepts it.
-# TODO(breaking): remove these overloads, and the implementation's *args and deprecated names
-# - by position, as until 6.0.2: delete_unused_tracks and library, which came later, only by name
+# TODO(breaking): remove these overloads, and the implementation's other positional arguments and deprecated names
+# - by position after crate_files, as until 6.0.2: delete_unused_tracks and library, which came later, only by name
 @overload
 def copy_crates_to_usb(
     crate_files: Iterable[StrPath],
@@ -72,8 +72,8 @@ def copy_crates_to_usb(
 # - by the names until 6.0.2
 @overload
 def copy_crates_to_usb(
-    *,
     crate_files: Iterable[StrPath],
+    *,
     dest_drive_dir: StrPath,
     dest_tracks_dir: StrPath = DEFAULT_DEST_TRACKS_RELPATH,
     root_crate: str | None = None,
@@ -104,14 +104,15 @@ def copy_crates_to_usb(*args: Any, **kwargs: Any) -> None:
       as saved in its folder: call `library.save()` first to export changes it holds that aren't saved. The export
       changes only the copies it writes to the drive, never `library` or its files.
 
-    Pass each argument by name: passing them by position, or by the names they had until 6.0.2 (`dest_drive_dir`,
-    `dest_tracks_dir`, and `root_crate`), still works, with a `DeprecationWarning`, until the next major release. Raises
-    TypeError for an argument given by both names, or a drive given by neither.
+    Pass each argument after `crate_files` by name: passing them by position, or by the names they had until 6.0.2
+    (`dest_drive_dir`, `dest_tracks_dir`, and `root_crate`), still works, with a `DeprecationWarning`, until the next
+    major release. Raises TypeError for an argument given by both names, or a drive given by neither.
     """
-    if args:
+    # crate_files may come by position, the others only by name
+    if len(args) > 1:
         warn_deprecated(
-            "passing copy_crates_to_usb's arguments by position is deprecated, and the next major version will take "
-            "them only by name: pass each by name, such as crate_files=..."
+            "passing copy_crates_to_usb's arguments after crate_files by position is deprecated, and the next major "
+            "version will take them only by name: pass each by name, such as dest_drive_root=..."
         )
     _copy_crates_to_usb(*args, **kwargs)
 
