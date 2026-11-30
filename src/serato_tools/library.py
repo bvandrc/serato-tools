@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
-from typing import TYPE_CHECKING, Unpack
+from typing import TYPE_CHECKING, Final, Unpack
 
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
@@ -96,17 +96,18 @@ class Library:
     the other crates wherever the crate order lists it."""
 
     def __init__(self, serato_dir: StrPath = SERATO_DIR, database: DatabaseV2 | None = None):
-        """Pass `database` to use one already loaded, along with any unsaved changes it has, instead of parsing it."""
+        """The library in `serato_dir`: its library folder (`_Serato_`), or a drive or folder that holds one.
+
+        Raises FileNotFoundError if there's no library there. Pass `database` to use one already loaded, along with any
+        unsaved changes it has, instead of parsing it.
+        """
+        self.serato_path: Final = find_serato_dir(serato_dir)
+        """The library folder, as a `Path`: `serato_dir`, which is a `str`."""
         # TODO(breaking): remove, once deprecated in favor of serato_path
-        self.serato_dir = os.fspath(serato_dir)
+        self.serato_dir: Final = str(self.serato_path)
         self._database = database
         # how many batch() blocks are open; while any is, this class's methods leave saving to the outermost one
         self._batch_depth = 0
-
-    @property
-    def serato_path(self) -> Path:
-        """The library folder, as a `Path`: `serato_dir`, which is a `str`."""
-        return Path(self.serato_dir)
 
     @cached_property
     def database(self) -> DatabaseV2:
