@@ -8,6 +8,7 @@ from typing import ClassVar, Self
 
 from serato_tools.utils import StrPath
 from serato_tools.utils.bin_file_base import SeratoBinFile
+from serato_tools.utils.files import path_match_key
 
 
 class CrateBase(SeratoBinFile):
@@ -70,17 +71,17 @@ class CrateBase(SeratoBinFile):
     def add_tracks(self, filepaths: Iterable[StrPath]):
         """Adds the tracks not already in the crate. Filepaths must include the containing dir.
 
-        A track already in the crate in another case isn't added again, as `remove_tracks` matches paths whatever
-        their case.
+        A track already in the crate in another case or Unicode normalization isn't added again, as `remove_tracks`
+        matches paths.
         """
         # build the existing-path set once: checking get_track_relpaths() per added file costs a pass over
         # the whole crate per file
-        existing = {path.upper() for path in self.get_track_relpaths()}
+        existing = {path_match_key(path) for path in self.get_track_relpaths()}
         for filepath in filepaths:
             relpath = self.get_relative_path(filepath)
-            if relpath.upper() not in existing:
+            if path_match_key(relpath) not in existing:
                 self._entries.append((CrateBase.Fields.TRACK, [(CrateBase.Fields.TRACK_PATH, relpath)]))
-                existing.add(relpath.upper())
+                existing.add(path_match_key(relpath))
 
     def add_tracks_from_dir(self, dir: StrPath, replace: bool = False):  # noqa: A002
         """Adds every file directly in `dir` but hidden ones, such as `.DS_Store`; with `replace`, first removes every
@@ -93,10 +94,10 @@ class CrateBase(SeratoBinFile):
         ]
 
         if replace:
-            # one filter pass instead of a full scan per removed track; matched whatever their case, as add_tracks
-            # matches them, so a track in the crate in another case is kept rather than removed and added again
-            dir_track_set = {track.upper() for track in dir_tracks}
-            self.filter_tracks(lambda track: track.relpath.upper() in dir_track_set)
+            # one filter pass instead of a full scan per removed track; matched as add_tracks matches them, so a track
+            # in the crate in another case or Unicode normalization is kept rather than removed and added again
+            dir_track_set = {path_match_key(track) for track in dir_tracks}
+            self.filter_tracks(lambda track: path_match_key(track.relpath) in dir_track_set)
 
         self.add_tracks(dir_tracks)
 
