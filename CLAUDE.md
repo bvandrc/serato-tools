@@ -194,6 +194,7 @@ Both bases refuse unknown formats: `SeratoBinFile._check_version` rejects any `v
 - `SERATO_DIR` (`~/Music/_Serato_`) in `utils/__init__.py` is the default root for all library lookups.
 - **Paths:** code working on files and folders uses `pathlib`, which Ruff's `PTH` rules check outside `test/`, except:
   - **Track paths as Serato stores them** stay strings (`get_relative_path`, `get_full_path`, the USB export's `_dest_track_paths`, and wherever they're matched): they aren't local paths, and `Path` doesn't collapse `..` as `os.path.normpath` does. Each `os.path` call there is marked `# noqa` saying so.
+  - **Checking that a track's or a caller's path exists** (`find_missing`, `remove_track_files`) uses `os.path.exists` / `isfile` / `isdir`, which are False for a path they can't stat, where `Path`'s raise on Python 3.12 and 3.13 for one in a folder the user may not read, or with too long a name. `copy_if_changed` catches the same errors from `Path.stat`.
   - **A `Path` per track** costs about 8 µs (100 ms for 12,000 tracks, a large library). That's fine in a function run infrequently, such as the USB export, `find_missing`, `remove_track_files`, or `add_tracks_from_dir`, but not in one a caller may run in their own loop, such as `modify` on the database or a tag's edits. Those use `str` paths:
     - `StemsFinder`, which `find_stems_files` uses, lists each folder with `os.listdir` and makes a `Path` only for each stems file: a `Path` per listed file made a USB export twice as slow.
     - `modify` checks a track's new path with `os.path.exists`.

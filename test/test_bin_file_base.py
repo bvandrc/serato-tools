@@ -726,6 +726,16 @@ def test_find_missing_relocates_tracks(new_crate: Crate, tmp_dir: str, file_writ
     assert not new_crate.has_changed
 
 
+def test_find_missing_reports_a_track_it_cant_stat(new_crate: Crate, tmp_dir: str):
+    # a name too long for the filesystem, which Path.is_file raises for on Python 3.12 and 3.13
+    new_crate.add_tracks([os.path.join(tmp_dir, f"{'A' * 300}.mp3")])
+
+    with mock.patch("builtins.input", side_effect=["s"]) as answers, mock.patch("builtins.print"):
+        new_crate.find_missing()
+
+    assert answers.call_count == 1, "asked for it, as missing"
+
+
 @pytest.fixture
 def crate_of_missing_tracks(new_crate: Crate, tmp_dir: str, file_writes: list[str]) -> Crate:
     """A saved crate of A.mp3 and B.mp3 in tmp_dir's "old" folder, which doesn't exist."""

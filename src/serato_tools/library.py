@@ -274,7 +274,9 @@ class Library:
         anything. Only the files that contain one of the tracks are saved, or, inside `batch()`, left for it to save
         once.
         """
-        if delete_files and not missing_ok and (missing := [p for p in filepaths if not Path(p).exists()]):
+        # os.path.exists, which is False for a path it can't stat, where Path.exists raises on Python 3.12 and 3.13 for
+        # one in a folder the user may not read, or with too long a name
+        if delete_files and not missing_ok and (missing := [p for p in filepaths if not os.path.exists(p)]):  # noqa: PTH110
             raise FileNotFoundError(f"Track files not found: {', '.join(missing)}")
         changed = self._change_bin_files(lambda file: file.remove_tracks(filepaths))
         deleted: list[str] = []
@@ -284,7 +286,7 @@ class Library:
             for filepath in filepaths:
                 track = Path(filepath)
                 for path in (track, *stems.find(filepath)):
-                    if path.exists():
+                    if os.path.exists(path):  # noqa: PTH110
                         path.unlink()
                         logger.info(f"deleted {path}")
                         # the track's own file as the caller spelled it, which str(Path) would rewrite
