@@ -21,7 +21,7 @@ from serato_tools.pref_files import CollapsedCrates, CrateOrder
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.usb_export import copy_crates_to_usb
 
-from manual_testing.helpers.prompts import print_summary, run
+from manual_testing.helpers.prompts import Tree, print_summary, print_tree, run
 from manual_testing.helpers.tracks import CHECKS_ARTIST, CHECKS_DIR, empty_dir, make_track
 from test.helpers.bin_files import LibraryFolders
 
@@ -144,20 +144,29 @@ def files_on_drive(drive: Path) -> list[str]:
     return [*(f"Missing: {path}" for path in missing), *(f"Unexpected: {path}" for path in unexpected)]
 
 
+def crate_tree() -> Tree:
+    """The crates Serato should show inside the root crate, in order, each labeled with its tracks' titles."""
+    names = {name: tuple(split_crate_name(name)) for name in CRATES}
+    # each crate's children, by its name's parts, the root crate's by none
+    subtrees: dict[tuple[str, ...], dict[str, Tree]] = {(): {}}
+    for name, parts in names.items():
+        crate_class, titles = CRATES[name]
+        notes: list[str] = []
+        if any(other[:-1] == parts for other in names.values()):
+            notes.append("collapsed" if name in COLLAPSED else "expanded")
+        if crate_class is SmartCrate:
+            notes.append("a regular crate, not smart")
+        if name == "Parent%%Two spellings":
+            titles = [f"{titles[0]} (once, not twice)"]
+        label = parts[-1] + (f" [{', '.join(notes)}]" if notes else "") + (f": {', '.join(titles)}" if titles else "")
+        subtrees[parts] = subtrees[parts[:-1]][label] = {}
+    return subtrees[()]
+
+
 def checklist() -> list[str]:
-    """What to check in Serato on another computer."""
-    top_level = ", ".join(name for name in CRATES if len(split_crate_name(name)) == 1)
+    """What to check in Serato on another computer, besides the crate tree."""
     return [
-        f'The drive shows one top-level crate, "{ROOT_CRATE}", which holds, in this order (not alphabetical): {top_level}',
-        '"Parent" is expanded, showing: Same names, Two spellings',
-        '"Folded" is collapsed. Expanded, it shows: Inside, Smart inside',
-        '"Alpha smart" and "Smart inside" show as regular crates, not smart ones',
-        *(
-            f'"{split_crate_name(name)[-1]}" lists: {", ".join(titles)}'
-            for name, (_, titles) in CRATES.items()
-            if titles and name != "Parent%%Two spellings"
-        ),
-        '"Two spellings" lists one track, not two: Spelled twice, first spelling',
+        f'The drive shows one top-level crate, "{ROOT_CRATE}", holding the crates in the tree\'s order (not alphabetical), expanded or collapsed as marked, each listing the tracks shown',
         "Every track loads and plays, and none shows as missing",
         "Each loaded track's first hot cue has the track's title as its name, so it's the right file",
     ]
@@ -191,6 +200,7 @@ def check():
 
     print_summary(f"{TITLE}: files on the drive", files_on_drive(drive))
     print_summary(f"{TITLE}: check in Serato on another computer, with the drive plugged in", checklist())
+    print_tree(ROOT_CRATE, crate_tree())
 
 
 if __name__ == "__main__":

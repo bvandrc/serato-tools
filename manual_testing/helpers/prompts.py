@@ -2,7 +2,7 @@
 
 import io
 import sys
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator, Mapping
 
 
 def pause(instructions: str):
@@ -23,6 +23,23 @@ def print_summary(title: str, lines: Iterable[str]):
     print(f"\n=== {title} ===")
     for line in lines:
         print(f"- {line}")
+
+
+type Tree = Mapping[str, Tree]
+
+
+def print_tree(root: str, tree: Tree):
+    """Prints `root` with `tree` below it, each label's children nested under it, in their order."""
+
+    def lines(subtree: Tree, indent: str) -> Iterator[str]:
+        for i, (label, children) in enumerate(subtree.items()):
+            last = i == len(subtree) - 1
+            yield f"{indent}{'└── ' if last else '├── '}{label}"
+            yield from lines(children, indent + ("    " if last else "│   "))
+
+    print(f"\n{root}")
+    for line in lines(tree, ""):
+        print(line)
 
 
 def run(main: Callable[[], None]):
