@@ -2,7 +2,7 @@
 
 Each release groups its changes by the part of the package they're in. Within each part, the most significant changes come first, and each **[BREAKING]** one says how to upgrade past it.
 
-## [Unreleased]
+## [7.0.0] - 2026-11-30
 
 ### General
 
@@ -38,12 +38,11 @@ Each release groups its changes by the part of the package they're in. Within ea
   - Before, on macOS, `/Volumes/USB/Tracks` was stored as `Volumes/USB/Tracks/...`.
   - A tracks folder that isn't on the drive raises `ValueError` before anything is written, rather than storing paths that point off the drive.
 - **Performance:** Exporting again to a FAT32 or exFAT drive is much faster when few tracks have changed, since unchanged tracks are no longer read in full.
-- **[BREAKING]** `copy_crates_to_usb`'s arguments are renamed to say where each is on the drive:
+- **Deprecated:** `copy_crates_to_usb`'s argument names `dest_drive_dir`, `dest_tracks_dir`, and `root_crate`, in favor of names that say where each is on the drive:
   - `dest_drive_dir` → `dest_drive_root`: the drive's top-level folder.
   - `dest_tracks_dir` → `dest_tracks_relpath`: a folder relative to it.
   - `root_crate` → `dest_root_crate`: root crate on the drive, of which all synced crates become children. `serato_usb_export`'s `--root_crate` is unchanged.
-  - Each takes the same value as before, and does the same with it.
-  - **Upgrading:** Pass them by their new names, or by position, which is unchanged.
+  - The old names still work, by keyword, with a `DeprecationWarning`, until a future major release. Arguments passed by position are unchanged.
 - **Deprecated:** `usb_export.get_crate_files`, in favor of `Library.find_crate_files`, which gives `pathlib.Path`s rather than `str`s.
   - It still works, with a `DeprecationWarning`, until a future major release.
 
@@ -755,7 +754,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** First release on PyPI, for changing Serato's library database and track metadata.
 
-[Unreleased]: https://github.com/bvandrc/serato-tools/compare/v6.0.2...HEAD
+[7.0.0]: https://github.com/bvandrc/serato-tools/compare/v6.0.2...v7.0.0
 [6.0.2]: https://github.com/bvandrc/serato-tools/compare/v6.0.1...v6.0.2
 [6.0.1]: https://github.com/bvandrc/serato-tools/compare/v6.0.0...v6.0.1
 [6.0.0]: https://github.com/bvandrc/serato-tools/compare/v5.8.1...v6.0.0
