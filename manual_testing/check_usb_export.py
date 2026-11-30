@@ -4,7 +4,9 @@ The crates are from a library of their own, built in the check's folder, so your
 export, inside a root crate, covers:
 - Crates and subcrates, a smart crate, and a smart subcrate, which the export writes as regular crates.
 - The library's crate order, which isn't alphabetical, and its collapsed crates: one parent collapsed, one expanded.
-- Tracks that share a filename, in the same case and in others, which the export puts in subfolders.
+- Tracks that share a filename, in the same case and in others, which the export puts in subfolders. Among them are
+  names with accents composed (NFC) and decomposed (NFD), and `Straße` beside `STRASSE`, which the export matches as
+  one name (#283), though NTFS, FAT32, and exFAT keep them apart.
 - One file listed under two spellings, which Serato keeps as two tracks, but the export copies and lists once (#300).
 
 Run from the repo root: `python -m manual_testing.check_usb_export`. It asks for the drive's top-level folder, such as
@@ -12,6 +14,7 @@ Run from the repo root: `python -m manual_testing.check_usb_export`. It asks for
 """
 
 import shutil
+import unicodedata
 from pathlib import Path
 
 from serato_tools.crate import Crate
@@ -37,6 +40,10 @@ TRACKS = {
     "Same name (folder B)": "Folder B/Same Name.mp3",
     "Case (folder A)": "Folder A/Case Name.mp3",
     "Case (folder C)": "Folder C/CASE NAME.mp3",
+    "Accents, named NFC (folder A)": unicodedata.normalize("NFC", "Folder A/Café.mp3"),
+    "Accents, named NFD (folder D)": unicodedata.normalize("NFD", "Folder D/Café.mp3"),
+    "Sharp s (folder A)": "Folder A/Straße.mp3",
+    "Double s (folder E)": "Folder E/STRASSE.mp3",
 }
 # one file, listed under its path and then with its filename in lower case, each with its own title
 TWO_SPELLINGS = {
@@ -71,6 +78,10 @@ EXPECTED_FILES = {
     "Tracks/Folder B/Same Name.mp3",
     "Tracks/Case Name.mp3",
     "Tracks/Folder C/CASE NAME.mp3",
+    unicodedata.normalize("NFC", "Tracks/Café.mp3"),
+    unicodedata.normalize("NFD", "Tracks/Folder D/Café.mp3"),
+    "Tracks/Straße.mp3",
+    "Tracks/Folder E/STRASSE.mp3",
     "Tracks/Spelled Twice.mp3",
     # the library, every crate inside the root crate, a smart crate's ≫≫ written as %%
     "_Serato_/database V2",
@@ -141,7 +152,14 @@ def files_on_drive(drive: Path) -> list[str]:
     missing, unexpected = sorted(EXPECTED_FILES - found), sorted(found - EXPECTED_FILES)
     if not (missing or unexpected):
         return [f"All {len(EXPECTED_FILES)} files expected, where expected, and no others"]
-    return [*(f"Missing: {path}" for path in missing), *(f"Unexpected: {path}" for path in unexpected)]
+    return [*(f"Missing: {shown(path)}" for path in missing), *(f"Unexpected: {shown(path)}" for path in unexpected)]
+
+
+def shown(path: str) -> str:
+    """`path`, saying which normalization it's in if it has accents, as both forms print the same."""
+    if path.isascii():
+        return path
+    return f"{path} ({'NFC' if unicodedata.is_normalized('NFC', path) else 'NFD'})"
 
 
 def crate_tree() -> Tree:
@@ -154,6 +172,8 @@ def crate_tree() -> Tree:
         notes: list[str] = []
         if any(other[:-1] == parts for other in names.values()):
             notes.append("collapsed" if name in COLLAPSED else "expanded")
+        else:
+            notes.append("no subcrates")
         if crate_class is SmartCrate:
             notes.append("a regular crate, not smart")
         if name == "Parent%%Two spellings":

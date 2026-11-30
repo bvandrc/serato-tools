@@ -35,3 +35,7 @@ Each run of a manual check (see [README.md](README.md)): its date, Serato versio
 2026-11-30, exported on Windows 11 with Serato DJ Pro 3.3.5, checked in Serato DJ Pro 3.2.4 on another computer:
 - Files on the drive: all 17 expected, where expected, and no others.
 - In Serato: every item on the checklist passed. The root crate held the crates in the library's order, with its collapsed crate collapsed and its expanded one expanded, the smart crates shown as regular crates, each crate listing its tracks, the file with two spellings listed once, and every track loading and playing with its own hot cue name.
+
+2026-11-30, exported on Windows 11 with Serato DJ Pro 3.3.5, checked in Serato DJ Pro 3.2.4 on another computer, with tracks named with accents composed (NFC) and decomposed (NFD), and `Straße` beside `STRASSE`, added:
+- Files on the drive: all 21 expected, where expected, and no others. The export matched each new pair as one name (#283), so the second of each went in a subfolder.
+- In Serato: every item on the checklist passed, as in the run before. Each new track was listed, none missing, each loading its own file, by its hot cue name.
