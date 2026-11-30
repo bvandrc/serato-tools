@@ -8,6 +8,7 @@ from pytest_codspeed import BenchmarkFixture
 from serato_tools import usb_export
 
 from benchmarks.helpers.library import SyntheticLibrary, write_library
+from test.helpers.usb_export import export_from
 
 DRIVE_TRACKS = "Tracks"
 
@@ -17,15 +18,7 @@ def exported(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Synthetic
     """A library of its own, with its track files, already exported once to a drive; and the drive's path."""
     library = write_library(tmp_path / "local")
     library.make_track_files()
-    # the export reads the local library from paths it builds at import, from the default library folder, so each is
-    # pointed at this one's instead, as a str, as the module builds them
-    for name, value in [
-        ("LOCAL_SERATO_DIR", library.serato_dir),
-        ("LOCAL_SERATO_DATABASE_PATH", library.database_file),
-        ("LOCAL_SERATO_STEMS_CRATE_PATH", library.serato_dir / "Subcrates" / "Serato Stems" / "Stems.crate"),
-        ("LOCAL_SERATO_DRIVE", library.serato_dir.drive),
-    ]:
-        monkeypatch.setattr(usb_export, name, str(value))
+    export_from(library.serato_dir, monkeypatch)
     drive = tmp_path / "Drive"
     drive.mkdir()
     usb_export.copy_crates_to_usb(library.crate_files, str(drive), DRIVE_TRACKS)
