@@ -274,22 +274,23 @@ class Library:
         anything. Only the files that contain one of the tracks are saved, or, inside `batch()`, left for it to save
         once.
         """
-        # as the caller spelled them, which each track's own file deleted is reported as, and a Path would rewrite
-        given = [os.fspath(p) for p in filepaths]
-        if delete_files and not missing_ok and (missing := [p for p in given if not Path(p).exists()]):
-            raise FileNotFoundError(f"Track files not found: {', '.join(missing)}")
+        # each track's Path, made once, beside its path as the caller spelled it, which files_deleted reports and
+        # str(Path) would rewrite
+        tracks = [(os.fspath(filepath), Path(filepath)) for filepath in filepaths] if delete_files else []
+        if delete_files and not missing_ok:
+            missing = [filepath for filepath, track in tracks if not track.exists()]
+            if missing:
+                raise FileNotFoundError(f"Track files not found: {', '.join(missing)}")
         changed = self._change_bin_files(lambda file: file.remove_tracks(filepaths))
         deleted: list[str] = []
         if delete_files:
             # one for every track, so each folder is listed once, however many of its tracks there are
             stems = StemsFinder()
-            for filepath in given:
-                track = Path(filepath)
-                for path in (track, *stems.find(filepath)):
+            for filepath, track in tracks:
+                for path in (track, *stems.find(track)):
                     if path.exists():
                         path.unlink()
                         logger.info(f"deleted {path}")
-                        # the track's own file as the caller spelled it, which str(Path) would rewrite
                         deleted.append(filepath if path is track else str(path))
             # its listings may hold the stems files just deleted, so it's dropped from the instance's vars, where
             # cached_property keeps it, for the next cached call to make a new one. Dropped rather than forgetting their
