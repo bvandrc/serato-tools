@@ -15,8 +15,8 @@ from serato_tools.utils import logger
 _COPY_MTIME_TOLERANCE = 2
 
 
-def copy_if_changed(src_path: str, dst_path: str) -> bool:
-    """Copies `src_path` to `dst_path`, unless it's there unchanged, and returns False if `src_path` doesn't exist.
+def copy_if_changed(src_path: str, dest_path: str) -> bool:
+    """Copies `src_path` to `dest_path`, unless it's there unchanged, and returns False if `src_path` doesn't exist.
 
     Reads neither file when they're the same size and were modified within 2 seconds of each other, as a copy made
     since `src_path` last changed is; otherwise compares their contents.
@@ -26,20 +26,20 @@ def copy_if_changed(src_path: str, dst_path: str) -> bool:
     src_stat = _stat_or_none(src_path)
     if src_stat is None:
         return False
-    dst_stat = _stat_or_none(dst_path)
+    dest_stat = _stat_or_none(dest_path)
     if (
-        dst_stat is None
-        or src_stat.st_size != dst_stat.st_size
+        dest_stat is None
+        or src_stat.st_size != dest_stat.st_size
         # copy2 gives the copy src's modification time, but FAT32 stores it to 2 seconds (exFAT to 10 ms), so it
         # rarely matches exactly, which made filecmp's quick check fail and read both files in full on every copy
         or (
-            abs(src_stat.st_mtime - dst_stat.st_mtime) > _COPY_MTIME_TOLERANCE
-            and not filecmp.cmp(src_path, dst_path, shallow=False)
+            abs(src_stat.st_mtime - dest_stat.st_mtime) > _COPY_MTIME_TOLERANCE
+            and not filecmp.cmp(src_path, dest_path, shallow=False)
         )
     ):
-        os.makedirs(os.path.dirname(dst_path), exist_ok=True)
+        os.makedirs(os.path.dirname(dest_path), exist_ok=True)
         logger.info(f"copying {src_path}")
-        shutil.copy2(src_path, dst_path)
+        shutil.copy2(src_path, dest_path)
     return True
 
 
