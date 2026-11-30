@@ -7,8 +7,9 @@ import subprocess
 def serato_is_running() -> bool:
     """Whether Serato DJ Pro or Lite is open, which saves its library when it closes, over any changes saved meanwhile.
 
-    Lists the running processes, taking about 50 ms on Windows. Always False on other OSes than Windows and macOS, where
-    Serato doesn't run. Raises `OSError` or `subprocess.CalledProcessError` if the processes can't be listed.
+    Lists the running processes, taking about 50 ms on Windows. Raises `NotImplementedError` on any other OS, where it
+    can't tell (Serato could run under Wine), and `OSError` or `subprocess.CalledProcessError` if the processes can't be
+    listed.
     """
     # each found on PATH, as on every Windows and macOS install
     match platform.system():
@@ -16,8 +17,8 @@ def serato_is_running() -> bool:
             command = ["tasklist", "/FO", "CSV", "/NH"]
         case "Darwin":
             command = ["ps", "-A", "-o", "comm="]
-        case _:
-            return False
+        case system:
+            raise NotImplementedError(f"can't tell whether Serato is open on {system or 'this OS'}")
     # errors="replace": tasklist writes in the console's code page, which may not be the locale's that text=True decodes
     # with, and a garbled character elsewhere can't change whether "serato dj" is in the list
     processes = subprocess.run(command, capture_output=True, text=True, errors="replace", check=True).stdout
