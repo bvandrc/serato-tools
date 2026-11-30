@@ -135,7 +135,7 @@ class _UsbExport:
             if not file.is_dir()
         )
         # the names of the exported crates on the drive, and of every crate they're subcrates of
-        self.dest_crate_names: Final = frozenset(self._with_parents(c.dest_name for c in self.crates))
+        self.dest_crate_names: Final = frozenset(self._with_parent_crates(c.dest_name for c in self.crates))
         # where on the drive each track goes, relative to its root, by its path as Serato stores it
         self.dest_paths: Final[Mapping[str, str]] = self._dest_track_paths(
             [os.path.normpath(p) for c in self.crates for p in c.crate.get_track_paths()], dest_tracks_relpath
@@ -353,7 +353,7 @@ class _UsbExport:
         return dest_paths
 
     @staticmethod
-    def _with_parents(names: Iterable[str]) -> set[str]:
+    def _with_parent_crates(names: Iterable[str]) -> set[str]:
         """`names`, and the names of every crate they're subcrates of."""
         result: set[str] = set()
         for name in names:
