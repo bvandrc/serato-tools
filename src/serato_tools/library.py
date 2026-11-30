@@ -141,8 +141,10 @@ class Library:
         extension: `A.1.2.serato-stems` for `A.mp3`. A track separated again with a newer version can have more than
         one. A name without the version (`A.serato-stems`) counts too. Lists the track's folder, so it finds them whether
         or not the track's own file exists.
+
+        Lists the folder again on each call: for many tracks, keep one `StemsFinder`, which lists each folder once.
         """
-        return _StemsFinder().find(track_path)
+        return StemsFinder().find(track_path)
 
     def _get_crate_files(self, crate_class: type[CrateBase]) -> list[str]:
         crates_dir = os.path.join(self.serato_dir, crate_class.DIR)
@@ -252,7 +254,7 @@ class Library:
         deleted: list[str] = []
         if delete_files:
             # one for every track, so each folder is listed once, however many of its tracks there are
-            stems = _StemsFinder()
+            stems = StemsFinder()
             for filepath in filepaths:
                 for path in (filepath, *stems.find(filepath)):
                     if os.path.exists(path):
@@ -355,10 +357,8 @@ class Library:
         return DeleteAnalysisResult(database_changed=changed, files_written=files_written)
 
 
-class _StemsFinder:
+class StemsFinder:
     """Finds tracks' stems files, listing each folder once, the first time one of its tracks is looked up.
-
-    Internal to the package, which shares it with the USB export: it can change in any release.
 
     Keep one for a pass over many tracks, which otherwise lists each track's folder once for every track in it. A
     folder's files are read only once, so a stems file added to it later isn't found.
@@ -398,6 +398,6 @@ class _StemsFinder:
             by_name[name.casefold()].append(path)
             # Serato names it with the separation's version, `A.1.2.serato-stems` for `A.mp3`, so it's also the stems
             # of the track named without the version
-            if versioned := _StemsFinder._VERSIONED_NAME.fullmatch(name):
+            if versioned := StemsFinder._VERSIONED_NAME.fullmatch(name):
                 by_name[versioned[1].casefold()].append(path)
         return by_name
