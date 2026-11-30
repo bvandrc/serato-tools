@@ -14,6 +14,7 @@ Each release groups its changes by the part of the package they're in. Within ea
   - The tag classes (`TrackCuesV2`, `TrackBeatgrid`, ...) and `MissingTagError`: `path` — the track file's path.
   - `Library`: `serato_path` — its folder, and `crate_paths` — its crate and smart crate files.
   - `Crate` and `SmartCrate`: `get_crate_paths()` — the files `get_crate_files()` gives.
+- **Feature:** `serato_tools.utils.serato_process.serato_is_running()` says whether Serato DJ is open, so a script can check before saving the library, which Serato overwrites when it closes.
 
 ### Library / Database / Crates / USB Export
 
@@ -32,6 +33,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Feature:** The drive keeps which crates are collapsed.
 - **Feature:** `copy_crates_to_usb` takes a `library`, to export a `Library` other than the default one.
   - It exports the files saved in the library's folder, so call `library.save()` first to include changes made through the `Library` but not yet saved.
+- **Feature (CLI):** `--source` on `serato_usb_export` exports from another library, given its `_Serato_` folder, instead of the home library.
 - **Feature:** `copy_crates_to_usb`'s tracks folder (`dest_tracks_relpath`) defaults to `Tracks`, the folder `serato_usb_export` uses.
 - **Fix:** An export with a library file it can't read (a crate, the database, or the stems crate) fails before writing anything to the drive, rather than after deleting the drive's `_Serato_` folder.
   - A crate order file it can't read is skipped with a warning, as a missing one is, so the drive lists its crates in Serato's default order.
@@ -64,6 +66,11 @@ Each release groups its changes by the part of the package they're in. Within ea
   - For many tracks, pass `use_cached=True`, or keep one `StemsFinder`, to list each folder only once.
 - **Feature:** Add `Library.find_crate_files(pattern)`, which finds the library's crate and smart crate files by name, with a glob or a regex.
 - **Feature:** Add `open_crate_file(file)` (`serato_tools.library`), which opens a crate or smart crate file as a `Crate` or `SmartCrate`, by its extension.
+- **Feature:** Add `Library.STEMS_CRATE_NAME`, the name Serato's crate order lists the Stems crate by (`Stems`).
+
+### Crates
+
+- **Feature:** Add `Crate.SUBCRATE_SEPARATOR` (`%%`) and `SmartCrate.SUBCRATE_SEPARATOR` (`≫≫`), which join a subcrate's name to its parents' in its filename and Serato's crate lists, and `split_crate_name` (`serato_tools.library`), which splits either kind's name into its parts.
 
 ## [6.0.2] - 2026-11-24
 
