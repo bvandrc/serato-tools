@@ -1,9 +1,11 @@
-"""Copying files to a drive only when they've changed, and finding and clearing out the ones a folder no longer needs.
+"""Copying files to a drive only when they've changed, finding and clearing out the ones a folder no longer needs, and
+comparing paths whatever their case.
 
 Internal to the package, not part of its API: these names can change in any release, as `_`-prefixed ones can.
 """
 
 import filecmp
+import functools
 import os
 import shutil
 import unicodedata
@@ -42,12 +44,37 @@ def _is_changed_copy(src_path: str, dst_path: str) -> bool:
     return not filecmp.cmp(src_path, dst_path, shallow=False)
 
 
-def _path_key(path: str) -> str:
-    """`path` as a drive compares paths: ignoring case and Unicode normalization."""
+@functools.cache
+def _fold_letter(letter: str) -> str:
+    """`letter` in the one case each of its cases folds to, or itself where that would take more than one letter."""
+    # NTFS, FAT32, and exFAT match letters by their uppercase, and APFS and HFS+ by their case fold, each one letter to
+    # one, so this matches both: the Greek final, small, and capital sigma all fold to the small one, and the micro sign
+    # to the Greek mu. lower() alone misses those pairs (and lowers a capital sigma to the final one only at a word's
+    # end), while upper() and casefold() expand "ß" to "SS" or "ss", matching another file's name
+    upper = letter.upper()
+    base = upper if len(upper) == 1 else letter
+    for folded in (base.casefold(), base.lower()):
+        if len(folded) == 1:
+            return folded
+    return base
+
+
+def case_key(path: str) -> str:
+    """`path` with each letter in one case, for comparing paths as a case-insensitive drive does, letter for letter."""
+    # most paths are ASCII, where this is lower(), at its speed
+    return path.lower() if path.isascii() else "".join(map(_fold_letter, path))
+
+
+def drive_path_key(path: str) -> str:
+    """`path` as a drive compares paths, ignoring case and Unicode normalization, erring toward a match.
+
+    Two paths a drive might hold as one file always match, but some it holds as two do too (`ß` matches `ss`), so it
+    suits only a check where a false match is the safe mistake.
+    """
     # a FAT32 or exFAT drive keeps a file's old name when it's overwritten under one differing in case, and macOS lists
-    # an HFS+ drive's filenames decomposed (NFD), while paths from elsewhere are usually composed
-    # lower(), not casefold(), since a drive matches case letter for letter, and casefold() would also match "ß" with "ss"
-    return unicodedata.normalize("NFC", path).lower()
+    # an HFS+ drive's filenames decomposed (NFD), while paths from elsewhere are usually composed. casefold() then also
+    # matches "ß" with "ss", as a drive folding case in full would
+    return case_key(unicodedata.normalize("NFC", path)).casefold()
 
 
 def files_not_in(folder: str, keep: Iterable[str]) -> list[str]:
@@ -56,12 +83,13 @@ def files_not_in(folder: str, keep: Iterable[str]) -> list[str]:
     Paths are compared as a drive compares them, ignoring case and Unicode normalization, so a file in `keep` under a
     name differing only in those isn't listed.
     """
-    keep_keys = {_path_key(path) for path in keep}
+    # drive_path_key errs toward a match, so a file is at worst kept when it isn't needed, never deleted when it is
+    keep_keys = {drive_path_key(path) for path in keep}
     return [
         path
         for dirpath, _, filenames in os.walk(folder)
         for filename in filenames
-        if _path_key(path := os.path.join(dirpath, filename)) not in keep_keys
+        if drive_path_key(path := os.path.join(dirpath, filename)) not in keep_keys
     ]
 
 

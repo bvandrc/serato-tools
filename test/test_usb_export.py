@@ -353,6 +353,30 @@ def test_copy_crates_to_usb_deletes_unused_tracks_only_when_asked(export: Export
     assert os.path.isdir(export.on_drive(DRIVE_TRACKS, "Sub")) != delete_unused_tracks, "and an emptied folder"
 
 
+def test_copy_crates_to_usb_puts_a_track_named_as_another_but_for_a_letters_case_in_a_subfolder(export: Export):
+    # a drive matches the micro sign with the Greek mu, as it matches other cases, so one would overwrite the other
+    micro, mu = "\N{MICRO SIGN}-Ziq.mp3", "\N{GREEK SMALL LETTER MU}-Ziq.mp3"
+    tracks = [export.make_track(f"M1/{micro}", b"m1"), export.make_track(f"M2/{mu}", b"m2")]
+
+    usb_export.copy_crates_to_usb([export.make_crate("House", tracks)], export.drive, DRIVE_TRACKS)
+
+    assert read_bytes(export.on_drive(DRIVE_TRACKS, "M2", mu)) == b"m2"
+
+
+def test_copy_crates_to_usb_keeps_a_track_the_drive_kept_under_its_old_case(export: Export):
+    # a drive keeps a file's name when it's overwritten under one in another case; this one's final sigma becomes the
+    # capital sigma, whose lowercase isn't final before ".mp3", so lowercasing both names gives two
+    old_name = "\N{GREEK CAPITAL LETTER CHI}\N{GREEK SMALL LETTER OMICRON}\N{GREEK SMALL LETTER FINAL SIGMA}.mp3"
+    track = export.make_track(old_name.upper(), b"a")
+    (on_drive,) = mock_files({export.on_drive(DRIVE_TRACKS): [old_name]})
+
+    usb_export.copy_crates_to_usb(
+        [export.make_crate("House", [track])], export.drive, DRIVE_TRACKS, delete_unused_tracks=True
+    )
+
+    assert os.path.exists(on_drive), "kept, as the drive holds the track there"
+
+
 @pytest.mark.parametrize(
     "stems_names",
     [

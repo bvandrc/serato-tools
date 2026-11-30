@@ -38,6 +38,11 @@ Each release groups its changes by the part of the package they're in. Within ea
   - For many tracks, pass `use_cached=True`, or keep one `StemsFinder`, to list each folder only once.
 - **Feature:** Add `Library.find_crate_files(pattern)`, which finds the library's crate and smart crate files by name, with a glob or a regex.
 
+### Database / Crates
+
+- **Fix:** A track's path matches it in another case letter for letter, as a case-insensitive drive does, so `Straße.mp3` no longer matches `STRASSE.mp3`.
+- **Fix:** `modify_tracks` given `files` skips a track entry with no path, rather than passing it to `func`.
+
 ## [6.0.2] - 2026-11-24
 
 ### Smart Crates

@@ -27,7 +27,13 @@ from serato_tools.utils import (
     logger,
 )
 from serato_tools.utils.bin_file_base import SeratoBinFile
-from serato_tools.utils.files import copy_if_changed, files_not_in, is_inside_dir, remove_empty_folders
+from serato_tools.utils.files import (
+    copy_if_changed,
+    drive_path_key,
+    files_not_in,
+    is_inside_dir,
+    remove_empty_folders,
+)
 
 # the local library's files the export reads, besides its crates
 LOCAL_SERATO_DATABASE_PATH = os.path.join(LOCAL_SERATO_DIR, DatabaseV2.FILENAME)
@@ -153,7 +159,7 @@ def _dest_track_paths(track_paths: list[str], dest_tracks_dir: str) -> dict[str,
     """Where on the drive each of `track_paths` goes, relative to its root, by its path as Serato stores it.
 
     Each goes in `dest_tracks_dir`, unless an earlier one has its filename, when it goes in a subfolder named after
-    its own folder. Filenames are compared ignoring case, as a drive formatted FAT32 or exFAT does.
+    its own folder. Filenames are compared as a drive compares them, ignoring case and Unicode normalization.
     """
     dest_paths: dict[str, str] = {}
     taken: set[str] = set()
@@ -164,9 +170,9 @@ def _dest_track_paths(track_paths: list[str], dest_tracks_dir: str) -> dict[str,
         dest = os.path.join(dest_tracks_dir, basename)
         folder = os.path.basename(os.path.dirname(path)) or "_"
         subfolders = itertools.chain([folder], (f"{folder} ({n})" for n in itertools.count(2)))
-        while dest.lower() in taken:
+        while drive_path_key(dest) in taken:
             dest = os.path.join(dest_tracks_dir, next(subfolders), basename)
-        taken.add(dest.lower())
+        taken.add(drive_path_key(dest))
         dest_paths[path] = dest
     return dest_paths
 

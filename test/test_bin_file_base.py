@@ -322,6 +322,7 @@ def test_modify_empty_value_removes_field(db_file: str):
 def test_modify_tracks_given_files():
     db = DatabaseV2(TEST_DATABASE)
     target = f"{TRACKS_DIR}/{MP3_FILENAMES.TRIPPST_ENLIGHTEN}"
+    db._entries.append((DatabaseV2.Fields.TRACK, [(DatabaseV2.Fields.GENRE, "House")]))
 
     seen: list[str] = []
 
@@ -330,7 +331,9 @@ def test_modify_tracks_given_files():
         return track
 
     db.modify_tracks(func, files=[target])
-    assert seen == [DatabaseV2.get_relative_path(target)], "only the given track is passed to func"
+    assert seen == [DatabaseV2.get_relative_path(target)], (
+        "only the given track is passed to func, not one without a path"
+    )
 
 
 def test_modify_tracks_checks_only_the_tracks_it_changed():
@@ -406,6 +409,31 @@ def test_remove_tracks():
     # a path in another case, as a case-insensitive drive allows, matches as modify's files do
     assert db.remove_tracks([paths[2].upper()]) is True
     assert db.get_track_paths() == paths[3:]
+
+
+# a final sigma ends the lowercase name, which a drive matches with the capital sigma, as it matches a micro sign with
+# the Greek mu; but no drive matches "ß" with "SS"
+CHORUS = (
+    "Music/\N{GREEK CAPITAL LETTER CHI}\N{GREEK SMALL LETTER OMICRON}\N{GREEK SMALL LETTER RHO}"
+    "\N{GREEK SMALL LETTER OMICRON WITH TONOS}\N{GREEK SMALL LETTER FINAL SIGMA}.mp3"
+)
+
+
+@pytest.mark.parametrize(
+    "stored, given, matches",
+    [
+        pytest.param(CHORUS, CHORUS.upper(), True, id="final sigma"),
+        pytest.param("Music/\N{MICRO SIGN}-Ziq.mp3", "Music/\N{GREEK SMALL LETTER MU}-ZIQ.mp3", True, id="micro sign"),
+        pytest.param("Music/Stra\N{LATIN SMALL LETTER SHARP S}e.mp3", "Music/STRASSE.mp3", False, id="sharp s"),
+    ],
+)
+def test_remove_tracks_matches_a_path_in_another_case_letter_for_letter(stored: str, given: str, matches: bool):
+    db = DatabaseV2(TEST_DATABASE)
+    paths = db.get_track_paths()
+    db._entries.append((DatabaseV2.Fields.TRACK, [(DatabaseV2.Fields.FILE_PATH, stored)]))
+
+    assert db.remove_tracks([given]) is matches
+    assert db.get_track_paths() == (paths if matches else [*paths, stored])
 
 
 def test_remove_duplicates():
