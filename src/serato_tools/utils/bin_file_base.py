@@ -214,7 +214,7 @@ class SeratoBinFile:
             self._entries = copy.deepcopy(self.DEFAULT_ENTRIES)
             self._version = self._check_version(self._entries[0][1])
         elif path.exists():
-            if path.suffix.upper() == ".JSON":
+            if path.suffix.lower() == ".json":
                 with path.open(encoding="utf-8") as f:
                     self.from_json_object(json.load(f))
                 # what saving the entries as loaded would write
@@ -737,7 +737,7 @@ class SeratoBinFile:
         if not self._parsed:
             raise RuntimeError(f"cannot save a {type(self).__name__} before it has finished parsing")
         path = self.path if file is None else Path(file)
-        if path.suffix.upper() == ".JSON":
+        if path.suffix.lower() == ".json":
             raise ValueError("cannot save raw data to .json")
         # serialize before opening, since opening truncates and a serialization error would leave the file empty
         data = self.to_bytes()

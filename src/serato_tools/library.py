@@ -456,7 +456,7 @@ class StemsFinder:
             name, extension = os.path.splitext(filename)  # noqa: PTH122
             # ignoring case, since Serato runs on case-insensitive filesystems, where the library's path for a track may
             # differ in case from its file's
-            if extension.upper() != STEMS_EXTENSION.upper():
+            if extension.lower() != STEMS_EXTENSION:
                 continue
             # a Path only for a stems file, rather than for every file in the folder
             path = Path(folder, filename)
