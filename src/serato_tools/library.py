@@ -3,7 +3,7 @@
 import fnmatch
 import os
 import re
-from collections import Counter, defaultdict
+from collections import defaultdict
 from collections.abc import Callable, Collection, Generator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Unpack
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.smart_crate import SmartCrate
-from serato_tools.utils import SERATO_DIR, StrPath, logger
+from serato_tools.utils import SERATO_DIR, StrPath, logger, str_path_keys
 from serato_tools.utils.bin_file_base import SeratoBinFile
 from serato_tools.utils.crate_base import CrateBase
 
@@ -327,13 +327,7 @@ class Library:
         with _needs_track_tags_extra():
             from serato_tools import db_track_props as props  # noqa: PLC0415
         # keyed by str paths, the type files_written lists them as
-        str_tracks = {os.fspath(filepath): tags for filepath, tags in tracks.items()}
-        # a str and a path object for the same path are two keys of `tracks` but one here, which would otherwise keep
-        # only the later one's values
-        if len(str_tracks) < len(tracks):
-            given = Counter(os.fspath(filepath) for filepath in tracks)
-            twice = [filepath for filepath, count in given.items() if count > 1]
-            raise ValueError(f"tracks given more than once, as a str and as a path object: {twice}")
+        str_tracks = str_path_keys(tracks)
         # converted and checked before any file is written, so a value the database can't hold changes nothing
         db_values = {
             DatabaseV2.get_relative_path(filepath).upper(): props.to_db_values(tags)
