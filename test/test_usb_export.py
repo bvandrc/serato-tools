@@ -434,13 +434,13 @@ def test_copy_crates_to_usb_puts_a_track_named_as_another_but_for_its_normalizat
 
     export.copy_to_drive([export.make_crate("House", tracks)])
 
-    assert read_bytes(export.on_drive(DRIVE_TRACKS, "M2", decomposed)) == b"m2"
+    assert read_bytes(export.on_drive(DEST_TRACKS, "M2", decomposed)) == b"m2"
 
 
 def test_copy_crates_to_usb_keeps_a_track_the_drive_kept_under_its_old_case(export: Export):
     # a FAT32 or exFAT drive keeps a file's name when it's overwritten under one in another case
     track = export.make_track("TRACK.mp3", b"a")
-    (on_drive,) = mock_files({export.on_drive(DRIVE_TRACKS): ["track.mp3"]})
+    (on_drive,) = mock_files({export.on_drive(DEST_TRACKS): ["track.mp3"]})
 
     export.copy_to_drive([export.make_crate("House", [track])], delete_unused_tracks=True)
 
