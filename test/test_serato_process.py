@@ -4,7 +4,7 @@ from unittest import mock
 
 import pytest
 
-from serato_tools.utils import serato_is_running
+from serato_tools.utils.serato_process import serato_is_running
 
 # what each OS's process list prints, a line per process: tasklist's CSV on Windows, and each executable's path on macOS
 WINDOWS_PROCESSES = [
@@ -21,8 +21,8 @@ def processes_run(system: str, processes: list[str]):
     """Runs serato_is_running() as on `system`, listing `processes`, giving its result and the mocked subprocess.run."""
     output = subprocess.CompletedProcess(args=[], returncode=0, stdout="\n".join(processes))
     with (
-        mock.patch("serato_tools.utils.platform.system", return_value=system),
-        mock.patch("serato_tools.utils.subprocess.run", return_value=output) as run,
+        mock.patch("serato_tools.utils.serato_process.platform.system", return_value=system),
+        mock.patch("serato_tools.utils.serato_process.subprocess.run", return_value=output) as run,
     ):
         return serato_is_running(), run
 
