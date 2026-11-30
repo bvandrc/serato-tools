@@ -54,7 +54,9 @@ def copy_crates_to_usb(
 ) -> None: ...
 
 
-# TODO(breaking): remove, with the deprecated names in the implementation's signature
+# a call by the names until 6.0.2, deprecated, so that a type checker still accepts one. They're keyword-only since by
+# position the old and new names are the same arguments, which the overload above covers.
+# TODO(breaking): remove this overload, and those names from the implementation below
 @overload
 def copy_crates_to_usb(
     crate_files: Iterable[StrPath],
