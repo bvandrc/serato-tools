@@ -168,6 +168,13 @@ def test_find_stems_files(folders: LibraryFolders, files: list[str], found: list
     assert library.find_stems_files(track, use_cached=True) == library.find_stems_files(track), "same when cached"
 
 
+def test_find_stems_files_named_in_another_unicode_normalization(folders: LibraryFolders):
+    # a macOS drive lists names decomposed, while the library's paths are usually composed
+    stems = folders.make_track("Cafe\N{COMBINING ACUTE ACCENT}.1.2.serato-stems")
+    track = folders.music_path("Caf\N{LATIN SMALL LETTER E WITH ACUTE}.mp3")
+    assert Library(folders.serato_dir).find_stems_files(track) == [Path(stems)]
+
+
 def test_find_stems_files_cached_lists_each_folder_once(folders: LibraryFolders):
     stems = folders.make_track("A.1.2.serato-stems")
     library, a, b = Library(folders.serato_dir), folders.music_path("A.mp3"), folders.music_path("B.mp3")

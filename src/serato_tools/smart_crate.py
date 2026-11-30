@@ -323,8 +323,8 @@ def main():
             help=f"COMPARISON VALUE for the {field.name.lower()} rule, or DELETE",
         )
     parser.set_defaults(rule_args=[])
-    # argparse matches options by case, so lowercase a rule field option given in another case (--GROUPING), as the
-    # options are; only exact field names are touched, so a value is never changed
+    # argparse matches options by case, so lowercase any argument that is a rule field option in another case
+    # (--GROUPING), as the options are; every other argument is left as it is
     options = set(option_by_field.values())
     args = Args(
         **vars(parser.parse_args([arg.casefold() if arg.casefold() in options else arg for arg in sys.argv[1:]]))

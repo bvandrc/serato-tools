@@ -3,6 +3,7 @@
 import fnmatch
 import os
 import re
+import unicodedata
 from collections import defaultdict
 from collections.abc import Callable, Collection, Generator, Mapping
 from contextlib import contextmanager
@@ -429,7 +430,7 @@ class StemsFinder:
     _VERSIONED_NAME = re.compile(r"(.*)\.\d+\.\d+")
 
     def __init__(self):
-        # each folder's stems files, by the uppercased name of each track they can belong to
+        # each folder's stems files, by the `_name_key` of the name of each track they can belong to
         self._folders: dict[str, dict[str, list[Path]]] = {}
 
     def find(self, track_path: StrPath) -> list[Path]:
@@ -438,11 +439,18 @@ class StemsFinder:
         folder, filename = os.path.split(os.fspath(track_path))
         if folder not in self._folders:
             self._folders[folder] = self._stems_by_track_name(folder)
-        return sorted(self._folders[folder].get(os.path.splitext(filename)[0].upper(), []))  # noqa: PTH122
+        name = os.path.splitext(filename)[0]  # noqa: PTH122
+        return sorted(self._folders[folder].get(StemsFinder._name_key(name), []))
+
+    @staticmethod
+    def _name_key(name: str) -> str:
+        """`name` as a drive compares it, ignoring case and Unicode normalization."""
+        # a macOS drive lists names decomposed (NFD), while the library's paths are usually composed
+        return unicodedata.normalize("NFC", name).upper()
 
     @staticmethod
     def _stems_by_track_name(folder: str) -> dict[str, list[Path]]:
-        """Each stems file in `folder`, under the uppercased name of each track it can belong to."""
+        """Each stems file in `folder`, under the `_name_key` of the name of each track it can belong to."""
         try:
             # listdir's names, rather than iterdir's Paths: a Path for every file in each track's folder made exporting
             # a 12,000-track library twice as slow, so only a stems file gets one
@@ -459,9 +467,9 @@ class StemsFinder:
                 continue
             # a Path only for a stems file, rather than for every file in the folder
             path = Path(folder, filename)
-            by_name[name.upper()].append(path)
+            by_name[StemsFinder._name_key(name)].append(path)
             # Serato names it with the separation's version, `A.1.2.serato-stems` for `A.mp3`, so it's also the stems
             # of the track named without the version
             if versioned := StemsFinder._VERSIONED_NAME.fullmatch(name):
-                by_name[versioned[1].upper()].append(path)
+                by_name[StemsFinder._name_key(versioned[1])].append(path)
         return by_name
