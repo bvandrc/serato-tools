@@ -3,10 +3,12 @@
 from functools import cache
 from pathlib import Path
 
+from serato_tools.utils import StrPath
+
 from test.helpers.track_tags import TEST_MP3
 
 
-def make_file(path: str | Path, content: bytes = b""):
+def make_file(path: StrPath, content: bytes = b""):
     """Creates the file at `path`, and its folder, replacing any file there."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
