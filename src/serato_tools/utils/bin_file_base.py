@@ -672,6 +672,7 @@ class SeratoBinFile:
         which is much faster on a large library. Raises as `check_value` does for a value a changed track's field can't
         hold. If this or `func` raises for any track, no track is changed.
         """
+        # upper(), as NTFS, FAT32, and exFAT match names ignoring case
         relpaths = None if files is None else {SeratoBinFile.get_relative_path(f).upper() for f in files}
         replaced: list[tuple[int, SeratoBinFile.EntryList]] = []
         for i, value in self._entry_lists(SeratoBinFile.Fields.TRACK):
@@ -843,9 +844,9 @@ class SeratoBinFile:
 
         def modify_track(track: SeratoBinFile.Track) -> SeratoBinFile.Track:
             # loop over the rules rather than the track's fields, since a track has far more fields than there are rules
-            relpath_upper = track.relpath.upper()
+            relpath_key = track.relpath.upper()
             for rule, files in zip(rules, rule_files, strict=True):
-                if files is not None and relpath_upper not in files:
+                if files is not None and relpath_key not in files:
                     continue
                 field = rule["field"]
                 prev_val = track.get_value(field) if field in track.fields else None

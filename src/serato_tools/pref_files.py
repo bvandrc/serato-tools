@@ -137,7 +137,7 @@ def main():
 
     if args.file is not None:
         # the two files' records look alike, so the file's name says which it is
-        is_collapsed = args.file.name.casefold() == CollapsedCrates.FILENAME
+        is_collapsed = args.file.name.upper() == CollapsedCrates.FILENAME.upper()
         print("\n".join((CollapsedCrates if is_collapsed else CrateOrder)(args.file).crates))
         return
     sections = [

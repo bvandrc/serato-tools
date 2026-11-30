@@ -427,6 +427,26 @@ def test_copy_crates_to_usb_deletes_unused_tracks_only_when_asked(export: Export
     assert os.path.isdir(export.on_drive(DEST_TRACKS, "Sub")) != delete_unused_tracks, "and an emptied folder"
 
 
+def test_copy_crates_to_usb_puts_a_track_named_as_another_but_for_its_normalization_in_a_subfolder(export: Export):
+    # macOS matches an accented letter with the letter and a combining accent, so one would overwrite the other
+    composed, decomposed = "Caf\N{LATIN SMALL LETTER E WITH ACUTE}.mp3", "Cafe\N{COMBINING ACUTE ACCENT}.mp3"
+    tracks = [export.make_track(f"M1/{composed}", b"m1"), export.make_track(f"M2/{decomposed}", b"m2")]
+
+    export.copy_to_drive([export.make_crate("House", tracks)])
+
+    assert read_bytes(export.on_drive(DEST_TRACKS, "M2", decomposed)) == b"m2"
+
+
+def test_copy_crates_to_usb_keeps_a_track_the_drive_kept_under_its_old_case(export: Export):
+    # a FAT32 or exFAT drive keeps a file's name when it's overwritten under one in another case
+    track = export.make_track("TRACK.mp3", b"a")
+    (on_drive,) = mock_files({export.on_drive(DEST_TRACKS): ["track.mp3"]})
+
+    export.copy_to_drive([export.make_crate("House", [track])], delete_unused_tracks=True)
+
+    assert os.path.exists(on_drive), "kept, as the drive holds the track there"
+
+
 @pytest.mark.parametrize(
     "stems_names",
     [
