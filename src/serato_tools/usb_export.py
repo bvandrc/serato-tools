@@ -53,8 +53,9 @@ def copy_crates_to_usb(
 ):
     """Copies the crates in `crate_files`, and their tracks, to the drive whose top-level folder is `dest_drive_root`.
 
-    - Every track goes in `dest_tracks_relpath`, a folder relative to `dest_drive_root`, `Tracks` by default. Of tracks
-      that share a filename, a later one goes in a subfolder named after its own folder.
+    - Every track goes in `dest_tracks_relpath`, a folder relative to `dest_drive_root` (or an absolute path on it),
+      `Tracks` by default. Of tracks that share a filename, a later one goes in a subfolder named after its own folder.
+      Raises ValueError, before writing anything, if it isn't on the drive.
     - The drive's `_Serato_` folder is replaced by one holding these crates and a database of just their tracks, all
       pointed at the new paths. Smart crates become regular crates of the tracks they hold, keeping their sort,
       columns, and place in the crate order but not their rules, since Serato can't use a smart crate on a drive.
@@ -120,6 +121,16 @@ class _UsbExport:
         if not self.dest_drive_root.is_dir():
             raise FileNotFoundError(f"destination drive directory does not exist: {self.dest_drive_root}")
         self.dest_serato_dir: Final = self.dest_drive_root / SERATO_DIR_NAME
+        # relative to the drive, as its library stores the tracks' paths, though the caller may have given it absolute.
+        # Both resolved first, so a drive given through a symlink, or spelled otherwise, still holds a tracks folder
+        # given by its real path
+        resolved_dest_drive_root = self.dest_drive_root.resolve()
+        resolved_dest_tracks_path = (self.dest_drive_root / dest_tracks_relpath).resolve()
+        if not resolved_dest_tracks_path.is_relative_to(resolved_dest_drive_root):
+            raise ValueError(
+                f"the tracks folder has to be on the drive ({resolved_dest_drive_root}), not {resolved_dest_tracks_path}"
+            )
+        dest_tracks_relpath = resolved_dest_tracks_path.relative_to(resolved_dest_drive_root)
         self.dest_tracks_path: Final = self.dest_drive_root / dest_tracks_relpath
 
         # the crate on the drive every exported crate goes inside, if any
