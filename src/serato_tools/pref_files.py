@@ -4,7 +4,7 @@ collapsed crates, `collapsed.pref`."""
 from dataclasses import dataclass
 from pathlib import Path
 
-from serato_tools.utils import SERATO_DIR, StrPath
+from serato_tools.utils import DEFAULT_SERATO_DIR, StrPath
 
 
 class _SeratoPrefFile:
@@ -21,7 +21,7 @@ class _SeratoPrefFile:
 
     def __init_subclass__(cls, **kwargs: object):
         super().__init_subclass__(**kwargs)
-        cls.DEFAULT_FILE = SERATO_DIR / cls.FILENAME
+        cls.DEFAULT_FILE = DEFAULT_SERATO_DIR / cls.FILENAME
 
     def __init__(self, file: StrPath | None = None):
         """Loads the file at `file`, the default library's by default.

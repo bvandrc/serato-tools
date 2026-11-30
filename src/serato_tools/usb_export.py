@@ -22,7 +22,7 @@ from serato_tools.library import Library, StemsFinder, open_crate_file, split_cr
 from serato_tools.pref_files import CollapsedCrates, CrateOrder
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.utils import (
-    SERATO_DIR as LOCAL_SERATO_DIR,
+    DEFAULT_SERATO_DIR,
     SERATO_DIR_NAME,
     StrPath,
     logger,
@@ -127,7 +127,7 @@ def copy_crates_to_usb(
     if dest_drive_root is None:
         raise TypeError("copy_crates_to_usb() missing required argument: 'dest_drive_root'")
     _UsbExport(
-        library=library or Library(LOCAL_SERATO_DIR),
+        library=library or Library(DEFAULT_SERATO_DIR),
         crate_files=crate_files,
         dest_drive_root=dest_drive_root,
         dest_tracks_relpath=DEFAULT_DEST_TRACKS_RELPATH if dest_tracks_relpath is None else dest_tracks_relpath,
@@ -456,7 +456,7 @@ def get_crate_files(pattern: str) -> list[str]:
     warn_deprecated(
         "usb_export.get_crate_files is deprecated and will be removed in a future major version, call Library().find_crate_files instead"
     )
-    return list(map(str, Library(LOCAL_SERATO_DIR).find_crate_files(pattern)))
+    return list(map(str, Library(DEFAULT_SERATO_DIR).find_crate_files(pattern)))
 
 
 def main():
@@ -489,7 +489,7 @@ def main():
         dest="source_dir",
         type=Path,
         required=False,
-        default=LOCAL_SERATO_DIR,
+        default=DEFAULT_SERATO_DIR,
         help='The library to export from: its _Serato_ folder, or the drive it\'s on (e.g. "D" on Windows, "/Volumes/Music" on macOS). Defaults to the home library, ~/Music/_Serato_',
     )
     parser.add_argument(

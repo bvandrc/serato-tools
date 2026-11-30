@@ -24,10 +24,10 @@ from typing import (
     overload,
 )
 
-from serato_tools.utils import SERATO_DIR, StrPath, logger
+from serato_tools.utils import DEFAULT_SERATO_DIR, StrPath, logger
 
 # the default library's drive, which track paths without one are on: read once, as get_full_path runs per track
-_SERATO_DRIVE = SERATO_DIR.drive
+_SERATO_DRIVE = DEFAULT_SERATO_DIR.drive
 
 
 class DataTypeError(Exception):
@@ -456,7 +456,7 @@ class SeratoBinFile:
 
         @property
         def full_path(self) -> Path:
-            """The track's absolute path, which is its `relpath` on the default library's drive (`SERATO_DIR`'s)."""
+            """The track's absolute path, which is its `relpath` on the default library's drive (`DEFAULT_SERATO_DIR`'s)."""
             return Path(SeratoBinFile.get_full_path(self.relpath))
 
         def set_value(self, field: str, value: "SeratoBinFile.Value"):
@@ -773,7 +773,7 @@ class SeratoBinFile:
 
         - A path with a drive or UNC share keeps it.
         - A path without one, which is how Serato stores track paths, is resolved from the root of the default
-          library's drive (`SERATO_DIR`'s).
+          library's drive (`DEFAULT_SERATO_DIR`'s).
 
         Doesn't check that the file exists.
         """

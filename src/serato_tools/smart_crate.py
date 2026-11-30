@@ -7,7 +7,7 @@ from enum import IntEnum, StrEnum, unique
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, cast, override
 
-from serato_tools.utils import SERATO_DIR, StrPath
+from serato_tools.utils import DEFAULT_SERATO_DIR, StrPath
 from serato_tools.utils.crate_base import CrateBase
 
 if TYPE_CHECKING:
@@ -21,7 +21,7 @@ class SmartCrate(CrateBase):
     EXTENSION = ".scrate"
     DIR = "SmartCrates"
     SUBCRATE_SEPARATOR = "≫≫"
-    DIR_PATH = SERATO_DIR / DIR
+    DIR_PATH = DEFAULT_SERATO_DIR / DIR
 
     @unique
     class RuleFields(StrEnum):

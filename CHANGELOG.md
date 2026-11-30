@@ -7,7 +7,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 ### General
 
 - **[BREAKING]** Every file or folder path the package gives is now a `pathlib.Path`, rather than a `str`, under the same name:
-  - The constants: `SERATO_DIR`, `DatabaseV2.DEFAULT_DATABASE_FILE`, `Crate.DIR_PATH` and `SmartCrate.DIR_PATH`, and `Crate.SERATO_STEMS_CRATE_PATH`.
+  - The constants: `DEFAULT_SERATO_DIR` (see its rename below), `DatabaseV2.DEFAULT_DATABASE_FILE`, `Crate.DIR_PATH` and `SmartCrate.DIR_PATH`, and `Crate.SERATO_STEMS_CRATE_PATH`.
   - `DatabaseV2`, `Crate`, and `SmartCrate`: `filepath`, `get_crate_files()`, the `full_path` of each of their `Track`s, and `get_corrupt_tracks()`'s keys.
   - `Library`: `serato_dir`, `crate_files`, what `save()` and `rename_track_file()` return, and the `files_written`, `files_deleted`, and `library_files_changed` of its other methods' results.
   - Track paths as Serato stores them, such as a track's `relpath` and `get_track_paths()`, are still `str`s.
@@ -15,8 +15,10 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Feature:** Every function and method that takes a file or folder path now also takes it as a `pathlib.Path`, or any other path object, where before it took only a `str`.
 - **[BREAKING]** The tag classes' (`TrackCuesV2`, `TrackBeatgrid`, ...) and `MissingTagError`'s `filename` is renamed `filepath`, as on the database and crates, since it holds the track file's whole path, and it's a `pathlib.Path`.
   - **Upgrading:** Read `filepath` where you read `filename`, comparing it with a `Path` as above.
-- **[BREAKING] Removed:** `SERATO_DRIVE` (`serato_tools.utils`), the drive of `SERATO_DIR`.
-  - **Upgrading:** Use `SERATO_DIR.drive`.
+- **[BREAKING]** `SERATO_DIR` (`serato_tools.utils`) is renamed `DEFAULT_SERATO_DIR`, since it's the library everything defaults to rather than any library's folder.
+  - **Upgrading:** Use the new name.
+- **[BREAKING] Removed:** `SERATO_DRIVE` (`serato_tools.utils`), the drive of `DEFAULT_SERATO_DIR`.
+  - **Upgrading:** Use `DEFAULT_SERATO_DIR.drive`.
 - **Feature:** `serato_tools.utils.serato_process.serato_is_running()` says whether Serato DJ is open, so a script can check before saving the library, which Serato overwrites when it closes.
 
 ### USB Export

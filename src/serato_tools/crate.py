@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar
 
-from serato_tools.utils import SERATO_DIR
+from serato_tools.utils import DEFAULT_SERATO_DIR
 from serato_tools.utils.crate_base import CrateBase
 
 
@@ -17,7 +17,7 @@ class Crate(CrateBase):
     EXTENSION = ".crate"
     DIR = "Subcrates"
     SUBCRATE_SEPARATOR = "%%"
-    DIR_PATH = SERATO_DIR / DIR
+    DIR_PATH = DEFAULT_SERATO_DIR / DIR
     SERATO_STEMS_CRATE_PATH = Path(DIR, "Serato Stems", "Stems.crate")
 
     DEFAULT_ENTRIES: ClassVar[CrateBase.EntryList] = [

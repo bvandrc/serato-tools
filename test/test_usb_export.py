@@ -699,7 +699,7 @@ def test_cli_exports_from_the_source_library(source_library: tuple[str, str], so
 
 def test_cli_source_defaults_to_the_home_library(source_library: tuple[str, str], monkeypatch: pytest.MonkeyPatch):
     _, serato_dir = source_library
-    monkeypatch.setattr(usb_export, "LOCAL_SERATO_DIR", serato_dir)
+    monkeypatch.setattr(usb_export, "DEFAULT_SERATO_DIR", serato_dir)
     assert run_cli("--drive", "/Volumes/USB")["library"].serato_dir == Path(serato_dir)
 
 

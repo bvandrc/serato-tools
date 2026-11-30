@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar
 
-from serato_tools.utils import SERATO_DIR, StrPath
+from serato_tools.utils import DEFAULT_SERATO_DIR, StrPath
 from serato_tools.utils.bin_file_base import SeratoBinFile
 
 
@@ -19,7 +19,7 @@ class DatabaseV2(SeratoBinFile):
 
     TESTED_VERSIONS = frozenset({"2.0/Serato Scratch LIVE Database"})
     FILENAME = "database V2"
-    DEFAULT_DATABASE_FILE = SERATO_DIR / FILENAME
+    DEFAULT_DATABASE_FILE = DEFAULT_SERATO_DIR / FILENAME
     TRACK_PATH_KEY = SeratoBinFile.Fields.FILE_PATH
 
     DEFAULT_ENTRIES: ClassVar[SeratoBinFile.EntryList] = [

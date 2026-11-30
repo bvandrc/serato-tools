@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Unpack
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.smart_crate import SmartCrate
-from serato_tools.utils import SERATO_DIR, SERATO_DIR_NAME, StrPath, logger, str_path_keys
+from serato_tools.utils import DEFAULT_SERATO_DIR, SERATO_DIR_NAME, StrPath, logger, str_path_keys
 from serato_tools.utils.bin_file_base import SeratoBinFile
 from serato_tools.utils.crate_base import CrateBase
 from serato_tools.utils.files import drive_path_key
@@ -91,7 +91,7 @@ class Library:
     """The name Serato's pref files list the Stems crate (`Crate.SERATO_STEMS_CRATE_PATH`) by, which Serato shows above
     the other crates wherever the crate order lists it."""
 
-    def __init__(self, serato_dir: StrPath = SERATO_DIR, database: DatabaseV2 | None = None):
+    def __init__(self, serato_dir: StrPath = DEFAULT_SERATO_DIR, database: DatabaseV2 | None = None):
         """The library in `serato_dir`: its library folder (`_Serato_`), or a drive or folder that holds one.
 
         Raises FileNotFoundError if there's no library there. Pass `database` to use one already loaded, along with any
