@@ -43,11 +43,17 @@ Tests import the installed `serato_tools` (editable locally, a regular install i
 CI (`.github/workflows/ci.yml`) runs two jobs: `Lint` (pyright, plus Ruff's lint and format checks once) on ubuntu-latest, and `Test` on windows-latest, macos-latest, and ubuntu-latest, both across Python 3.12-3.15.
 - **Required checks:** the `main` ruleset requires these checks by name, so renaming a job or matrix entry means updating the ruleset too.
 - **Releases:** `release.yml` publishes only if `ci.yml` passes, which it calls (its `workflow_call` trigger), and if CodSpeed's check on the release's commit passed, which its `benchmark` job reads through the GitHub API. For a slowdown that's intended, accept it or raise the threshold in CodSpeed, then re-run that job.
-- **Benchmarks:** `.github/workflows/benchmark.yml` runs `benchmarks/` under [CodSpeed](https://codspeed.io) on every PR and every push to `main`, on one job (ubuntu-latest, Python 3.13).
+- **Benchmarks:** `.github/workflows/benchmark.yml` runs `benchmarks/` under [CodSpeed](https://codspeed.io) on every push to `main`, and on a PR only once it has the `run benchmarks` label (then on each push to it), on one job (ubuntu-latest, Python 3.13). A run takes several times longer than any CI job, which is why a PR has to ask for one. A push to a PR cancels that PR's run still going.
   - **Counts, not times:** CodSpeed's simulation mode counts each benchmark's CPU instructions under Valgrind, which barely varies between runs or runners, where times on GitHub's runners varied by up to a third. It doesn't count time waiting on the disk, so the USB export's copying isn't measured.
-  - **Regressions:** CodSpeed compares a PR's counts with `main`'s, comments the change on the PR, and fails its check on a regression. Runs on `main` keep the history it compares with.
+  - **Regressions:** CodSpeed compares a commit's counts with `main`'s, comments the change on a PR, and fails its check on a regression. Runs on `main` keep the history it compares with, and are what a release is checked against, so a regression a PR didn't benchmark still stops the release.
   - **Library size:** 2,000 tracks (`TRACK_COUNT`), fewer than a large library's, since Valgrind makes each run many times slower; an instruction count shows a slowdown at any size.
 - **OS-specific tests** (drive letters, backslash separators, POSIX mount points): a parametrized test marks just its OS-specific cases, with `WINDOWS_ONLY` / `POSIX_ONLY` from `test.helpers.platforms`.
+
+Action labels, which a workflow reads (see `all.md`'s Labels):
+
+| Label | What adding it does | Workflow |
+| --- | --- | --- |
+| `run benchmarks` | Runs the benchmarks under CodSpeed on the PR, now and on each push to it. | `benchmark.yml` |
 
 A version's `CHANGELOG.md` entries are grouped by the part of the package they're in, so a reader can skip the parts they don't use. Follow these guidelines in a PR's entries; the maintainer may make exceptions in review, as some past versions' entries are:
 - **Sections:** a version's entries are grouped under `###` headings, in title case, for the part of the package they're in (`Library`, `Database / Crates`, `Track Cues`, `USB Export`, ...). A change to one tag class goes in that tag's section (`Track Cues`, `Track Beatgrid`, ...), and one to the tag classes as a whole in `Track Tags`, before them. Every version has sections, however few its entries. There's no section for CLIs: a CLI change goes in the section for what it works on. A change spanning several parts goes in one section naming them all (`Database / Crates / Track Tags`), placed before the sections of each, rather than repeated in each.
