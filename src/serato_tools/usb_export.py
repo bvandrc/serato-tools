@@ -384,6 +384,7 @@ def main():
     @dataclass
     class Args:
         dest_dir: Path
+        source_dir: Path
         crate_matcher: list[str]
         root_crate: str | None
         delete_unused_tracks: bool
@@ -397,6 +398,16 @@ def main():
         type=Path,
         required=True,
         help='Directory of the destination drive. Example: "E" on Windows, "/Volumes/USB" on macOS',
+    )
+    parser.add_argument(
+        "-s",
+        "--source",
+        "--source_dir",
+        dest="source_dir",
+        type=Path,
+        required=False,
+        default=Path(LOCAL_SERATO_DIR),
+        help="The _Serato_ folder of the library to export from. Defaults to the home library, ~/Music/_Serato_",
     )
     parser.add_argument(
         "-c",
@@ -423,7 +434,7 @@ def main():
     )
     args = Args(**vars(parser.parse_args()))
 
-    library = Library(LOCAL_SERATO_DIR)
+    library = Library(args.source_dir)
     crate_files: list[Path] = []
     for cm in args.crate_matcher:
         crate_files += library.find_crate_files(cm)

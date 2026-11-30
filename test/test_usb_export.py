@@ -591,6 +591,23 @@ def test_cli_exports_to_the_drive(drive: str, system: str, dest: str):
 
 
 @pytest.mark.parametrize(
+    "args, source",
+    [
+        pytest.param([], usb_export.LOCAL_SERATO_DIR, id="the home library by default"),
+        pytest.param(["--source", "/Volumes/Library/_Serato_"], "/Volumes/Library/_Serato_", id="the one given"),
+    ],
+)
+def test_cli_exports_from_the_source_library(args: list[str], source: str):
+    with (
+        cli_args("serato_usb_export", "--drive", "/Volumes/USB", "--crates", "*", *args),
+        mock.patch.object(usb_export.Library, "find_crate_files", return_value=[]),
+        mock.patch.object(usb_export, "copy_crates_to_usb") as copy_crates_to_usb,
+    ):
+        usb_export.main()
+    assert copy_crates_to_usb.call_args.kwargs["library"].serato_path == Path(source)
+
+
+@pytest.mark.parametrize(
     "flag, delete", [pytest.param([], False, id="off"), pytest.param(["--delete_unused_tracks"], True, id="on")]
 )
 def test_cli_deletes_unused_tracks_only_when_asked(flag: list[str], delete: bool):
