@@ -274,9 +274,7 @@ class Library:
         anything. Only the files that contain one of the tracks are saved, or, inside `batch()`, left for it to save
         once.
         """
-        # strings, as the given paths are, rather than a Path for each track, since this and the deletes below run for
-        # every one; only a stems file, which StemsFinder finds as a Path, has one
-        if delete_files and not missing_ok and (missing := [p for p in filepaths if not os.path.exists(p)]):  # noqa: PTH110
+        if delete_files and not missing_ok and (missing := [p for p in filepaths if not Path(p).exists()]):
             raise FileNotFoundError(f"Track files not found: {', '.join(missing)}")
         changed = self._change_bin_files(lambda file: file.remove_tracks(filepaths))
         deleted: list[str] = []
@@ -284,11 +282,13 @@ class Library:
             # one for every track, so each folder is listed once, however many of its tracks there are
             stems = StemsFinder()
             for filepath in filepaths:
-                for path in (filepath, *map(str, stems.find(filepath))):
-                    if os.path.exists(path):  # noqa: PTH110
-                        os.remove(path)  # noqa: PTH107
+                track = Path(filepath)
+                for path in (track, *stems.find(filepath)):
+                    if path.exists():
+                        path.unlink()
                         logger.info(f"deleted {path}")
-                        deleted.append(path)
+                        # the track's own file as the caller spelled it, which str(Path) would rewrite
+                        deleted.append(filepath if path is track else str(path))
             # its listings may hold the stems files just deleted, so it's dropped from the instance's vars, where
             # cached_property keeps it, for the next cached call to make a new one. Dropped rather than forgetting their
             # folders, since a folder can be listed under other forms of its path.
