@@ -94,18 +94,20 @@ class _UsbExport:
         root_crate: str | None,
         delete_unused_tracks: bool,
     ):
+        self.library: Final = library
+        # the root of the library's drive, which Serato stores its track paths relative to
+        self.local_drive_root: Final = Path(library.serato_path.drive, os.sep)
+
         self.dest_drive_root: Final = Path(dest_drive_root)
         if not self.dest_drive_root.is_dir():
             raise FileNotFoundError(f"destination drive directory does not exist: {self.dest_drive_root}")
         self.dest_serato_dir: Final = self.dest_drive_root / SERATO_DIR_NAME
         self.dest_tracks_path: Final = self.dest_drive_root / dest_tracks_relpath
+
         self.root_crate: Final = root_crate
         self.delete_unused_tracks: Final = delete_unused_tracks
-        self.library: Final = library
-        # the root of the library's drive, which Serato stores its track paths relative to
-        self.local_drive_root: Final = Path(library.serato_path.drive, os.sep)
 
-        # each crate, with its name on the drive
+        # each crate, with its name on the drive, which needs root_crate
         self.crates: Final = tuple(
             (open_crate_file(file), self._drive_crate_name(file.stem))
             for file in map(Path, crate_files)
