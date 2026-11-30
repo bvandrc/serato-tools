@@ -43,11 +43,11 @@ def _stems_by_track_name(folder: str) -> dict[str, list[str]]:
         return {}
     by_name: defaultdict[str, list[str]] = defaultdict(list)
     for filename in filenames:
+        name, extension = os.path.splitext(filename)
         # ignoring case, since Serato runs on case-insensitive filesystems, where the library's path for a track may
         # differ in case from its file's
-        if not filename.casefold().endswith(STEMS_EXTENSION):
+        if extension.casefold() != STEMS_EXTENSION:
             continue
-        name = filename[: -len(STEMS_EXTENSION)]
         path = os.path.join(folder, filename)
         by_name[name.casefold()].append(path)
         # Serato names it with the separation's version, `A.1.2.serato-stems` for `A.mp3`, so it's also the stems of the
