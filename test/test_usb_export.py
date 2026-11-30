@@ -422,7 +422,7 @@ def test_copy_crates_to_usb_puts_a_track_named_as_another_but_for_its_normalizat
     composed, decomposed = "Caf\N{LATIN SMALL LETTER E WITH ACUTE}.mp3", "Cafe\N{COMBINING ACUTE ACCENT}.mp3"
     tracks = [export.make_track(f"M1/{composed}", b"m1"), export.make_track(f"M2/{decomposed}", b"m2")]
 
-    usb_export.copy_crates_to_usb([export.make_crate("House", tracks)], export.drive, DRIVE_TRACKS)
+    export.copy_to_drive([export.make_crate("House", tracks)])
 
     assert read_bytes(export.on_drive(DRIVE_TRACKS, "M2", decomposed)) == b"m2"
 
@@ -432,9 +432,7 @@ def test_copy_crates_to_usb_keeps_a_track_the_drive_kept_under_its_old_case(expo
     track = export.make_track("TRACK.mp3", b"a")
     (on_drive,) = mock_files({export.on_drive(DRIVE_TRACKS): ["track.mp3"]})
 
-    usb_export.copy_crates_to_usb(
-        [export.make_crate("House", [track])], export.drive, DRIVE_TRACKS, delete_unused_tracks=True
-    )
+    export.copy_to_drive([export.make_crate("House", [track])], delete_unused_tracks=True)
 
     assert os.path.exists(on_drive), "kept, as the drive holds the track there"
 
