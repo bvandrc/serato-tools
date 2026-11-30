@@ -216,8 +216,10 @@ class SeratoBinFile:
         # TODO(breaking): remove, once deprecated in favor of path
         # abspath, since unlike Path.absolute it collapses "..", and unlike Path.resolve it doesn't follow symlinks
         self.filepath: Final = os.path.abspath(path)  # noqa: PTH100
+        self.path: Final = Path(self.filepath)
+        """The file's absolute path, as a `Path`: `filepath`, which is a `str`."""
         # the folder this file's track paths are relative to: the root of the drive its library is on
-        self.track_path_root: Final = get_track_path_root(self.filepath)
+        self.track_path_root: Final = get_track_path_root(self.path)
 
         # every value's type matches its field's, as checked wherever one comes in (parsing, JSON, set_value), so
         # code reading a value can rely on its field's type rather than check it
@@ -643,11 +645,6 @@ class SeratoBinFile:
     @staticmethod
     def _hash(data: bytes) -> bytes:
         return hashlib.sha256(data).digest()
-
-    @property
-    def path(self) -> Path:
-        """The file's absolute path, as a `Path`: `filepath`, which is a `str`."""
-        return Path(self.filepath)
 
     @property
     def has_changed(self) -> bool:
