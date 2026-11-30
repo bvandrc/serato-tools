@@ -406,7 +406,7 @@ class StemsFinder:
 
     def find(self, track_path: str | Path) -> list[Path]:
         """The stems files beside the track at `track_path`, sorted, as `Library.find_stems_files` finds them."""
-        # split as a str, rather than with a Path, since the USB export calls this for every track
+        # split as a str, rather than with a Path, since a caller may call find_stems_files for every track
         folder, filename = os.path.split(os.fspath(track_path))
         if folder not in self._folders:
             self._folders[folder] = self._stems_by_track_name(folder)
