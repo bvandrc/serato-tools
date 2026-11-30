@@ -52,7 +52,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Library
 
-- **Feature:** `Library.remove_track_files` takes `delete_files`, so each call says whether it deletes the track files.
+- **Feature:** `Library.remove_track_files` takes `delete_files`, `True` by default, so each call can say whether it deletes the track files.
   - With `delete_files=False`, it removes the tracks from the database and crates and leaves their files.
 - **Fix:** `Library.remove_track_files` with `delete_files=True` deletes the tracks' stems files too, and lists them in `files_deleted`.
 - **Feature:** `Library.remove_track_files` takes `missing_ok`, and with `delete_files=True, missing_ok=False` raises `FileNotFoundError` for track files that don't exist, before changing anything.
