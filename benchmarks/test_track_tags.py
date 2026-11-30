@@ -11,7 +11,7 @@ from serato_tools.track_cues_v2 import TrackCuesV2
 from serato_tools.utils.track_tags import SeratoGeobTag
 
 from benchmarks.helpers.files import make_file, small_mp3
-from benchmarks.helpers.pedantic import SetupResult, target_args
+from benchmarks.helpers.pedantic import target_args
 from test.helpers.track_tags import GEOB_DATA, TEST_MP3, cues_v2_data
 
 
@@ -46,7 +46,7 @@ def test_snap_cues_to_beats(benchmark: BenchmarkFixture):
 def test_save_track(benchmark: BenchmarkFixture, tmp_path: Path):
     path = tmp_path / "track.mp3"
 
-    def setup() -> SetupResult:
+    def setup():
         # a fresh file each round, with a change to save
         make_file(path, small_mp3())
         track = Track(str(path))

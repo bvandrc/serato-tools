@@ -13,7 +13,7 @@ from serato_tools.track_cues_v2 import TrackCuesV2
 
 from benchmarks.helpers.files import make_file, small_mp3
 from benchmarks.helpers.library import TRACK_COUNT, SyntheticLibrary
-from benchmarks.helpers.pedantic import SetupResult, target_args
+from benchmarks.helpers.pedantic import target_args
 
 # the tracks each batch operation changes: every 100th, so they're spread across the database and crates
 BATCH_STEP = 100
@@ -27,7 +27,7 @@ def renamed(path: str) -> str:
 def test_rename_track_file(benchmark: BenchmarkFixture, library: SyntheticLibrary, fresh_library: Callable[[], str]):
     src = library.track_paths[TRACK_COUNT // 2]
 
-    def setup() -> SetupResult:
+    def setup():
         serato_dir = fresh_library()
         make_file(src)
         Path(renamed(src)).unlink(missing_ok=True)
@@ -41,7 +41,7 @@ def test_rename_track_files_in_a_batch(
 ):
     tracks = library.track_paths[::BATCH_STEP]
 
-    def setup() -> SetupResult:
+    def setup():
         serato_dir = fresh_library()
         for track in tracks:
             make_file(track)
@@ -68,7 +68,7 @@ def test_set_db_tracks_tags(benchmark: BenchmarkFixture, library: SyntheticLibra
     tracks = library.track_paths[::BATCH_STEP]
     tags = {track: {"comment": "Benchmarked", "color": TrackCuesV2.TrackColors.RED} for track in tracks}
 
-    def setup() -> SetupResult:
+    def setup():
         serato_dir = fresh_library()
         for track in tracks:
             make_file(track, small_mp3())
