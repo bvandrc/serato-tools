@@ -1,6 +1,7 @@
 import argparse
 import logging
 import os
+import re
 import unicodedata
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping
@@ -321,6 +322,42 @@ def test_copy_crates_to_usb_takes_path_objects(export: Export):
         dest_tracks_relpath=Path(DEST_TRACKS),
     )
     assert export.exported_database().get_track_paths() == [f"{DEST_TRACKS}/A.mp3"]
+
+
+def test_copy_crates_to_usb_takes_the_deprecated_argument_names(export: Export):
+    a = export.make_track("A.mp3", b"a")
+    export.add_to_database(a)
+    crate = export.make_crate("House", [a])
+    with pytest.warns(DeprecationWarning, match="copy_crates_to_usb's .* is deprecated") as warned:
+        usb_export.copy_crates_to_usb(
+            library=export.library,
+            crate_files=[crate],
+            dest_drive_dir=export.drive,
+            dest_tracks_dir=DEST_TRACKS,
+            root_crate="Root",
+        )
+    assert sorted(str(w.message).split()[1] for w in warned) == ["dest_drive_dir", "dest_tracks_dir", "root_crate"], (
+        "one warning for each deprecated name"
+    )
+    assert all(w.filename == __file__ for w in warned), "pointed at the caller"
+    assert export.exported_database().get_track_paths() == [f"{DEST_TRACKS}/A.mp3"], "as with the new names"
+    assert os.listdir(export.on_drive("_Serato_", Crate.DIR)) == ["Root%%House.crate"], "root crate given by old name"
+
+
+@pytest.mark.parametrize(
+    "names, error",
+    [
+        pytest.param(
+            {"dest_drive_root": "Drive", "dest_drive_dir": "Drive"},
+            "got dest_drive_root and its deprecated name, dest_drive_dir",
+            id="given by both names",
+        ),
+        pytest.param({}, "missing required argument: 'dest_drive_root'", id="no drive"),
+    ],
+)
+def test_copy_crates_to_usb_takes_each_argument_by_one_name(names: dict[str, Any], error: str):
+    with pytest.raises(TypeError, match=re.escape(error)):
+        usb_export.copy_crates_to_usb([], **names)
 
 
 def test_copy_crates_to_usb_needs_the_drive_to_exist(export: Export):
