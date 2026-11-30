@@ -16,7 +16,6 @@ from serato_tools.smart_crate import SmartCrate
 from serato_tools.utils import SERATO_DIR, logger
 from serato_tools.utils.bin_file_base import SeratoBinFile
 from serato_tools.utils.crate_base import CrateBase
-from serato_tools.utils.files import case_key
 
 if TYPE_CHECKING:
     from serato_tools.db_track_props import DbTrackTags
@@ -298,7 +297,7 @@ class Library:
             from serato_tools import db_track_props as props  # noqa: PLC0415
         # converted and checked before any file is written, so a value the database can't hold changes nothing
         db_values = {
-            case_key(DatabaseV2.get_relative_path(filepath)): props.to_db_values(tags)
+            DatabaseV2.get_relative_path(filepath).casefold(): props.to_db_values(tags)
             for filepath, tags in tracks.items()
         }
         for values in db_values.values():
@@ -310,7 +309,7 @@ class Library:
 
         def set_values(track: SeratoBinFile.Track) -> SeratoBinFile.Track:
             # matched by case, as modify_tracks matches `files`
-            relpath = case_key(track.relpath)
+            relpath = track.relpath.casefold()
             found.add(relpath)
             for field, value in db_values[relpath].items():
                 track.set_value(field, value)
@@ -318,7 +317,7 @@ class Library:
 
         changed = self.database.modify_tracks(set_values, files=tracks)
         for filepath in tracks:
-            if case_key(DatabaseV2.get_relative_path(filepath)) not in found:
+            if DatabaseV2.get_relative_path(filepath).casefold() not in found:
                 logger.warning(f"track isn't in the database, so only its file's tags were set: {filepath}")
         if changed:
             self._save_unless_batching(self.database)
@@ -380,7 +379,7 @@ class StemsFinder:
     _VERSIONED_NAME = re.compile(r"(.*)\.\d+\.\d+")
 
     def __init__(self):
-        # each folder's stems files, by the case_key of the name of each track they can belong to
+        # each folder's stems files, by the casefolded name of each track they can belong to
         self._folders: dict[str, dict[str, list[str]]] = {}
 
     def find(self, track_path: str) -> list[str]:
@@ -388,11 +387,11 @@ class StemsFinder:
         folder, filename = os.path.split(track_path)
         if folder not in self._folders:
             self._folders[folder] = self._stems_by_track_name(folder)
-        return sorted(self._folders[folder].get(case_key(os.path.splitext(filename)[0]), []))
+        return sorted(self._folders[folder].get(os.path.splitext(filename)[0].casefold(), []))
 
     @staticmethod
     def _stems_by_track_name(folder: str) -> dict[str, list[str]]:
-        """Each stems file in `folder`, under the case_key of the name of each track it can belong to."""
+        """Each stems file in `folder`, under the casefolded name of each track it can belong to."""
         try:
             filenames = os.listdir(folder or os.curdir)
         except OSError:
@@ -406,9 +405,9 @@ class StemsFinder:
             if extension.lower() != STEMS_EXTENSION:
                 continue
             path = os.path.join(folder, filename)
-            by_name[case_key(name)].append(path)
+            by_name[name.casefold()].append(path)
             # Serato names it with the separation's version, `A.1.2.serato-stems` for `A.mp3`, so it's also the stems
             # of the track named without the version
             if versioned := StemsFinder._VERSIONED_NAME.fullmatch(name):
-                by_name[case_key(versioned[1])].append(path)
+                by_name[versioned[1].casefold()].append(path)
         return by_name

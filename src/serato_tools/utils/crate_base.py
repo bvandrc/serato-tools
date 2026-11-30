@@ -6,7 +6,6 @@ from collections.abc import Iterable
 from typing import ClassVar, Self
 
 from serato_tools.utils.bin_file_base import SeratoBinFile
-from serato_tools.utils.files import case_key
 
 
 class CrateBase(SeratoBinFile):
@@ -77,12 +76,12 @@ class CrateBase(SeratoBinFile):
         """
         # build the existing-path set once: checking get_track_paths() per added file costs a pass over
         # the whole crate per file
-        existing = set(map(case_key, self.get_track_paths()))
+        existing = {path.casefold() for path in self.get_track_paths()}
         for filepath in filepaths:
             relpath = self.get_relative_path(filepath)
-            if case_key(relpath) not in existing:
+            if relpath.casefold() not in existing:
                 self._entries.append((CrateBase.Fields.TRACK, [(CrateBase.Fields.TRACK_PATH, relpath)]))
-                existing.add(case_key(relpath))
+                existing.add(relpath.casefold())
 
     def add_tracks_from_dir(self, dir: str, replace: bool = False):  # noqa: A002
         """Adds every file directly in `dir` but hidden ones, such as `.DS_Store`; with `replace`, first removes every
@@ -97,8 +96,8 @@ class CrateBase(SeratoBinFile):
         if replace:
             # one filter pass instead of a full scan per removed track; matched whatever their case, as add_tracks
             # matches them, so a track in the crate in another case is kept rather than removed and added again
-            dir_track_set = set(map(case_key, dir_tracks))
-            self.filter_tracks(lambda track: case_key(track.relpath) in dir_track_set)
+            dir_track_set = {track.casefold() for track in dir_tracks}
+            self.filter_tracks(lambda track: track.relpath.casefold() in dir_track_set)
 
         self.add_tracks(dir_tracks)
 

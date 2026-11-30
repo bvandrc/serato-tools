@@ -412,7 +412,7 @@ def test_remove_tracks():
 
 
 # a final sigma ends the lowercase name, which a drive matches with the capital sigma, as it matches a micro sign with
-# the Greek mu; but no drive matches "ß" with "SS"
+# the Greek mu; "ß" matches "SS" too, which casefold() matches, though a drive may not
 CHORUS = (
     "Music/\N{GREEK CAPITAL LETTER CHI}\N{GREEK SMALL LETTER OMICRON}\N{GREEK SMALL LETTER RHO}"
     "\N{GREEK SMALL LETTER OMICRON WITH TONOS}\N{GREEK SMALL LETTER FINAL SIGMA}.mp3"
@@ -420,20 +420,20 @@ CHORUS = (
 
 
 @pytest.mark.parametrize(
-    "stored, given, matches",
+    "stored, given",
     [
-        pytest.param(CHORUS, CHORUS.upper(), True, id="final sigma"),
-        pytest.param("Music/\N{MICRO SIGN}-Ziq.mp3", "Music/\N{GREEK SMALL LETTER MU}-ZIQ.mp3", True, id="micro sign"),
-        pytest.param("Music/Stra\N{LATIN SMALL LETTER SHARP S}e.mp3", "Music/STRASSE.mp3", False, id="sharp s"),
+        pytest.param(CHORUS, CHORUS.upper(), id="final sigma"),
+        pytest.param("Music/\N{MICRO SIGN}-Ziq.mp3", "Music/\N{GREEK SMALL LETTER MU}-ZIQ.mp3", id="micro sign"),
+        pytest.param("Music/Stra\N{LATIN SMALL LETTER SHARP S}e.mp3", "Music/STRASSE.mp3", id="sharp s"),
     ],
 )
-def test_remove_tracks_matches_a_path_in_another_case_letter_for_letter(stored: str, given: str, matches: bool):
+def test_remove_tracks_matches_a_path_in_another_case_as_a_drive_does(stored: str, given: str):
     db = DatabaseV2(TEST_DATABASE)
     paths = db.get_track_paths()
     db._entries.append((DatabaseV2.Fields.TRACK, [(DatabaseV2.Fields.FILE_PATH, stored)]))
 
-    assert db.remove_tracks([given]) is matches
-    assert db.get_track_paths() == (paths if matches else [*paths, stored])
+    assert db.remove_tracks([given]) is True
+    assert db.get_track_paths() == paths
 
 
 def test_remove_duplicates():
