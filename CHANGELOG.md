@@ -6,6 +6,8 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### General
 
+- **Feature:** Every function and method that takes a file or folder path now also takes it as a `pathlib.Path`, or any other path object, where before it took only a `str`.
+  - Non-breaking: paths that existing functions return, or that existing classes keep in an attribute, are still `str`.
 - **Feature:** Properties and methods that give a path as a `pathlib.Path`:
   - `DatabaseV2`, `Crate`, and `SmartCrate`: `path` — the file's path.
     - The database's and crates' `Track`s (from `get_tracks()`): `abspath` — the track file's path.
@@ -49,6 +51,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Feature:** Add `Library.find_stems_files(track_path)`, which finds the stems files Serato keeps beside a track.
   - For many tracks, pass `use_cached=True`, or keep one `StemsFinder`, to list each folder only once.
 - **Feature:** Add `Library.find_crate_files(pattern)`, which finds the library's crate and smart crate files by name, with a glob or a regex.
+- **Feature:** Add `open_crate_file(file)` (`serato_tools.library`), which opens a crate or smart crate file as a `Crate` or `SmartCrate`, by its extension.
 
 ## [6.0.2] - 2026-11-24
 
