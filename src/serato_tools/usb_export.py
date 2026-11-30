@@ -257,7 +257,8 @@ def _copy_tracks(dest_paths: Mapping[str, str], dest_drive_root: str) -> set[str
         dest_path = os.path.join(dest_drive_root, dest_relpath)
         # kept whether or not it's copied now, as a track missing from the library still is
         meant_to_hold.add(dest_path)
-        if not copy_if_changed(src_path, dest_path):
+        found = copy_if_changed(src_path, dest_path)
+        if not found:
             not_found.append(src_path)
 
         stems_files = src_stems.find(src_path)
@@ -267,7 +268,7 @@ def _copy_tracks(dest_paths: Mapping[str, str], dest_drive_root: str) -> set[str
             if not copy_if_changed(stems_file, stems_dest):
                 # found just now, so gone since; not counted with the tracks, which it isn't one of
                 logger.error(f"does not exist - {stems_file}")
-        if not stems_files and not os.path.exists(src_path):
+        if not stems_files and not found:
             # a missing track's file on the drive is kept, so its stems files there are too
             meant_to_hold.update(dest_stems.find(dest_path))
 
