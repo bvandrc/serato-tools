@@ -450,7 +450,7 @@ class SeratoBinFile:
         @property
         def relpath(self) -> str:
             """The track's path as stored: without its drive, `/`-separated."""
-            return self.get_value(self._path_key, str)
+            return self.get_value(self.path_key, str)
 
         # TODO(breaking): remove, once deprecated in favor of abspath
         @property
@@ -480,13 +480,13 @@ class SeratoBinFile:
 
             Raises ValueError for the track's path, since a track can't be without one.
             """
-            if field == self._path_key:
+            if field == self.path_key:
                 raise ValueError(f"can't remove a track's path ({field})")
             return super().remove_field(field)
 
         def set_path(self, path: StrPath):
             """Points the track at `path`, stored without its drive, as Serato stores paths."""
-            self.set_value(self._path_key, SeratoBinFile.get_relative_path(path))
+            self.set_value(self.path_key, SeratoBinFile.get_relative_path(path))
 
     def _get_track(self, entries: "SeratoBinFile.EntryList"):
         return SeratoBinFile.Track(entries, path_key=self.TRACK_PATH_KEY)
