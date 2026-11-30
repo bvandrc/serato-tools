@@ -673,6 +673,9 @@ class SeratoBinFile:
         hold. If this or `func` raises for any track, no track is changed.
         """
         # casefold(), as these are only matched, ignoring case, never used as paths
+        # TODO(casefold): it also matches "ß" with "ss" and a ligature with its letters (as upper() would), which a
+        # drive keeps apart, so `files` can pick a track whose path differs only by those. It keeps the Turkish dotless
+        # i apart from "i", which NTFS and exFAT may match. The other TODO(casefold)s have the same cause
         relpaths = None if files is None else {SeratoBinFile.get_relative_path(f).casefold() for f in files}
         replaced: list[tuple[int, SeratoBinFile.EntryList]] = []
         for i, value in self._entry_lists(SeratoBinFile.Fields.TRACK):
@@ -704,6 +707,7 @@ class SeratoBinFile:
 
         Paths match whatever their case, as `modify_tracks` matches its `files`.
         """
+        # TODO(casefold): can also remove a track whose path differs only by "ß" and "ss", or a ligature
         relpaths = {SeratoBinFile.get_relative_path(f).casefold() for f in filepaths}
         return self.filter_tracks(lambda track: track.relpath.casefold() not in relpaths)
 
@@ -715,6 +719,7 @@ class SeratoBinFile:
         seen_track_paths: set[str] = set()
 
         def filter_track(track: "SeratoBinFile.Track") -> bool:
+            # TODO(casefold): can remove a different track as a repeat, if their paths differ only by "ß" and "ss"
             relpath = track.relpath.casefold()
             is_new = relpath not in seen_track_paths
             seen_track_paths.add(relpath)
@@ -832,6 +837,7 @@ class SeratoBinFile:
         rules = [cast("SeratoBinFile.ModifyRule", dict(rule)) for rule in rules]
         for rule in rules:
             if "files" in rule:
+                # TODO(casefold): can also pick a track whose path differs only by "ß" and "ss", as modify_tracks can
                 rule["files"] = [SeratoBinFile.get_relative_path(file).casefold() for file in rule["files"]]
 
         # if every rule is limited to certain files, no other track can change, so skip them entirely

@@ -321,6 +321,7 @@ class Library:
             from serato_tools import db_track_props as props  # noqa: PLC0415
         # converted and checked before any file is written, so a value the database can't hold changes nothing
         db_values = {
+            # TODO(casefold): two paths differing only by "ß" and "ss" share a key, so one's values are dropped
             DatabaseV2.get_relative_path(filepath).casefold(): props.to_db_values(tags)
             for filepath, tags in tracks.items()
         }
@@ -433,6 +434,8 @@ class StemsFinder:
                 continue
             # a Path only for a stems file, rather than for every file in the folder
             path = Path(folder, filename)
+            # TODO(casefold): a stems file is also found for a track whose name differs from its own only by "ß" and
+            # "ss", so remove_track_files with delete_files=True can delete another track's stems
             by_name[name.casefold()].append(path)
             # Serato names it with the separation's version, `A.1.2.serato-stems` for `A.mp3`, so it's also the stems
             # of the track named without the version
