@@ -96,7 +96,7 @@ class Library:
     the other crates wherever the crate order lists it."""
 
     def __init__(self, serato_dir: StrPath = SERATO_DIR, database: DatabaseV2 | None = None):
-        """The library in `serato_dir`: its library folder, `_Serato_`, or the drive or folder that holds one.
+        """The library in `serato_dir`: its library folder (`_Serato_`), or a drive or folder that holds one.
 
         A folder that holds no `_Serato_` folder, such as one not made yet, is taken as the library folder itself. Pass
         `database` to use one already loaded, along with any unsaved changes it has, instead of parsing it.
