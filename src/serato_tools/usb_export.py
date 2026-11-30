@@ -159,6 +159,8 @@ class _UsbExport:
 
         Reads the rest of the library first, so a file that can't be read leaves the drive as it was.
         """
+        # read the rest of the library before touching the drive
+
         # each crate to write to the drive, with its path in the drive's _Serato_ folder
         dest_crates = [(c.crate, c.dest_path) for c in self.crates]
         # parsed afresh rather than taken from library.database and library.crates: the export filters and re-points
@@ -174,23 +176,31 @@ class _UsbExport:
         # TODO: merge with existing, instead of replacing
         if self.dest_serato_dir.is_dir():
             shutil.rmtree(self.dest_serato_dir)
-        # Subcrates even with no crates, and the stems crate's own folder
+
+        # create the crates' folders: Subcrates even with no crates, and the stems crate's own
         for folder in {Path(Crate.DIR), *(path.parent for _, path in dest_crates)}:
             (self.dest_serato_dir / folder).mkdir(parents=True, exist_ok=True)
+
+        # copy crate files over
         for crate, path in dest_crates:
             dest_crate_file = self.dest_serato_dir / path
             regular_crate = crate.to_regular_crate(dest_crate_file) if isinstance(crate, SmartCrate) else crate
             self._export_library_file(regular_crate, dest_crate_file)
             logger.info(f"copied crate file {dest_crate_file}")
 
+        # copy db file over
         dest_db_file = self.dest_serato_dir / DatabaseV2.FILENAME
         self._export_library_file(
             database, dest_db_file, edit_track=lambda track: track.set_value(DatabaseV2.Fields.PLAYED, False)
         )
         logger.info(f"created database file {dest_db_file}")
+
+        # copy pref files over
         for pref_file in (crate_order, collapsed_crates):
             if pref_file is not None:
                 self._export_pref_file(pref_file)
+
+        # copy tracks over, and delete unused ones if asked to
         copied = self._copy_tracks()
         if self.delete_unused_tracks:
             self._delete_unused_tracks(copied)
