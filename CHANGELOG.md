@@ -34,7 +34,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **[BREAKING]** `copy_crates_to_usb`'s arguments are renamed to say where each is on the drive:
   - `dest_drive_dir` → `dest_drive_root`: the drive's top-level folder.
   - `dest_tracks_dir` → `dest_tracks_relpath`: a folder relative to it.
-  - `root_crate` → `dest_root_crate`: a crate on the drive. `serato_usb_export`'s `--root_crate` is unchanged.
+  - `root_crate` → `dest_root_crate`: root crate on the drive, of which all synced crates become children. `serato_usb_export`'s `--root_crate` is unchanged.
   - Each takes the same value as before, and does the same with it.
   - **Upgrading:** Pass them by their new names, or by position, which is unchanged.
 - **Deprecated:** `usb_export.get_crate_files`, in favor of `Library.find_crate_files`, which gives `pathlib.Path`s rather than `str`s.
