@@ -4,6 +4,15 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ## [Unreleased]
 
+### General
+
+- **Feature:** Properties and methods that give a path as a `pathlib.Path`:
+  - `DatabaseV2`, `Crate`, and `SmartCrate`: `path` — the file's path.
+    - The database's and crates' `Track`s (from `get_tracks()`): `abspath` — the track file's path.
+  - The tag classes (`TrackCuesV2`, `TrackBeatgrid`, ...) and `MissingTagError`: `path` — the track file's path.
+  - `Library`: `serato_path` — its folder, and `crate_paths` — its crate and smart crate files.
+  - `Crate` and `SmartCrate`: `get_crate_paths()` — the files `get_crate_files()` gives.
+
 ### USB Export
 
 - **Fix:** Tracks that share a filename are all exported, rather than only the first (a later one goes in a subfolder named after its own folder).
@@ -21,7 +30,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **[BREAKING]** `copy_crates_to_usb`'s `dest_drive_dir` and `dest_tracks_dir` are renamed `dest_drive_root` and `dest_tracks_relpath`, saying that one is the drive's top-level folder and the other is relative to it.
   - Each takes the same value as before, and does the same with it.
   - **Upgrading:** Pass them by their new names, or by position, which is unchanged.
-- **Deprecated:** `usb_export.get_crate_files`, in favor of `Library.find_crate_files`.
+- **Deprecated:** `usb_export.get_crate_files`, in favor of `Library.find_crate_files`, which gives `pathlib.Path`s rather than `str`s.
   - It still works, with a `DeprecationWarning`, until a future major release.
 
 ### Crate Order / Collapsed Crates

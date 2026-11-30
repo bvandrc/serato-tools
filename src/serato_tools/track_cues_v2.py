@@ -11,6 +11,7 @@ import sys
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from enum import Enum, unique
+from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
 from serato_tools.track_cues_v1 import TrackCuesV1
@@ -632,13 +633,13 @@ def main():
 
     @dataclass
     class Args:
-        file: str
+        file: Path
         set_color: str | None
         snap_cues: bool
         snap_tolerance: str | None
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("file")
+    parser.add_argument("file", type=Path)
     parser.add_argument(
         "--set_color",
         dest="set_color",
