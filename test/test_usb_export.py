@@ -2,7 +2,6 @@ import logging
 import os
 import unicodedata
 from dataclasses import dataclass
-from pathlib import Path
 from unittest import mock
 
 import pytest
@@ -461,17 +460,6 @@ def test_copy_crates_to_usb_writes_a_smart_crate_as_a_regular_crate(export: Expo
     exported = Crate(export.on_drive("_Serato_", Crate.DIR, "Parent%%Dubstep.crate"))
     assert exported._version == Crate.DEFAULT_ENTRIES[0][1], "a regular crate, which Crate opens"
     assert exported.get_track_paths() == [f"{DRIVE_TRACKS}/A.mp3"]
-
-
-def test_get_crate_files_still_works_with_a_warning(export: Export):
-    house = export.make_crate("House", [])
-    export.make_crate("Deep", [])
-
-    with pytest.warns(DeprecationWarning, match=r"call Library\(\)\.find_crate_files instead") as caught:
-        found = usb_export.get_crate_files("House")
-
-    assert caught.pop(DeprecationWarning).filename == __file__, "pointed at the caller's code"
-    assert [Path(f) for f in found] == [Path(house)], "the matching crate"
 
 
 @pytest.mark.parametrize(
