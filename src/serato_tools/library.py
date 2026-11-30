@@ -15,7 +15,7 @@ from serato_tools.smart_crate import SmartCrate
 from serato_tools.utils import SERATO_DIR, logger
 from serato_tools.utils.bin_file_base import SeratoBinFile
 from serato_tools.utils.crate_base import CrateBase
-from serato_tools.utils.stems import StemsFinder
+from serato_tools.utils.stems_files import StemsFinder
 
 if TYPE_CHECKING:
     from serato_tools.db_track_props import DbTrackTags
