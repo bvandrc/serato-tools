@@ -327,7 +327,7 @@ def test_remove_track_files_deletes_their_stems_files(folders: LibraryFolders):
     ]
 
     library = Library(folders.serato_dir)
-    assert library.find_stems_files(removed, use_cached=True) == [Path(path) for path in stems[:2]]
+    assert library.find_stems_files(removed, use_cached=True) == list(map(Path, stems[:2]))
 
     result = library.remove_track_files([removed, missing], delete_files=True)
 
@@ -402,7 +402,7 @@ def test_batch_writes_each_changed_file_once(folders: LibraryFolders, file_write
         assert not os.path.exists(removed), "track file deleted right away"
 
     assert sorted(file_writes) == sorted([DatabaseV2.FILENAME, "With.crate", "Without.crate"]), "each once"
-    new_paths = [relpath(p) for p in [new_first, new_second]]
+    new_paths = list(map(relpath, [new_first, new_second]))
     db_paths = track_paths(library.database)
     for path in new_paths:
         assert path in db_paths, "db path updated"
