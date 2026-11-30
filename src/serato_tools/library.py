@@ -20,6 +20,9 @@ from serato_tools.utils.crate_base import CrateBase
 if TYPE_CHECKING:
     from serato_tools.db_track_props import DbTrackTags
 
+# the extension of the file Serato keeps a track's stems in, beside the track
+STEMS_EXTENSION = ".serato-stems"
+
 
 @dataclass(frozen=True)
 class DbTrackTagsResult:
@@ -139,7 +142,7 @@ class Library:
         one. A name without the version (`A.serato-stems`) counts too. Lists the track's folder, so it finds them whether
         or not the track's own file exists.
         """
-        return StemsFinder().find(track_path)
+        return _StemsFinder().find(track_path)
 
     def _get_crate_files(self, crate_class: type[CrateBase]) -> list[str]:
         crates_dir = os.path.join(self.serato_dir, crate_class.DIR)
@@ -249,7 +252,7 @@ class Library:
         deleted: list[str] = []
         if delete_files:
             # one for every track, so each folder is listed once, however many of its tracks there are
-            stems = StemsFinder()
+            stems = _StemsFinder()
             for filepath in filepaths:
                 for path in (filepath, *stems.find(filepath)):
                     if os.path.exists(path):
@@ -352,12 +355,10 @@ class Library:
         return DeleteAnalysisResult(database_changed=changed, files_written=files_written)
 
 
-# the extension of the file Serato keeps a track's stems in, beside the track
-STEMS_EXTENSION = ".serato-stems"
-
-
-class StemsFinder:
+class _StemsFinder:
     """Finds tracks' stems files, listing each folder once, the first time one of its tracks is looked up.
+
+    Internal to the package, which shares it with the USB export: it can change in any release.
 
     Keep one for a pass over many tracks, which otherwise lists each track's folder once for every track in it. A
     folder's files are read only once, so a stems file added to it later isn't found.
@@ -397,6 +398,6 @@ class StemsFinder:
             by_name[name.casefold()].append(path)
             # Serato names it with the separation's version, `A.1.2.serato-stems` for `A.mp3`, so it's also the stems
             # of the track named without the version
-            if versioned := StemsFinder._VERSIONED_NAME.fullmatch(name):
+            if versioned := _StemsFinder._VERSIONED_NAME.fullmatch(name):
                 by_name[versioned[1].casefold()].append(path)
         return by_name

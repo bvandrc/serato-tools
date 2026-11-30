@@ -17,7 +17,7 @@ from tqdm import tqdm
 
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
-from serato_tools.library import Library, StemsFinder
+from serato_tools.library import Library, _StemsFinder
 from serato_tools.pref_files import CollapsedCrates, CrateOrder
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.utils import (
@@ -251,7 +251,7 @@ def _copy_tracks(dest_paths: Mapping[str, str], dest_drive_dir: str) -> set[str]
     meant_to_hold: set[str] = set()
     # one each for the library's folders and the drive's, so each folder is listed once, however many of its tracks
     # there are, rather than once for every track
-    src_stems, dst_stems = StemsFinder(), StemsFinder()
+    src_stems, dst_stems = _StemsFinder(), _StemsFinder()
 
     for track_path, dest_path in tqdm(dest_paths.items(), desc="Copying tracks", unit="track"):
         src_path = os.path.join(root, track_path)
