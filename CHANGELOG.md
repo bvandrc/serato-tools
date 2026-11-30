@@ -65,6 +65,10 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** Add `Crate.SUBCRATE_SEPARATOR` (`%%`) and `SmartCrate.SUBCRATE_SEPARATOR` (`≫≫`), which join a subcrate's name to its parents' in its filename and Serato's crate lists, and `split_crate_name` (`serato_tools.library`), which splits either kind's name into its parts.
 
+### Track Cues
+
+- **Fix:** `TrackCuesV2` grows the `Serato Markers2` tag to its next size when its contents would leave only one null byte after them, as Serato does, rather than keeping its size.
+
 ## [6.0.2] - 2026-11-24
 
 ### Smart Crates
