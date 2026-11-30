@@ -186,6 +186,7 @@ Both bases refuse unknown formats: `SeratoBinFile._check_version` rejects any `v
       - Every file is written before the database, which is saved once, in one `modify_tracks` pass.
     - **A track not in the database** only has its file's tags set, with a warning.
     - **Optional extra:** a method that changes track files imports what needs mutagen inside `_needs_track_tags_extra()`, so the rest of `Library` works without the `track_tags` extra.
+- **Crate names:** a subcrate's name holds its parents' before it, as its filename and the pref files say it, joined by the class's `SUBCRATE_SEPARATOR` (`Crate`'s `%%`, `SmartCrate`'s `≫≫`). Code splits one with `library.py`'s `split_crate_name`, which takes either kind's, and joins with the separator, rather than repeating the strings.
 - `pref_files.py` holds Serato's pref files that list crates by name: `CrateOrder` for its crate order file, `neworder.pref`, and `CollapsedCrates` for which crates its sidebar shows collapsed, `collapsed.pref`.
   - **Base:** they're UTF-16-BE text, not the bin container, so they subclass neither base above but their own, `_SeratoPrefFile`. It reads and writes them in binary, since a `\n` written as `\r\n` on Windows misaligns every UTF-16 character after it.
   - **A subclass** sets `FILENAME` (which sets `DEFAULT_FILE`, the default library's, as a `Path`) and implements `_parse` (the file's lines to its fields) and `_to_lines` (back). A loaded file keeps its own path, as a `Path`, in `path`.

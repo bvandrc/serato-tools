@@ -4,6 +4,7 @@ helpers."""
 from dataclasses import dataclass
 from pathlib import Path
 
+from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
 
 from test.helpers.bin_files import TEST_DATABASE, LibraryFolders
@@ -59,9 +60,9 @@ def write_library(root: Path, track_count: int = TRACK_COUNT) -> SyntheticLibrar
 
     step = max(1, track_count // CRATE_COUNT)
     crate_files = tuple(
-        # Serato names a subcrate's file with its parents' names, joined by %%
+        # Serato names a subcrate's file with its parents' names before it
         folders.make_crate(
-            f"{GENRES[c % len(GENRES)]}%%Crate {c}",
+            Crate.SUBCRATE_SEPARATOR.join([GENRES[c % len(GENRES)], f"Crate {c}"]),
             [track_paths[(c * step + t) % track_count] for t in range(min(CRATE_SIZE, track_count))],
         )
         for c in range(CRATE_COUNT)

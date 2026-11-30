@@ -19,7 +19,7 @@ from tqdm import tqdm
 
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
-from serato_tools.library import Library, StemsFinder, open_crate_file
+from serato_tools.library import Library, StemsFinder, open_crate_file, split_crate_name
 from serato_tools.pref_files import CollapsedCrates, CrateOrder
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.utils import (
@@ -40,8 +40,6 @@ from serato_tools.utils.warn import warn_deprecated
 
 # the folder on the drive the tracks go in, unless the caller names another
 DEFAULT_DEST_TRACKS_RELPATH = "Tracks"
-# the crate Serato keeps tracks with stems in, named so in the crate order, never inside a root crate
-_STEMS_CRATE_NAME = "Stems"
 
 
 def copy_crates_to_usb(
@@ -210,9 +208,11 @@ class _UsbExport:
 
         A smart crate's is the regular crate's it's exported as.
         """
-        # a smart crate's subcrate separator is ≫≫, a regular crate's %%
-        name = name.replace("≫≫", "%%")
-        return f"{self.dest_root_crate}%%{name}" if self.dest_root_crate else name
+        # exported as a regular crate, so a smart crate's separators become a regular crate's
+        parts = split_crate_name(name)
+        if self.dest_root_crate:
+            parts.insert(0, self.dest_root_crate)
+        return Crate.SUBCRATE_SEPARATOR.join(parts)
 
     def _load_pref_file[T: (CrateOrder, CollapsedCrates)](self, cls: type[T], missing_level: int) -> T | None:
         """The library's crate order or collapsed crates, or None if it has none, logged at `missing_level`, or if it
@@ -261,7 +261,8 @@ class _UsbExport:
         """
         crates: list[str] = []
         for crate in pref_file.crates:
-            if crate == _STEMS_CRATE_NAME:
+            # never inside a root crate
+            if crate == Library.STEMS_CRATE_NAME:
                 crates.append(crate)
             elif (name := self._dest_crate_name(crate)) in self.dest_crate_names:
                 crates.append(name)
@@ -353,11 +354,12 @@ class _UsbExport:
 
     @staticmethod
     def _with_parent_crates(names: Iterable[str]) -> set[str]:
-        """`names`, and the names of every crate they're subcrates of."""
+        """`names`, and the names of every crate they're subcrates of, each a regular crate's name on the drive."""
+        sep = Crate.SUBCRATE_SEPARATOR
         result: set[str] = set()
         for name in names:
-            parts = name.split("%%")
-            result.update("%%".join(parts[:i]) for i in range(1, len(parts) + 1))
+            parts = name.split(sep)
+            result.update(sep.join(parts[:i]) for i in range(1, len(parts) + 1))
         return result
 
 
