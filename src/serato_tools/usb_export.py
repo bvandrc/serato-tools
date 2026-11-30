@@ -374,6 +374,21 @@ def get_crate_files(pattern: str) -> list[str]:
     return list(map(str, Library(LOCAL_SERATO_DIR).find_crate_files(pattern)))
 
 
+def _find_serato_dir(path: Path) -> Path:
+    """The `_Serato_` folder `path` names: either that folder itself, or the drive or folder it's in.
+
+    On Windows, a bare drive letter like "D" names that drive's root. Raises FileNotFoundError if there's no such folder.
+    """
+    if platform.system() == "Windows" and len(str(path)) == 1:
+        path = Path(f"{path}:\\")
+    # upper(), as NTFS, FAT32, and exFAT match names ignoring case
+    if path.name.upper() != SERATO_DIR_NAME.upper():
+        path /= SERATO_DIR_NAME
+    if not path.is_dir():
+        raise FileNotFoundError(f"no Serato library folder: {path}")
+    return path
+
+
 def main():
     """The `serato_usb_export` CLI: exports the crates matching the patterns given to a drive, under `Tracks`."""
     # ruff: disable[PLC0415]
@@ -405,7 +420,7 @@ def main():
         type=Path,
         required=False,
         default=Path(LOCAL_SERATO_DIR),
-        help="The _Serato_ folder of the library to export from. Defaults to the home library, ~/Music/_Serato_",
+        help='The library to export from: its _Serato_ folder, or the drive it\'s on (e.g. "D" on Windows, "/Volumes/Music" on macOS). Defaults to the home library, ~/Music/_Serato_',
     )
     parser.add_argument(
         "-c",
@@ -431,6 +446,11 @@ def main():
         help=f"Delete every other file in the drive's {DEFAULT_DEST_TRACKS_RELPATH} folder, such as tracks since taken out of the crates",
     )
     args = Args(**vars(parser.parse_args()))
+
+    try:
+        args.source_dir = _find_serato_dir(args.source_dir)
+    except FileNotFoundError as e:
+        parser.error(str(e))
 
     library = Library(args.source_dir)
     crate_files: list[Path] = []
