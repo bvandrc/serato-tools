@@ -190,6 +190,10 @@ def test_rename_track_file(folders: LibraryFolders, bin_file_writes: list[str]):
     assert track_paths(crates["With.crate"]) == [new_path], "crate path updated"
     assert track_paths(crates["Smart.scrate"]) == [new_path], "smart crate path updated"
 
+    with mock.patch.object(SeratoBinFile, "__init__", autospec=True, side_effect=SeratoBinFile.__init__) as parse:
+        library.rename_track_file(dest, src)
+    assert parse.call_count == 0, "a second rename uses the files already parsed, rather than parsing them again"
+
 
 def test_rename_track_file_in_a_given_database(folders: LibraryFolders, bin_file_writes: list[str]):
     src, dest = folders.make_track("Old.mp3"), folders.music_path("New.mp3")
@@ -524,8 +528,12 @@ def test_set_db_tracks_tags_sets_each_its_own_values(folders: LibraryFolders, bi
     folders.add_to_database(red, blue)
     bin_file_writes.clear()
 
-    Library(folders.serato_dir).set_db_tracks_tags({red: {"color": Colors.RED}, blue: {"color": Colors.BLUE1}})
+    with mock.patch("serato_tools.db_track_props.Track", wraps=Track) as opened:
+        Library(folders.serato_dir).set_db_tracks_tags(
+            {red: {"color": Colors.RED, "title": "Red"}, blue: {"color": Colors.BLUE1, "title": "Blue"}}
+        )
 
+    assert sorted(call.args[0] for call in opened.call_args_list) == sorted([red, blue]), "each file opened once"
     assert bin_file_writes == [DatabaseV2.FILENAME], "database saved once for every track"
     colors = folders.db_values(DatabaseV2.Fields.COLOR)
     assert colors[relpath(red)] == RED_IN_DB

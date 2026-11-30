@@ -200,6 +200,7 @@ Console scripts are declared in `[project.scripts]` in `pyproject.toml` and poin
 ## Repository layout notes
 
 - **Test style:** the tests are pytest: plain test functions with bare `assert`s (with a message where it says what a check means), fixtures instead of setup methods, and `pytest.mark.parametrize` instead of loops over cases. A class groups tests only where they share a fixture of their own (`test_smart_crate.py`'s `TestCli`). A module's tests of a console script come last.
+- **Performance rules in the tests:** a documented rule about how much work something does (a file parsed once, a load that doesn't serialize, a `modify` limited to `files` that builds only those tracks) is pinned by counting that work, in the existing test of that behavior where there is one: a `mock.patch(..., wraps=...)`, or `autospec=True, side_effect=` the real method, then a check of `call_count` or the calls' arguments. Unlike the benchmarks, these run on every PR and every OS, and a regression that loops over every track fails one outright.
 - `test/conftest.py` — the shared fixtures:
   - `tmp_dir`: pytest's `tmp_path` as the `str` path `serato_tools` takes.
   - `new_crate`: a new, empty, unsaved crate at `Test.crate` in `tmp_dir`.
