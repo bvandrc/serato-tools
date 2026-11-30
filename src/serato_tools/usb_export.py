@@ -12,7 +12,7 @@ import shutil
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Final, overload
+from typing import Any, Final, overload
 
 from tqdm import tqdm
 
@@ -44,23 +44,36 @@ DEFAULT_DEST_TRACKS_RELPATH = "Tracks"
 
 @overload
 def copy_crates_to_usb(
+    *,
     crate_files: Iterable[StrPath],
     dest_drive_root: StrPath,
     dest_tracks_relpath: StrPath = DEFAULT_DEST_TRACKS_RELPATH,
     dest_root_crate: str | None = None,
     delete_unused_tracks: bool = False,
-    *,
     library: Library | None = None,
 ) -> None: ...
 
 
-# a call by the names until 6.0.2, deprecated, so that a type checker still accepts one. They're keyword-only since by
-# position the old and new names are the same arguments, which the overload above covers.
-# TODO(breaking): remove this overload, and those names from the implementation below
+# Deprecated calls, each in an overload so that a type checker still accepts it.
+# TODO(breaking): remove these overloads, and the implementation's *args and deprecated names
+# - by position, as until 6.0.2: delete_unused_tracks and library, which came later, only by name
 @overload
 def copy_crates_to_usb(
     crate_files: Iterable[StrPath],
+    dest_drive_root: StrPath,
+    dest_tracks_relpath: StrPath = DEFAULT_DEST_TRACKS_RELPATH,
+    dest_root_crate: str | None = None,
     *,
+    delete_unused_tracks: bool = False,
+    library: Library | None = None,
+) -> None: ...
+
+
+# - by the names until 6.0.2
+@overload
+def copy_crates_to_usb(
+    *,
+    crate_files: Iterable[StrPath],
     dest_drive_dir: StrPath,
     dest_tracks_dir: StrPath = DEFAULT_DEST_TRACKS_RELPATH,
     root_crate: str | None = None,
@@ -69,19 +82,7 @@ def copy_crates_to_usb(
 ) -> None: ...
 
 
-def copy_crates_to_usb(
-    crate_files: Iterable[StrPath],
-    dest_drive_root: StrPath | None = None,
-    dest_tracks_relpath: StrPath | None = None,
-    dest_root_crate: str | None = None,
-    delete_unused_tracks: bool = False,
-    *,
-    library: Library | None = None,
-    # the names until 6.0.2, deprecated
-    dest_drive_dir: StrPath | None = None,
-    dest_tracks_dir: StrPath | None = None,
-    root_crate: str | None = None,
-) -> None:
+def copy_crates_to_usb(*args: Any, **kwargs: Any) -> None:
     """Copies the crates in `crate_files`, and their tracks, to the drive whose top-level folder is `dest_drive_root`.
 
     - Every track goes in `dest_tracks_relpath`, a folder relative to `dest_drive_root` (or an absolute path on it),
@@ -103,10 +104,31 @@ def copy_crates_to_usb(
       as saved in its folder: call `library.save()` first to export changes it holds that aren't saved. The export
       changes only the copies it writes to the drive, never `library` or its files.
 
-    The names these arguments had until 6.0.2 (`dest_drive_dir`, `dest_tracks_dir`, and `root_crate`) still work, by
-    keyword, with a `DeprecationWarning`, until a future major release. Raises TypeError for an argument given by both
-    names, or a drive given by neither.
+    Pass each argument by name: passing them by position, or by the names they had until 6.0.2 (`dest_drive_dir`,
+    `dest_tracks_dir`, and `root_crate`), still works, with a `DeprecationWarning`, until the next major release. Raises
+    TypeError for an argument given by both names, or a drive given by neither.
     """
+    if args:
+        warn_deprecated(
+            "passing copy_crates_to_usb's arguments by position is deprecated, and the next major version will take "
+            "them only by name: pass each by name, such as crate_files=..."
+        )
+    _copy_crates_to_usb(*args, **kwargs)
+
+
+def _copy_crates_to_usb(
+    crate_files: Iterable[StrPath],
+    dest_drive_root: StrPath | None = None,
+    dest_tracks_relpath: StrPath | None = None,
+    dest_root_crate: str | None = None,
+    *,
+    delete_unused_tracks: bool = False,
+    library: Library | None = None,
+    dest_drive_dir: StrPath | None = None,
+    dest_tracks_dir: StrPath | None = None,
+    root_crate: str | None = None,
+) -> None:
+    """`copy_crates_to_usb`, taking its arguments by position or by name, and by the deprecated names."""
     dest_drive_root = _renamed_arg("dest_drive_root", dest_drive_root, "dest_drive_dir", dest_drive_dir)
     dest_tracks_relpath = _renamed_arg("dest_tracks_relpath", dest_tracks_relpath, "dest_tracks_dir", dest_tracks_dir)
     dest_root_crate = _renamed_arg("dest_root_crate", dest_root_crate, "root_crate", root_crate)
@@ -129,7 +151,7 @@ def _renamed_arg[T](name: str, value: T | None, old_name: str, old_value: T | No
     if value is not None:
         raise TypeError(f"copy_crates_to_usb() got {name} and its deprecated name, {old_name}: pass only {name}")
     warn_deprecated(
-        f"copy_crates_to_usb's {old_name} is deprecated and will be removed in a future major version, pass {name} instead"
+        f"copy_crates_to_usb's {old_name} is deprecated and will be removed in the next major version, pass {name} instead"
     )
     return old_value
 
