@@ -115,9 +115,9 @@ class _UsbExport:
             if not file.is_dir()
         )
         # the names of the exported crates on the drive, and of every crate they're subcrates of
-        self.drive_crate_names: Final = frozenset(_with_parents(name for _, name in self.crates))
+        self.drive_crate_names: Final = frozenset(self._with_parents(name for _, name in self.crates))
         # where on the drive each track goes, relative to its root, by its path as Serato stores it
-        self.dest_paths: Final[Mapping[str, str]] = _dest_track_paths(
+        self.dest_paths: Final[Mapping[str, str]] = self._dest_track_paths(
             [os.path.normpath(p) for crate, _ in self.crates for p in crate.get_track_paths()], dest_tracks_relpath
         )
 
@@ -300,37 +300,37 @@ class _UsbExport:
                 logger.error(f"couldn't delete {path}: {e}")
         remove_empty_folders(self.dest_tracks_path)
 
+    @staticmethod
+    def _dest_track_paths(track_paths: list[str], dest_tracks_relpath: StrPath) -> dict[str, str]:
+        """Where on the drive each of `track_paths` goes, relative to its root, by its path as Serato stores it.
 
-def _dest_track_paths(track_paths: list[str], dest_tracks_relpath: StrPath) -> dict[str, str]:
-    """Where on the drive each of `track_paths` goes, relative to its root, by its path as Serato stores it.
+        Each goes in `dest_tracks_relpath`, unless an earlier one has its filename, when it goes in a subfolder named after
+        its own folder. Filenames are compared ignoring case, as a drive formatted FAT32 or exFAT does.
+        """
+        # strings, as Serato's stored track paths stay: three Paths per track made this four times slower
+        dest_paths: dict[str, str] = {}
+        taken: set[str] = set()
+        for path in track_paths:
+            if path in dest_paths:
+                continue
+            basename = os.path.basename(path)  # noqa: PTH119
+            dest = os.path.join(dest_tracks_relpath, basename)  # noqa: PTH118
+            folder = os.path.basename(os.path.dirname(path)) or "_"  # noqa: PTH119, PTH120
+            subfolders = itertools.chain([folder], (f"{folder} ({n})" for n in itertools.count(2)))
+            while dest.casefold() in taken:
+                dest = os.path.join(dest_tracks_relpath, next(subfolders), basename)  # noqa: PTH118
+            taken.add(dest.casefold())
+            dest_paths[path] = dest
+        return dest_paths
 
-    Each goes in `dest_tracks_relpath`, unless an earlier one has its filename, when it goes in a subfolder named after
-    its own folder. Filenames are compared ignoring case, as a drive formatted FAT32 or exFAT does.
-    """
-    # strings, as Serato's stored track paths stay: three Paths per track made this four times slower
-    dest_paths: dict[str, str] = {}
-    taken: set[str] = set()
-    for path in track_paths:
-        if path in dest_paths:
-            continue
-        basename = os.path.basename(path)  # noqa: PTH119
-        dest = os.path.join(dest_tracks_relpath, basename)  # noqa: PTH118
-        folder = os.path.basename(os.path.dirname(path)) or "_"  # noqa: PTH119, PTH120
-        subfolders = itertools.chain([folder], (f"{folder} ({n})" for n in itertools.count(2)))
-        while dest.casefold() in taken:
-            dest = os.path.join(dest_tracks_relpath, next(subfolders), basename)  # noqa: PTH118
-        taken.add(dest.casefold())
-        dest_paths[path] = dest
-    return dest_paths
-
-
-def _with_parents(names: Iterable[str]) -> set[str]:
-    """`names`, and the names of every crate they're subcrates of."""
-    result: set[str] = set()
-    for name in names:
-        parts = name.split("%%")
-        result.update("%%".join(parts[:i]) for i in range(1, len(parts) + 1))
-    return result
+    @staticmethod
+    def _with_parents(names: Iterable[str]) -> set[str]:
+        """`names`, and the names of every crate they're subcrates of."""
+        result: set[str] = set()
+        for name in names:
+            parts = name.split("%%")
+            result.update("%%".join(parts[:i]) for i in range(1, len(parts) + 1))
+        return result
 
 
 # TODO(breaking): remove, as deprecated in favor of Library.find_crate_files
