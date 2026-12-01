@@ -30,6 +30,8 @@ The same day, the two checks this one replaced found the same: `check_duplicate_
 
 ## `check_path_normalization`
 
+2026-12-01, on 6.0.4, Serato DJ Pro 3.3.5, Windows: passed. serato-tools found each track by its path with the accents decomposed, where Serato stored them composed, and Serato showed the comment it set, the track it removed gone, and the crate listing the track it added twice once.
+
 ## `check_usb_export`
 
 2026-11-30, exported on Windows 11 with Serato DJ Pro 3.3.5, checked in Serato DJ Pro 3.2.4 on another computer, twice:
