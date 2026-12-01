@@ -90,6 +90,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Feature:** `Library.remove_track_files` takes `missing_ok`, and with `delete_files=True, missing_ok=False` raises `FileNotFoundError` for track files that don't exist, before changing anything.
 - **Feature:** Add `Library.find_stems_files(track_path)`, which finds the stems files Serato keeps beside a track.
   - For many tracks, pass `use_cached=True`, or keep one `StemsFinder`, to list each folder only once.
+- **Docs:** Add how to have Serato separate a track's stems again: delete its stems files, keeping it in the Stems crate.
 - **Feature:** Add `Library.find_crate_files(pattern)`, which finds the library's crate and smart crate files by name, with a glob or a regex.
 - **Feature:** Add `open_crate_file(file)` (`serato_tools.library`), which opens a crate or smart crate file as a `Crate` or `SmartCrate`, by its extension.
 - **Feature:** `Library` also takes the drive or folder its `_Serato_` folder is in (e.g. `Library("/Volumes/Music")`).

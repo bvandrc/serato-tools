@@ -17,6 +17,7 @@
   - [Modifying the database file](#modifying-the-database-file)
   - [Listing corrupt tracks](#listing-corrupt-tracks)
   - [Having Serato analyze tracks again](#having-serato-analyze-tracks-again)
+  - [Having Serato separate a track's stems again](#having-serato-separate-a-tracks-stems-again)
   - [Exporting crates to USB](#exporting-crates-to-usb)
   - [Analyzing and setting a dynamic beatgrid](#analyzing-and-setting-a-dynamic-beatgrid)
   - [Changing several of a track's tags at once](#changing-several-of-a-tracks-tags-at-once)
@@ -174,6 +175,21 @@ Library().delete_analysis(["/Users/Username/Music/Dubstep/Raaket - ILL.mp3"])
 ```
 
 `DatabaseV2.set_unanalyzed` works as well to trigger re-analysis, but only marks them in the database, leaving the files as they are until Serato analyzes them. A file that keeps its beatgrid keeps it only if Serato's "Set Beatgrid" analysis setting is off, which applies when it analyzes a track on load too.
+
+### Having Serato separate a track's stems again
+
+For a track whose audio changed, since Serato otherwise keeps using the stems it separated from the old audio. Delete the track's stems files, and leave the track in the Stems crate:
+
+```python
+from serato_tools.library import Library
+
+for stems_file in Library().find_stems_files("/Users/Username/Music/Dubstep/Raaket - ILL.mp3"):
+    stems_file.unlink()
+```
+
+Serato then separates the stems again when the track is next loaded, but not on its own before that. Tried in Serato DJ Pro 3.3.5 on Windows 11, neither of these got it to start sooner:
+- Setting the database's has-stems flag (`bstm`) to false, with the track still in the Stems crate.
+- Removing the track from the Stems crate, keeping `bstm`. To Serato the track then had no stems, as if never separated.
 
 ### Exporting crates to USB
 
