@@ -28,19 +28,34 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### USB Export
 
-- **[BREAKING]** `copy_crates_to_usb`'s arguments after `crate_files` are keyword-only, and the old names of three of them, deprecated in 6.1.0, are removed: `dest_drive_dir`, `dest_tracks_dir`, and `root_crate`.
-  - **Upgrading:** Pass them by name, as `dest_drive_root`, `dest_tracks_relpath`, and `dest_root_crate`.
-- **[BREAKING] Removed:** `usb_export.get_crate_files(pattern)`, deprecated in 6.1.0.
+- **[BREAKING]** `copy_crates_to_usb`'s arguments after `crate_files` are keyword-only, and three are renamed to say where each is on the drive:
+  - `dest_drive_dir` → `dest_drive_root`: the drive's top-level folder.
+  - `dest_tracks_dir` → `dest_tracks_relpath`: a folder relative to it, which now defaults to `Tracks`, as the CLI uses.
+  - `root_crate` → `dest_root_crate`: the crate on the drive that every exported crate goes in (optional). The CLI's `--root_crate` is unchanged.
+  - **Upgrading:** Pass them by name, under the new names.
+- **[BREAKING] Removed:** `usb_export.get_crate_files(pattern)`, deprecated in 6.2.0.
   - **Upgrading:** Use `Library().find_crate_files(pattern)`.
 - **[BREAKING] Removed (CLI):** The CLI's `--drive_dir` and `--crate_matcher`, the other names of `--drive` and `--crates`.
   - **Upgrading:** Use `--drive` (or `-d`) and `--crates` (or `-c`).
+- **Feature:** Export a library other than the home one: `copy_crates_to_usb` takes an optional `library`, and the CLI takes `--source`, the library's `_Serato_` folder or the drive it's on (e.g. `D` or `/Volumes/Music`).
+  - Call `library.save()` first to include its unsaved changes.
+- **Feature:** `delete_unused_tracks` on `copy_crates_to_usb`, and `--delete_unused_tracks` in the CLI, delete the other files in the drive's tracks folder, such as tracks no exported crate uses.
+- **Feature:** The drive keeps which crates are collapsed.
+- **Fix:** Stems files named with their separation's version, as Serato names them (`Track.1.2.serato-stems`), are copied with their track, and a track with more than one has them all copied, rather than failing the export.
+- **Fix:** A tracks folder given as an absolute path on the drive has its tracks' paths stored relative to the drive.
+  - Before, on macOS, `/Volumes/USB/Tracks` was stored as `Volumes/USB/Tracks/...`.
+  - A tracks folder that isn't on the drive raises `ValueError` before anything is written.
+- **Performance:** Exports are faster, and exporting again to a FAT32 or exFAT drive is much faster when few tracks have changed, since unchanged tracks are no longer read in full.
 
 ### Library
 
-- **[BREAKING]** `Library.remove_track_files` requires `delete_files`, which leaving out was deprecated in 6.1.0.
+- **[BREAKING]** `Library.remove_track_files` requires `delete_files`, which leaving out was deprecated in 6.2.0.
   - **Upgrading:** Pass `delete_files=True` where you left it out, which deletes the track files, as it did without it.
+- **Fix:** `Library.rename_track_file` renames a track's stems files with it, and it and `remove_track_files` update Serato's Stems crate too.
+  - So Serato no longer separates a renamed track's stems again, or adds the old or removed track back to the library.
 - **[BREAKING]** `Library.rename_track_file` returns a `RenameTrackFileResult` rather than a list: the list as `library_files_changed`, and the files it renamed as `files_renamed`.
   - **Upgrading:** Read `.library_files_changed` where you used the list.
+- **Feature:** Add `Library.stems_crate`, the library's Stems crate.
 
 ### Database / Crates
 
@@ -62,36 +77,6 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Library
 
-- **Fix:** `Library.rename_track_file` renames the track's stems files with it, and it and `remove_track_files` update Serato's Stems crate too.
-  - So Serato keeps a renamed track's stems rather than separating them again, and no longer adds the old or removed track back to the library.
-  - `rename_track_file` raises `FileExistsError`, changing nothing, if a stems file's new name is taken.
-- **Feature:** Add `Library.stems_crate`, the library's Stems crate, which `Library.save()` saves with the rest.
-- **Docs:** Show how to have Serato analyze a track's stems again, and how Serato keeps them (`docs/stems.md`).
-
-## [6.1.0] - 2026-12-01
-
-### USB Export
-
-- **Feature:** Export a library other than the home one: `copy_crates_to_usb` takes an optional `library`, and the CLI takes `--source`, the library's `_Serato_` folder or the drive it's on (e.g. `D` or `/Volumes/Music`).
-  - Call `library.save()` first to include its unsaved changes.
-- **Feature:** `delete_unused_tracks` on `copy_crates_to_usb`, and `--delete_unused_tracks` in the CLI, delete the other files in the drive's tracks folder, such as tracks no exported crate uses.
-- **Feature:** The drive keeps which crates are collapsed.
-- **Feature:** `copy_crates_to_usb`'s tracks folder defaults to `Tracks`, as the CLI's does.
-- **Fix:** Stems files named with their separation's version, as Serato names them (`Track.1.2.serato-stems`), are copied with their track, and a track with more than one has them all copied, rather than failing the export.
-- **Fix:** A tracks folder given as an absolute path on the drive has its tracks' paths stored relative to the drive.
-  - Before, on macOS, `/Volumes/USB/Tracks` was stored as `Volumes/USB/Tracks/...`.
-  - A tracks folder that isn't on the drive raises `ValueError` before anything is written.
-- **Fix:** A track that crates list under paths differing only in case is copied to the drive once, rather than once per spelling.
-- **Performance:** Exports are faster, and exporting again to a FAT32 or exFAT drive is much faster when few tracks have changed, since unchanged tracks are no longer read in full.
-- **Deprecated:** `copy_crates_to_usb`'s `dest_drive_dir`, `dest_tracks_dir`, and `root_crate`, renamed to say where each is on the drive:
-  - `dest_drive_dir` → `dest_drive_root`: the drive's top-level folder.
-  - `dest_tracks_dir` → `dest_tracks_relpath`: a folder relative to it.
-  - `root_crate` → `dest_root_crate`: the crate on the drive that every exported crate goes in (optional). The CLI's `--root_crate` is unchanged.
-  - The old names still work, with a `DeprecationWarning`, until 7.0.
-- **Deprecated:** `usb_export.get_crate_files(pattern)`, in favor of `Library().find_crate_files(pattern)`.
-
-### Library
-
 - **Feature:** `Library.remove_track_files` takes `delete_files`: `True` deletes the track files, and `False` removes the tracks from the library but keeps their files.
   - **Deprecated:** Leaving it out, which deletes them as before. 7.0 requires it.
 - **Feature:** `Library.remove_track_files` takes `missing_ok`: with `delete_files=True, missing_ok=False`, it raises `FileNotFoundError` for track files that don't exist, before changing anything.
@@ -104,6 +89,12 @@ Each release groups its changes by the part of the package they're in. Within ea
   - For many tracks, pass `use_cached=True`, or keep one `StemsFinder`, to list each folder only once.
 - **Feature:** Add `Library.STEMS_CRATE_NAME`, the name Serato's crate order lists the Stems crate by (`Stems`).
 
+### USB Export
+
+- **Deprecated:** `usb_export.get_crate_files(pattern)`, in favor of `Library().find_crate_files(pattern)`.
+
+## [6.1.0] - 2026-12-01
+
 ### Pref Files
 
 - **Feature:** Add `CrateOrder` and `CollapsedCrates` (`serato_tools.pref_files`), which read and write Serato's crate order (`neworder.pref`) and which crates its sidebar shows collapsed (`collapsed.pref`).
@@ -113,7 +104,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 ### General
 
 - **Feature:** Every function and method that takes a file or folder path now also takes a `pathlib.Path` or any other path object, not only a `str`.
-  - The paths it gives back are still `str`s, apart from those of the functions this version adds, such as `Library.find_crate_files`, which give `pathlib.Path`s.
+  - The paths it gives back are still `str`s, apart from those of the names this version adds, such as a pref file's `filepath` and a track's `abspath`, which are `pathlib.Path`s.
 
 ### Database / Crates
 
