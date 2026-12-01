@@ -683,10 +683,10 @@ class SeratoBinFile:
 
         Given `files`, only those tracks are passed to `func`, and the rest are skipped after reading just their path,
         which is much faster on a large library. A path in `files` matches its track whatever its case or Unicode
-        normalization, as a drive matches names. Raises as `check_value` does for a value a changed track's field can't
-        hold. If this or `func` raises for any track, no track is changed.
+        normalization. Raises as `check_value` does for a value a changed track's field can't hold. If this or `func`
+        raises for any track, no track is changed.
         """
-        # matched as a drive matches names, ignoring case and Unicode normalization
+        # case, as NTFS, FAT32, and exFAT ignore it, and normalization, as macOS gives names decomposed
         relpaths = None if files is None else {path_match_key(SeratoBinFile.get_relative_path(f)) for f in files}
         replaced: list[tuple[int, SeratoBinFile.EntryList]] = []
         for i, value in self._entry_lists(SeratoBinFile.Fields.TRACK):
