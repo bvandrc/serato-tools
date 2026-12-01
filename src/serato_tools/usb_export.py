@@ -146,14 +146,11 @@ class _UsbExport:
         )
         # the names of the exported crates on the drive, and of every crate they're subcrates of
         self.dest_crate_names: Final = frozenset(self._with_parent_crates(c.dest_name for c in self.crates))
-        # each crate's tracks by their absolute paths: a crate stores them relative to the drive its library is on,
-        # which may not be the home library's
-        track_abspaths: list[str] = []
-        for c in self.crates:
-            root = os.fspath(c.crate.track_path_root)
-            track_abspaths += [self._track_abspath(root, relpath) for relpath in c.crate.get_track_relpaths()]
-        # where on the drive each track goes, relative to its root, by the track's absolute path
-        self.dest_paths: Final[Mapping[str, str]] = self._dest_track_paths(track_abspaths, dest_tracks_relpath)
+        # where on the drive each track goes, relative to its root, by the track's absolute path: a crate stores its
+        # tracks' paths relative to the drive its library is on, which may not be the home library's
+        self.dest_paths: Final[Mapping[str, str]] = self._dest_track_paths(
+            [path for c in self.crates for path in self._track_abspaths(c.crate)], dest_tracks_relpath
+        )
 
         # checked before anything is written, so deleting what the export doesn't hold deletes only unused tracks
         if delete_unused_tracks:
@@ -357,6 +354,12 @@ class _UsbExport:
             except OSError as e:
                 logger.error(f"couldn't delete {path}: {e}")
         remove_empty_folders(self.dest_tracks_path)
+
+    @staticmethod
+    def _track_abspaths(file: SeratoBinFile) -> list[str]:
+        """The absolute path of each of `file`'s tracks, as `_track_abspath` gives it, reading its root once."""
+        root = os.fspath(file.track_path_root)
+        return [_UsbExport._track_abspath(root, relpath) for relpath in file.get_track_relpaths()]
 
     @staticmethod
     def _track_abspath(root: str, relpath: str) -> str:
