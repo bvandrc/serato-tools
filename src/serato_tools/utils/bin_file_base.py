@@ -26,28 +26,34 @@ from typing import (
 
 from serato_tools.utils import StrPath, logger
 from serato_tools.utils.files import path_match_key
-from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR
+from serato_tools.utils.serato_dir import DEFAULT_TRACK_PATH_ROOT
 
-# the default library's drive, which track paths without one are on: read once, as _abspath_str runs per track
-_SERATO_DRIVE = DEFAULT_SERATO_DIR.drive
+# the folder track paths are relative to, as the str the conversions take: read once, as they run per track
+_TRACK_PATH_ROOT = os.fspath(DEFAULT_TRACK_PATH_ROOT)
 
 
-def _relpath_str(filepath: StrPath) -> str:
-    """`filepath` as Serato stores a track path: without its drive or leading slash, and `/`-separated."""
+def _relpath_str(filepath: StrPath, root: str) -> str:
+    """`filepath` as Serato stores a track path: relative to `root`, and `/`-separated.
+
+    A path outside `root` just has its drive dropped.
+    """
     # strings rather than Path, which costs far more per track and doesn't collapse ".." as normpath does
-    path = os.path.splitdrive(filepath)[1]
-    relpath = os.path.normpath(path).replace(os.path.sep, "/").lstrip("/")
-    return relpath  # noqa: RET504
+    path = os.path.normpath(filepath)
+    # with a trailing separator, so "/Volumes/USB" doesn't match "/Volumes/USB2/..."
+    root_prefix = os.path.join(os.path.normpath(root), "")  # noqa: PTH118
+    if os.path.normcase(path).startswith(os.path.normcase(root_prefix)):
+        path = path[len(root_prefix) :]
+    return os.path.splitdrive(path)[1].replace(os.path.sep, "/").lstrip("/")
 
 
-def _abspath_str(filepath: StrPath) -> str:
+def _abspath_str(filepath: StrPath, root: str) -> str:
     """The absolute, normalized form of a track path, as a `str`: kept if it has a drive or UNC share, otherwise
-    resolved from the root of the default library's drive."""
+    resolved from `root`."""
     # strings rather than Path, which costs far more per track and doesn't collapse ".." as normpath does
     path = os.fspath(filepath)
     # with no drive, splitdrive's path half is the whole of filepath, so filepath serves both branches
     drive = os.path.splitdrive(path)[0]
-    return os.path.normpath(path if drive else os.path.join(_SERATO_DRIVE, os.sep, path))  # noqa: PTH118
+    return os.path.normpath(path if drive else os.path.join(root, path))  # noqa: PTH118
 
 
 class DataTypeError(Exception):
@@ -477,7 +483,7 @@ class SeratoBinFile:
         @property
         def abspath(self) -> Path:
             """The track file's absolute path: its `relpath` on the default library's drive (`DEFAULT_SERATO_DIR`'s)."""
-            return Path(_abspath_str(self.relpath))
+            return Path(_abspath_str(self.relpath, _TRACK_PATH_ROOT))
 
         def set_value(self, field: str, value: "SeratoBinFile.Value"):
             """Sets `field` to `value`.
@@ -501,7 +507,7 @@ class SeratoBinFile:
 
         def set_path(self, path: StrPath):
             """Points the track at `path`, stored without its drive, as Serato stores paths."""
-            self.set_value(self.path_key, _relpath_str(path))
+            self.set_value(self.path_key, _relpath_str(path, _TRACK_PATH_ROOT))
 
     def _get_track(self, entries: "SeratoBinFile.EntryList"):
         return SeratoBinFile.Track(entries, path_key=self.TRACK_PATH_KEY)
@@ -785,7 +791,7 @@ class SeratoBinFile:
 
     def get_relative_path(self, filepath: StrPath) -> str:
         """`filepath` as this file stores a track path: without its drive or leading slash, and `/`-separated."""
-        return _relpath_str(filepath)
+        return _relpath_str(filepath, _TRACK_PATH_ROOT)
 
     def get_abspath(self, filepath: StrPath) -> Path:
         """The absolute, normalized path of a track file, given its path as this file stores it or any other.
@@ -796,7 +802,7 @@ class SeratoBinFile:
 
         Doesn't check that the file exists.
         """
-        return Path(_abspath_str(filepath))
+        return Path(_abspath_str(filepath, _TRACK_PATH_ROOT))
 
     def get_entries(self, track_matcher: str | Pattern[str] | None = None) -> Generator[EntryFull, None, None]:
         """Each entry with its field's readable name, as is each entry in a nested entry list.
@@ -877,7 +883,7 @@ class SeratoBinFile:
                 if field == self.TRACK_PATH_KEY:
                     maybe_new_val = expect_type(maybe_new_val, str, field)
                     # a str rather than a Path, as modify is often called in a caller's own loop over tracks
-                    if not os.path.exists(_abspath_str(maybe_new_val)):  # noqa: PTH110
+                    if not os.path.exists(_abspath_str(maybe_new_val, _TRACK_PATH_ROOT)):  # noqa: PTH110
                         raise FileNotFoundError(f"set track location to {maybe_new_val}, but doesn't exist")
                     maybe_new_val = self.get_relative_path(maybe_new_val)
 
