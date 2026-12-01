@@ -74,7 +74,7 @@ The package handles two unrelated Serato binary formats. Nearly everything else 
 - **Value types:** **the value type is derived from the first character of the field name**, not from any type byte: `o`/`r` → nested struct, `p`/`t` → UTF-16-BE text, `b` → bool, `s` → u16, `u` → u32. `vrsn` is special-cased as text.
 
 Subclasses (`DatabaseV2`, `CrateBase` → `Crate` / `SmartCrate`):
-- **Required attributes:** they must define `TESTED_VERSIONS`, `TRACK_PATH_KEY`, and `DEFAULT_ENTRIES`; the constructor raises `AttributeError` if any is missing.
+- **Required attributes:** they must define `TESTED_VERSIONS`, `TRACK_PATH_FIELD`, and `DEFAULT_ENTRIES`; the constructor raises `AttributeError` if any is missing.
 - **Field names:**
   - Common ones live in the `SeratoBinFile.Fields` StrEnum. Fields whose meaning is only guessed are listed in a comment there, unnamed, rather than given a name that may be wrong.
   - The smart-crate-only fields (rules and their values) live in `SmartCrate.RuleFields`.
