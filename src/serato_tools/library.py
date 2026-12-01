@@ -27,7 +27,7 @@ if TYPE_CHECKING:
 STEMS_EXTENSION = ".serato-stems"
 # a stems file's name without its extension, as the track's name and the separation's version after it. The version is
 # two numbers, so another track's never matches: A.1.mp3's A.1.1.2.serato-stems has three after "A".
-_VERSIONED_STEMS_NAME = re.compile(r"(.*)(\.\d+\.\d+)")
+_VERSIONED_STEMS_NAME = re.compile(r"(?P<track>.*)(?P<version>\.\d+\.\d+)")
 
 _SUBCRATE_SEPARATOR_RE = re.compile("|".join(map(re.escape, (Crate.SUBCRATE_SEPARATOR, SmartCrate.SUBCRATE_SEPARATOR))))
 
@@ -486,7 +486,9 @@ def _renamed_stems_file(stems_file: Path, track: Path, dest: Path) -> Path:
     # its version, unless it's named without one, as the track: A.1.2.serato-stems belongs to A.mp3 by its version,
     # but to A.1.2.mp3 without one
     versioned = _VERSIONED_STEMS_NAME.fullmatch(stems_file.stem)
-    version = versioned[2] if versioned and path_match_key(versioned[1]) == path_match_key(track.stem) else ""
+    version = (
+        versioned["version"] if versioned and path_match_key(versioned["track"]) == path_match_key(track.stem) else ""
+    )
     return dest.with_name(dest.stem + version + stems_file.suffix)
 
 
@@ -533,5 +535,5 @@ class StemsFinder:
             # Serato names it with the separation's version, `A.1.2.serato-stems` for `A.mp3`, so it's also the stems
             # of the track named without the version
             if versioned := _VERSIONED_STEMS_NAME.fullmatch(name):
-                by_name[path_match_key(versioned[1])].append(path)
+                by_name[path_match_key(versioned["track"])].append(path)
         return by_name
