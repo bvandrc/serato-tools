@@ -39,7 +39,7 @@ def read_pref_file(path: Path) -> list[str]:
 
 @dataclass
 class Export(LibraryFolders):
-    """A local library and music folder, and a drive to export them to."""
+    """A source library and music folder, and a drive to export them to."""
 
     drive: Path
 
@@ -49,7 +49,7 @@ class Export(LibraryFolders):
 
     @property
     def library(self) -> Library:
-        """The local library, to export from."""
+        """The source library, to export from."""
         return Library(self.serato_dir)
 
     def copy_to_drive(
@@ -60,7 +60,7 @@ class Export(LibraryFolders):
         dest_root_crate: str | None = None,
         delete_unused_tracks: bool = False,
     ):
-        """Exports `crate_files` from the local library to the drive, with its tracks in `tracks_dir`."""
+        """Exports `crate_files` from the source library to the drive, with its tracks in `tracks_dir`."""
         usb_export.copy_crates_to_usb(
             library=self.library,
             crate_files=crate_files,
@@ -669,7 +669,7 @@ def test_copy_crates_to_usb_leaves_the_library_as_it_was(export: Export):
     )
 
     assert not database.has_changed, "the Library's database still points at the local tracks"
-    assert not any(c.has_changed for c in crates), "the Library's crates still point at the local tracks"
+    assert not any(c.has_changed for c in crates), "the Library's crates still point at the source tracks"
     assert {file: file.read_bytes() for file in saved} == saved, "the library's files as they were"
 
 
