@@ -33,6 +33,12 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Feature:** Add `find_serato_dir(path)` (`serato_tools.utils.serato_dir`), which finds a library's `_Serato_` folder given it or the drive or folder it's in.
 - **Feature:** `serato_tools.utils.serato_process.serato_is_running()` says whether Serato DJ is open, so a script can check before saving the library, which Serato overwrites when it closes.
 
+### Library / Database / Crates / USB Export
+
+- **Feature:** Support libraries on an external drive (e.g. `E:\_Serato_` or `/Volumes/USB/_Serato_`), whose track paths Serato stores relative to that drive's root rather than the home library's drive.
+  - Each database and crate finds that root from where its file is, as `track_root`, and so does a `Library`.
+  - `Library`'s methods, and `copy_crates_to_usb` given such a library as `library`, find and change its tracks there.
+
 ### USB Export
 
 - **[BREAKING]** `copy_crates_to_usb`'s arguments after `crate_files` are keyword-only, and three are renamed to say where each is on the drive:

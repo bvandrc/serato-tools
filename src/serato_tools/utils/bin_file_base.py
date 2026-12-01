@@ -26,10 +26,27 @@ from typing import (
 
 from serato_tools.utils import StrPath, logger
 from serato_tools.utils.files import path_match_key
-from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR
+from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR, containing_serato_dir
 
 # the folder the default library's track paths are relative to, as Serato stores them: the root of the drive it's on
 DEFAULT_TRACK_ROOT = Path(DEFAULT_SERATO_DIR.drive, os.sep)
+
+
+def get_track_root(file: StrPath) -> Path:
+    """The folder that the track paths in a Serato library file are relative to.
+
+    Serato stores track paths relative to the root of the drive its `_Serato_` folder is on: `E:\\` or `/Volumes/<drive>`
+    for a library on an external drive, or the system drive's root for the home library (`~/Music/_Serato_`). A file
+    outside any `_Serato_` folder is taken as the home library's.
+    """
+    serato_dir = containing_serato_dir(file)
+    if serato_dir is None:
+        return DEFAULT_TRACK_ROOT
+    # an external drive keeps its _Serato_ folder at the drive's root, while the home library keeps it in the user's
+    # Music folder, so the folder holding _Serato_ is a mount point only for an external drive
+    if serato_dir.parent.is_mount():
+        return serato_dir.parent
+    return Path(serato_dir.drive, os.sep)
 
 
 def _relpath_str(filepath: StrPath, root: StrPath) -> str:
@@ -223,6 +240,9 @@ class SeratoBinFile:
         path = Path(file)
         # abspath, since unlike Path.absolute it collapses "..", and unlike Path.resolve it doesn't follow symlinks
         self._filepath = Path(os.path.abspath(path))  # noqa: PTH100
+        # the folder this file's track paths are relative to: the root of the drive its library is on, kept as a str,
+        # which each track's conversions take, faster than a Path
+        self._track_root = os.fspath(get_track_root(self._filepath))
 
         # every value's type matches its field's, as checked wherever one comes in (parsing, JSON, set_value), so
         # code reading a value can rely on its field's type rather than check it
@@ -465,10 +485,15 @@ class SeratoBinFile:
     class Track(EntryListCls):
         """A track's entry, with its path as stored (`relpath`: no drive, `/`-separated) read from `path_key`."""
 
-        def __init__(self, entries: "SeratoBinFile.EntryList", path_key: str):
+        def __init__(self, entries: "SeratoBinFile.EntryList", path_key: str, track_root: StrPath = DEFAULT_TRACK_ROOT):
+            """`track_root` is the folder the track's path is relative to, the default library's drive root if
+            not given.
+            """
             super().__init__(entries)
 
             self._path_key = path_key
+            # a str, which _abspath_str joins faster for every track than a Path
+            self._track_root = os.fspath(track_root)
 
         @property
         def path_key(self) -> str:
@@ -481,9 +506,14 @@ class SeratoBinFile:
             return self.get_value(self.path_key, str)
 
         @property
+        def track_root(self) -> Path:
+            """The folder the track's path is relative to: the root of the drive its library is on."""
+            return Path(self._track_root)
+
+        @property
         def abspath(self) -> Path:
-            """The track file's absolute path: its `relpath` on the default library's drive (`DEFAULT_SERATO_DIR`'s)."""
-            return Path(_abspath_str(self.relpath, DEFAULT_TRACK_ROOT))
+            """The track file's absolute path: its `relpath` resolved from `track_root`."""
+            return Path(_abspath_str(self.relpath, self._track_root))
 
         def set_value(self, field: str, value: "SeratoBinFile.Value"):
             """Sets `field` to `value`.
@@ -506,11 +536,11 @@ class SeratoBinFile:
             return super().remove_field(field)
 
         def set_path(self, path: StrPath):
-            """Points the track at `path`, stored without its drive, as Serato stores paths."""
-            self.set_value(self.path_key, _relpath_str(path, DEFAULT_TRACK_ROOT))
+            """Points the track at `path`, stored relative to `track_root`, as Serato stores paths."""
+            self.set_value(self.path_key, _relpath_str(path, self._track_root))
 
     def _get_track(self, entries: "SeratoBinFile.EntryList"):
-        return SeratoBinFile.Track(entries, path_key=self.TRACK_PATH_KEY)
+        return SeratoBinFile.Track(entries, path_key=self.TRACK_PATH_KEY, track_root=self._track_root)
 
     @staticmethod
     def _get_entry_value(entries: "SeratoBinFile.EntryList", field: str) -> "SeratoBinFile.ValueOrNone":
@@ -636,6 +666,15 @@ class SeratoBinFile:
     def filepath(self) -> Path:
         """The file's absolute path."""
         return self._filepath
+
+    @property
+    def track_root(self) -> Path:
+        """The folder this file's track paths are relative to: the root of the drive its library is on.
+
+        That's the drive's mount point for a library on an external drive (`E:\\`, `/Volumes/USB`), otherwise the root
+        of the system drive, the home library's.
+        """
+        return Path(self._track_root)
 
     @property
     def has_changed(self) -> bool:
@@ -790,19 +829,21 @@ class SeratoBinFile:
             )
 
     def get_relative_path(self, filepath: StrPath) -> str:
-        """`filepath` as this file stores a track path: without its drive or leading slash, and `/`-separated."""
-        return _relpath_str(filepath, DEFAULT_TRACK_ROOT)
+        """`filepath` as this file stores a track path: relative to its `track_root`, and `/`-separated.
+
+        A path outside `track_root` (on another drive) just has its drive dropped.
+        """
+        return _relpath_str(filepath, self._track_root)
 
     def get_abspath(self, filepath: StrPath) -> Path:
         """The absolute, normalized path of a track file, given its path as this file stores it or any other.
 
         - A path with a drive or UNC share keeps it.
-        - A path without one, which is how Serato stores track paths, is resolved from the root of the default
-          library's drive (`DEFAULT_SERATO_DIR`'s).
+        - A path without one, which is how Serato stores track paths, is resolved from this file's `track_root`.
 
         Doesn't check that the file exists.
         """
-        return Path(_abspath_str(filepath, DEFAULT_TRACK_ROOT))
+        return Path(_abspath_str(filepath, self._track_root))
 
     def get_entries(self, track_matcher: str | Pattern[str] | None = None) -> Generator[EntryFull, None, None]:
         """Each entry with its field's readable name, as is each entry in a nested entry list.
@@ -883,7 +924,7 @@ class SeratoBinFile:
                 if field == self.TRACK_PATH_KEY:
                     maybe_new_val = expect_type(maybe_new_val, str, field)
                     # a str rather than a Path, as modify is often called in a caller's own loop over tracks
-                    if not os.path.exists(_abspath_str(maybe_new_val, DEFAULT_TRACK_ROOT)):  # noqa: PTH110
+                    if not os.path.exists(_abspath_str(maybe_new_val, self._track_root)):  # noqa: PTH110
                         raise FileNotFoundError(f"set track location to {maybe_new_val}, but doesn't exist")
                     maybe_new_val = self.get_relative_path(maybe_new_val)
 

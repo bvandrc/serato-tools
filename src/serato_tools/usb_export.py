@@ -66,6 +66,8 @@ def copy_crates_to_usb(
     - The database, stems crate, crate order, and collapsed crates are `library`'s, the default library if not given,
       as saved in its folder: call `library.save()` first to export changes it holds that aren't saved. The export
       changes only the copies it writes to the drive, never `library` or its files.
+    - `library` can be on an external drive: its tracks are found from the root of that drive, where Serato stores them
+      relative to.
     """
     _UsbExport(
         library=library or Library(DEFAULT_SERATO_DIR),
@@ -111,8 +113,6 @@ class _UsbExport:
         delete_unused_tracks: bool,
     ):
         self.library: Final = library
-        # the root of the library's drive, which Serato stores its track paths relative to
-        self.local_drive_root: Final = Path(library.serato_dir.drive, os.sep)
 
         self.dest_drive_root: Final = Path(dest_drive_root)
         if not self.dest_drive_root.is_dir():
@@ -218,7 +218,7 @@ class _UsbExport:
             (self.dest_serato_dir / filename).unlink(missing_ok=True)
 
     def _dest_crate_name(self, name: str) -> str:
-        """The name on the drive of the crate named `name` in the local library, as its filename and Serato's files say
+        """The name on the drive of the crate named `name` in the source library, as its filename and Serato's files say
         it.
 
         A smart crate's is the regular crate's it's exported as.
@@ -307,8 +307,10 @@ class _UsbExport:
         for track_path, dest_relpath in self.dest_paths.items():
             dest_sources.setdefault(dest_relpath, track_path)
 
+        # every file of one library shares its track root, so each track's file is found from its path as stored
+        track_root = self.library.track_root
         for dest_relpath, track_path in tqdm(dest_sources.items(), desc="Copying tracks", unit="track"):
-            src_path = self.local_drive_root / track_path
+            src_path = track_root / track_path
             dest_path = self.dest_drive_root / dest_relpath
             # kept whether or not it's copied now, as a track missing from the library still is
             meant_to_hold.add(dest_path)
@@ -328,7 +330,7 @@ class _UsbExport:
                 meant_to_hold.update(dest_stems.find(dest_path))
 
         if dest_sources and len(not_found) == len(dest_sources):
-            uniq_dirs = sorted({str((self.local_drive_root / d).parent) for d in self.dest_paths})
+            uniq_dirs = sorted({str((track_root / d).parent) for d in self.dest_paths})
             raise FileNotFoundError("none of the tracks were found, in these folders:\n    " + "\n    ".join(uniq_dirs))
 
         for n in not_found:
