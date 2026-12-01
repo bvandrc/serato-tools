@@ -21,6 +21,7 @@ Each release groups its changes by the part of the package they're in. Within ea
     - `get_full_path()` → `get_abspath()`.
     - `get_track_paths(include_drive=True)` → `get_track_abspaths()`.
     - The tag classes' (`TrackCuesV2`, ...) and `MissingTagError`'s `filename` → `filepath`.
+    - `Crate.SERATO_STEMS_CRATE_PATH` → `Library.STEMS_CRATE_RELPATH`, relative to any library folder, beside a new `Library.stems_crate_file`, the file in that library's folder.
   - Track paths as Serato stores them are still `str`s, such as a track's `relpath`:
     - `get_track_paths()` → `get_track_relpaths()`.
   - **Upgrading:** Use the new names. Most uses of a path work unchanged, such as `open()`, `os.path` functions, and f-strings. Compare a path with a `Path` rather than a `str`, since a `Path` never equals one, and wrap it in `str()` where you need a string, as for `+` or `.endswith()`.
@@ -77,10 +78,6 @@ Each release groups its changes by the part of the package they're in. Within ea
   - Given a folder with no library, it raises `FileNotFoundError`, rather than failing when first used.
 - **Feature:** Add `find_serato_dir(path)` (`serato_tools.library`), which finds a library's `_Serato_` folder given it or the drive or folder it's in.
 - **Feature:** Add `Library.STEMS_CRATE_NAME`, the name Serato's crate order lists the Stems crate by (`Stems`).
-- **[BREAKING]** The Stems crate's path moves from `Crate` to `Library`, as a `pathlib.Path`:
-  - `Crate.SERATO_STEMS_CRATE_PATH` → `Library.STEMS_CRATE_RELPATH`, relative to any library folder.
-  - New: `Library.stems_crate_file`, the file in that library's folder.
-  - **Upgrading:** Use `Library(folder).stems_crate_file` where you joined a library folder with `Crate.SERATO_STEMS_CRATE_PATH`.
 - **Fix:** `Library.set_db_tracks_tags` raises `ValueError` for a track given twice, under paths spelled differently (`./a.mp3` and `a.mp3`), rather than setting only the later one's values.
 
 ### Crates
