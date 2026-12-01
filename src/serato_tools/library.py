@@ -14,10 +14,11 @@ from typing import TYPE_CHECKING, Unpack
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.smart_crate import SmartCrate
-from serato_tools.utils import DEFAULT_SERATO_DIR, SERATO_DIR_NAME, StrPath, is_serato_dir, logger, path_keys
+from serato_tools.utils import StrPath, logger, path_keys
 from serato_tools.utils.bin_file_base import SeratoBinFile
 from serato_tools.utils.crate_base import CrateBase
 from serato_tools.utils.files import path_match_key
+from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR, find_serato_dir
 
 if TYPE_CHECKING:
     from serato_tools.db_track_props import DbTrackTags
@@ -428,19 +429,6 @@ def split_crate_name(name: str) -> list[str]:
     whichever kind of crate it names.
     """
     return _SUBCRATE_SEPARATOR_RE.split(name)
-
-
-def find_serato_dir(path: StrPath) -> Path:
-    """The library folder, `_Serato_`, that `path` names: either that folder itself, or the drive or folder it's in.
-
-    Raises FileNotFoundError if there's no such folder.
-    """
-    serato_dir = Path(path)
-    if not is_serato_dir(serato_dir):
-        serato_dir /= SERATO_DIR_NAME
-    if not serato_dir.is_dir():
-        raise FileNotFoundError(f"no Serato library folder: {serato_dir}")
-    return serato_dir
 
 
 class StemsFinder:

@@ -24,8 +24,9 @@ from typing import (
     overload,
 )
 
-from serato_tools.utils import DEFAULT_SERATO_DIR, StrPath, logger
+from serato_tools.utils import StrPath, logger
 from serato_tools.utils.files import path_match_key
+from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR
 
 # the default library's drive, which track paths without one are on: read once, as _abspath_str runs per track
 _SERATO_DRIVE = DEFAULT_SERATO_DIR.drive
