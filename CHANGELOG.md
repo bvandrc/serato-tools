@@ -9,7 +9,9 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **[BREAKING]** Every file or folder path the package gives is now a `pathlib.Path`, rather than a `str`.
   - Under the same name:
     - `DatabaseV2.DEFAULT_DATABASE_FILE`.
-    - `DatabaseV2`, `Crate`, and `SmartCrate`: `filepath`, `get_crate_files()`, and `get_corrupt_tracks()`'s keys.
+    - `DatabaseV2`, `Crate`, and `SmartCrate`: `filepath`.
+    - `Crate` and `SmartCrate`: `get_crate_files()`.
+    - `DatabaseV2`: `get_corrupt_tracks()`'s keys.
     - `Library`: `serato_dir`, `crate_files`, what `save()` and `rename_track_file()` return, and its results' `files_written`, `files_deleted`, and `library_files_changed`.
   - Renamed:
     - `SERATO_DIR` → `DEFAULT_SERATO_DIR`.

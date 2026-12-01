@@ -5,7 +5,7 @@ import os
 import struct
 from enum import StrEnum, unique
 from pathlib import Path
-from typing import ClassVar
+from typing import ClassVar, Self
 
 from mutagen.aiff import AIFF
 from mutagen.id3 import ID3, ID3FileType
@@ -48,6 +48,10 @@ class MissingTagError(ValueError):
         self.filepath = Path(filepath) if filepath is not None else None
         """The track file's path, or None for a tag read from bytes."""
         super().__init__(f"no {self.GEOB_KEY} tag" + (f": {self.filepath}" if self.filepath else ""))
+
+    def __reduce__(self) -> tuple[type[Self], tuple[Path | None]]:
+        # rebuilt from its file, as unpickling, such as across processes, would otherwise pass its message as the file
+        return (type(self), (self.filepath,))
 
 
 class NoCuesError(MissingTagError):
