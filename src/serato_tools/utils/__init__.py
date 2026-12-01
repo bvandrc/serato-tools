@@ -1,4 +1,5 @@
-"""The default Serato folder, the package's logger, and its path type, shared by every module."""
+"""The default Serato folder, the package's logger, its path type, and what names a library folder, shared by every
+module."""
 
 import logging
 import os
@@ -14,6 +15,13 @@ DEFAULT_SERATO_DIR = Path(os.path.expanduser("~"), "Music", SERATO_DIR_NAME)  # 
 
 # a file or folder's path, as a str or a path object such as pathlib.Path; functions taking one return Paths
 type StrPath = str | os.PathLike[str]
+
+
+def is_serato_dir(path: StrPath) -> bool:
+    """Whether `path` is named as a library folder is, `_Serato_`, in any case, as NTFS, FAT32, and exFAT match names."""
+    # upper() alone matches as utils.files' path_match_key would, which this module can't import: Unicode normalization,
+    # the rest of what it does, can't change an ASCII name
+    return Path(path).name.upper() == SERATO_DIR_NAME.upper()
 
 
 def path_keys[P: StrPath, V](mapping: Mapping[P, V]) -> dict[Path, V]:
