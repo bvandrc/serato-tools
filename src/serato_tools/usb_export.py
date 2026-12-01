@@ -31,6 +31,11 @@ from serato_tools.utils.bin_file_base import SeratoBinFile
 
 # the extension of the file Serato keeps a track's stems in, beside the track
 STEMS_EXTENSION = ".serato-stems"
+# Serato's crate order file, and the file listing which crates its sidebar shows collapsed, in its library folder
+_ORDER_FILE = "neworder.pref"
+_COLLAPSED_FILE = "collapsed.pref"
+# the encoding of both, on every OS
+_PREF_FILE_ENCODING = "utf-16-be"
 
 
 def copy_crates_to_usb(
@@ -40,26 +45,35 @@ def copy_crates_to_usb(
 
     - Every track goes in `dest_tracks_dir` on the drive. Of tracks that share a filename, a later one goes in a
       subfolder named after its own folder.
-    - The drive's `_Serato_` folder is replaced by one holding these crates and a database of just their tracks, all
-      pointed at the new paths. Smart crates become regular crates of the tracks they hold, keeping their sort,
-      columns, and place in the crate order but not their rules, since Serato can't use a smart crate on a drive.
+    - The drive's library (its database, crates, and crate order) is replaced by one holding these crates and a
+      database of just their tracks, all pointed at the new paths. The rest of its `_Serato_` folder, such as the
+      History of sets played from it, is kept.
+    - Smart crates become regular crates of the tracks they hold, keeping their sort, columns, and place in the crate
+      order but not their rules, since Serato can't use a smart crate on a drive.
     - A track whose file is already on the drive, unchanged, isn't copied again. Its stems file is copied too.
     - Given `root_crate`, every crate goes inside a crate of that name.
     - A track whose file is missing is skipped, logging an error. Raises FileNotFoundError if every one is missing, such
       as when the library's music is on a drive that isn't plugged in.
+    - Every library file is read before the drive is changed, so one that can't be read (a crate, the database, or the
+      stems crate) raises with the drive as it was. A crate order file that can't be read is skipped with a warning,
+      as a missing one is, and Serato lists the drive's crates in its default order.
     """
     if not os.path.isdir(dest_drive_dir):
         raise FileNotFoundError(f"destination drive directory does not exist: {dest_drive_dir}")
 
+    # everything is read from the local library before anything on the drive changes, so a file that can't be read
+    # leaves the drive as it was
     crates = [_load_crate(f, root_crate) for f in crate_files if not os.path.isdir(f)]
+    database = DatabaseV2(os.path.join(LOCAL_SERATO_DIR, DatabaseV2.FILENAME))
+    local_stems_crate = os.path.join(LOCAL_SERATO_DIR, Crate.SERATO_STEMS_CRATE_PATH)
+    stems_crate = Crate(local_stems_crate) if os.path.exists(local_stems_crate) else None
+    order_lines = _load_order_file()
     dest_paths = _dest_track_paths(
         [os.path.normpath(p) for crate, _ in crates for p in crate.get_track_paths()], dest_tracks_dir
     )
 
     dest_serato_dir = os.path.join(dest_drive_dir, SERATO_DIR_NAME)
-    # TODO: merge with existing, instead of replacing
-    if os.path.isdir(dest_serato_dir):
-        shutil.rmtree(dest_serato_dir)
+    _remove_drive_library(dest_serato_dir)
     dest_crate_dir = os.path.join(dest_serato_dir, Crate.DIR)
     os.makedirs(dest_crate_dir, exist_ok=True)
     for crate, name in crates:
@@ -70,19 +84,31 @@ def copy_crates_to_usb(
 
     dest_db_file = os.path.join(dest_serato_dir, DatabaseV2.FILENAME)
     _export_library_file(
-        DatabaseV2(os.path.join(LOCAL_SERATO_DIR, DatabaseV2.FILENAME)),
+        database,
         dest_db_file,
         dest_paths,
         edit_track=lambda track: track.set_value(DatabaseV2.Fields.PLAYED, False),
     )
     logger.info(f"created database file {dest_db_file}")
-    _copy_order_file(dest_serato_dir, root_crate, _with_parents(name for _, name in crates))
-    if os.path.exists(local_stems_crate := os.path.join(LOCAL_SERATO_DIR, Crate.SERATO_STEMS_CRATE_PATH)):
+    if order_lines is not None:
+        _export_order_file(order_lines, dest_serato_dir, root_crate, _with_parents(name for _, name in crates))
+    if stems_crate is not None:
         dest_stems_crate = os.path.join(dest_serato_dir, Crate.SERATO_STEMS_CRATE_PATH)
         os.makedirs(os.path.dirname(dest_stems_crate), exist_ok=True)
-        _export_library_file(Crate(local_stems_crate), dest_stems_crate, dest_paths)
+        _export_library_file(stems_crate, dest_stems_crate, dest_paths)
         logger.info(f"copied crate file {dest_stems_crate}")
     _copy_tracks(dest_paths, dest_drive_dir)
+
+
+def _remove_drive_library(dest_serato_dir: str):
+    """Removes the library files an export writes, and the collapsed crates file, which names the old crates, from
+    the drive's `_Serato_` folder, keeping the rest, such as its History."""
+    for folder in (Crate.DIR, SmartCrate.DIR):
+        if os.path.isdir(path := os.path.join(dest_serato_dir, folder)):
+            shutil.rmtree(path)
+    for filename in (DatabaseV2.FILENAME, _ORDER_FILE, _COLLAPSED_FILE):
+        if os.path.isfile(path := os.path.join(dest_serato_dir, filename)):
+            os.remove(path)
 
 
 def _load_crate(crate_file: str, root_crate: str | None) -> tuple[Crate | SmartCrate, str]:
@@ -161,29 +187,38 @@ def _export_library_file(
     file.save(dest_file)
 
 
-def _copy_order_file(dest_serato_dir: str, root_crate: str | None, crate_names: set[str]):
-    """Copies Serato's crate order file to the drive, with only the lines of the crates in `crate_names`, each named
-    as it is there.
+def _load_order_file() -> list[str] | None:
+    """The lines of the local library's crate order file, or None, logging a warning, if it has none or it can't be
+    read.
+
+    The drive then gets no crate order file, and Serato lists its crates in its default order.
+    """
+    local_order_file = os.path.join(LOCAL_SERATO_DIR, _ORDER_FILE)
+    if not os.path.isfile(local_order_file):
+        logger.warning(f"no order file to copy: {local_order_file}")
+        return None
+    # read and written in binary, since Serato's \n line endings would be written as \r\n on Windows: one byte that
+    # misaligns every UTF-16 character after it
+    with open(local_order_file, "rb") as f:
+        data = f.read()
+    try:
+        return data.decode(_PREF_FILE_ENCODING).split("\n")
+    except UnicodeDecodeError as e:
+        logger.warning(f"can't read the order file, so not copying it: {local_order_file}: {e}")
+        return None
+
+
+def _export_order_file(lines: list[str], dest_serato_dir: str, root_crate: str | None, crate_names: set[str]):
+    """Writes the crate order file's `lines` to the drive, with only the lines of the crates in `crate_names`, each
+    named as it is there.
 
     Given `root_crate`, it also gets that crate, first.
     """
-    # Serato's crate order file, in UTF-16-BE on every OS
-    ORDER_FILE = "neworder.pref"
-    PREF_FILE_ENCODING = "utf-16-be"
     BEGIN_RECORD = "[begin record]"
     # how a line in it names a crate
     CRATE_KEY = "[crate]"
     # the crate Serato keeps tracks with stems in, named so in the order file, never inside a root crate
     STEMS_CRATE_NAME = "Stems"
-
-    LOCAL_ORDER_FILE = os.path.join(LOCAL_SERATO_DIR, ORDER_FILE)
-    if not os.path.isfile(LOCAL_ORDER_FILE):
-        logger.warning(f"no order file to copy: {LOCAL_ORDER_FILE}")
-        return
-    # read and written in binary, since Serato's \n line endings would be written as \r\n on Windows: one byte that
-    # misaligns every UTF-16 character after it
-    with open(LOCAL_ORDER_FILE, "rb") as f:
-        lines = f.read().decode(PREF_FILE_ENCODING).split("\n")
 
     out: list[str] = []
     for line in lines:
@@ -195,9 +230,9 @@ def _copy_order_file(dest_serato_dir: str, root_crate: str | None, crate_names: 
         # where Serato puts it when it rewrites the drive's order file
         out.insert(1, CRATE_KEY + root_crate)
 
-    dest_file = os.path.join(dest_serato_dir, ORDER_FILE)
+    dest_file = os.path.join(dest_serato_dir, _ORDER_FILE)
     with open(dest_file, "wb") as f:
-        f.write("\n".join(out).encode(PREF_FILE_ENCODING))
+        f.write("\n".join(out).encode(_PREF_FILE_ENCODING))
     logger.info(f"copied order file {dest_file}")
 
 

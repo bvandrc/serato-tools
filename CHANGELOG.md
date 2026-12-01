@@ -2,15 +2,25 @@
 
 Each release groups its changes by the part of the package they're in. Within each part, the most significant changes come first, and each **[BREAKING]** one says how to upgrade past it.
 
-## [Unreleased]
+## [6.0.3] - 2026-12-01
 
 ### USB Export
 
-- **Fix:** Tracks that share a filename are all exported, rather than only the first (a later one goes in a subfolder named after its own folder).
-- **Fix:** The drive keeps your crate order, with a root crate or smart crates.
+- **Fix:** The export keeps the drive's History and the rest of its `_Serato_` folder, replacing only the database, crates, and pref files.
+- **Fix:** Tracks that share a filename are all exported, rather than only the first, which their crates played in place of the others.
+  - A later one goes in a subfolder named after its own folder.
+- **Fix:** The drive keeps your crate order, even with a root crate or smart crates.
   - Before, Serato couldn't use the order file the export wrote, and on Windows it was garbled.
-  - The order lists only the exported crates, with the root crate first.
-- **Fix:** An export with a crate file it can't read fails before writing anything to the drive, rather than after deleting the drive's `_Serato_` folder.
+- **Fix:** An export with a library file it can't read (a crate, the database, or the stems crate) fails before writing anything to the drive, rather than after deleting the drive's `_Serato_` folder.
+  - A crate order file it can't read is skipped with a warning, as a missing one is, so the drive lists its crates in Serato's default order.
+
+### Track Cues
+
+- **Fix:** Saving cues grows the `Serato Markers2` tag, as Serato does, when they'd leave fewer than the two null bytes Serato keeps at its end.
+
+### Database / Crates
+
+- **Fix:** `modify_tracks` given `files` no longer passes `func` a track entry that has no path.
 
 ## [6.0.2] - 2026-11-24
 
@@ -696,7 +706,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** First release on PyPI, for changing Serato's library database and track metadata.
 
-[Unreleased]: https://github.com/bvandrc/serato-tools/compare/v6.0.2...HEAD
+[6.0.3]: https://github.com/bvandrc/serato-tools/compare/v6.0.2...v6.0.3
 [6.0.2]: https://github.com/bvandrc/serato-tools/compare/v6.0.1...v6.0.2
 [6.0.1]: https://github.com/bvandrc/serato-tools/compare/v6.0.0...v6.0.1
 [6.0.0]: https://github.com/bvandrc/serato-tools/compare/v5.8.1...v6.0.0
