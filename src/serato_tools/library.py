@@ -167,6 +167,13 @@ class Library:
         """The folder listings `find_stems_files(use_cached=True)` keeps, made on its first such call."""
         return StemsFinder()
 
+    def _drop_stems_finder(self):
+        """Drops `_stems_finder`, whose listings may hold stems files the Library has since renamed or deleted, so the
+        next `find_stems_files(use_cached=True)` lists the folders afresh."""
+        # cached_property keeps it in the instance's vars. Dropped whole rather than forgetting the changed folders,
+        # since a folder can be listed under other forms of its path.
+        vars(self).pop("_stems_finder", None)
+
     @property
     def crate_files(self) -> list[Path]:
         """The library's crate and smart crate files, crates first, without parsing them.
@@ -313,9 +320,7 @@ class Library:
             old.rename(new)
             logger.info(f"renamed {old} to {new}")
         if stems_renames:
-            # its listings hold the stems files' old names, so it's dropped, as remove_track_files drops it, for the next
-            # find_stems_files(use_cached=True) to list the folders afresh
-            vars(self).pop("_stems_finder", None)
+            self._drop_stems_finder()
         return RenameTrackFileResult(files_renamed=dict(all_renames), library_files_changed=changed)
 
     def remove_track_files(
@@ -349,10 +354,7 @@ class Library:
                         path.unlink()
                         logger.info(f"deleted {path}")
                         deleted.append(path)
-            # its listings may hold the stems files just deleted, so it's dropped from the instance's vars, where
-            # cached_property keeps it, for the next cached call to make a new one. Dropped rather than forgetting their
-            # folders, since a folder can be listed under other forms of its path.
-            vars(self).pop("_stems_finder", None)
+            self._drop_stems_finder()
         return RemoveTrackFilesResult(files_deleted=deleted, library_files_changed=changed)
 
     def set_db_track_tags(
