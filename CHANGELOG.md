@@ -31,7 +31,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **[BREAKING]** `copy_crates_to_usb`'s arguments after `crate_files` are keyword-only, and three are renamed to say where each is on the drive:
   - `dest_drive_dir` → `dest_drive_root`: the drive's top-level folder.
-  - `dest_tracks_dir` → `dest_tracks_relpath`: a folder relative to it, which now defaults to `Tracks`, as `serato_usb_export` uses.
+  - `dest_tracks_dir` → `dest_tracks_relpath`: a folder relative to it, which now defaults to `Tracks`, as the CLI uses.
   - `root_crate` → `dest_root_crate`: the crate on the drive that every exported crate goes in. `serato_usb_export`'s `--root_crate` is unchanged.
   - **Upgrading:** Pass them by name, under the new names.
 - **[BREAKING] Removed:** `usb_export.get_crate_files`.
