@@ -187,9 +187,7 @@ for stems_file in Library().find_stems_files("/Users/Username/Music/Dubstep/Raak
     stems_file.unlink()
 ```
 
-Serato then separates the stems again when the track is next loaded, but not on its own before that. Tried in Serato DJ Pro 3.3.5 on Windows 11, neither of these got it to start sooner:
-- Setting the database's has-stems flag (`bstm`) to false, with the track still in the Stems crate.
-- Removing the track from the Stems crate, keeping `bstm`. To Serato the track then had no stems, as if never separated.
+Serato then separates them again the next time the track is loaded. [`docs/stems.md`](https://github.com/bvandrc/serato-tools/blob/main/docs/stems.md) covers how Serato keeps stems, and what doesn't get it to separate them sooner.
 
 ### Exporting crates to USB
 
