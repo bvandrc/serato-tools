@@ -76,12 +76,12 @@ class CrateBase(SeratoBinFile):
         """
         # build the existing-path set once: checking get_track_relpaths() per added file costs a pass over
         # the whole crate per file
-        existing = {path_match_key(path) for path in self.get_track_relpaths()}
+        existing = set(map(path_match_key, self.get_track_relpaths()))
         for filepath in filepaths:
             relpath = self.get_relative_path(filepath)
-            if path_match_key(relpath) not in existing:
+            if (key := path_match_key(relpath)) not in existing:
                 self._entries.append((CrateBase.Fields.TRACK, [(CrateBase.Fields.TRACK_PATH, relpath)]))
-                existing.add(path_match_key(relpath))
+                existing.add(key)
 
     def add_tracks_from_dir(self, dir: StrPath, replace: bool = False):  # noqa: A002
         """Adds every file directly in `dir` but hidden ones, such as `.DS_Store`; with `replace`, first removes every
@@ -96,7 +96,7 @@ class CrateBase(SeratoBinFile):
         if replace:
             # one filter pass instead of a full scan per removed track; matched as add_tracks matches them, so a track
             # in the crate in another case or Unicode normalization is kept rather than removed and added again
-            dir_track_set = {path_match_key(track) for track in dir_tracks}
+            dir_track_set = set(map(path_match_key, dir_tracks))
             self.filter_tracks(lambda track: path_match_key(track.relpath) in dir_track_set)
 
         self.add_tracks(dir_tracks)
