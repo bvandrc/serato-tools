@@ -26,7 +26,7 @@ from typing import (
 
 from serato_tools.utils import StrPath, logger
 from serato_tools.utils.files import path_match_key
-from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR, is_serato_dir
+from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR, containing_serato_dir
 
 # the folder the default library's track paths are relative to, as Serato stores them: the root of the drive it's on
 DEFAULT_TRACK_ROOT = Path(DEFAULT_SERATO_DIR.drive, os.sep)
@@ -39,9 +39,7 @@ def get_track_root(file: StrPath) -> Path:
     for a library on an external drive, or the system drive's root for the home library (`~/Music/_Serato_`). A file
     outside any `_Serato_` folder is taken as the home library's.
     """
-    # abspath, since unlike Path.absolute it collapses "..", and unlike Path.resolve it doesn't follow symlinks
-    path = Path(os.path.abspath(file))  # noqa: PTH100
-    serato_dir = next((p for p in (path, *path.parents) if is_serato_dir(p)), None)
+    serato_dir = containing_serato_dir(file)
     if serato_dir is None:
         return DEFAULT_TRACK_ROOT
     # an external drive keeps its _Serato_ folder at the drive's root, while the home library keeps it in the user's
