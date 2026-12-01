@@ -39,6 +39,7 @@ Each release groups its changes by the part of the package they're in. Within ea
   - **Upgrading:** Pass `delete_files=True` where you left it out, which deletes the track files, as it did without it.
 - **[BREAKING]** `Library.rename_track_file` returns a `RenameTrackFileResult` rather than a list: the list as `library_files_changed`, and the files it renamed as `files_renamed`.
   - **Upgrading:** Read `.library_files_changed` where you used the list.
+- **Feature:** `Library.find_orphaned_stems_files()` — finds the stems files whose track is gone, such as those Serato leaves behind when a track is renamed outside it.
 
 ### Database / Crates
 
