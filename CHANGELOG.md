@@ -32,6 +32,11 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### USB Export
 
+- **[BREAKING]** `copy_crates_to_usb`'s arguments after `crate_files` are keyword-only, and three are renamed to say where each is on the drive:
+  - `dest_drive_dir` → `dest_drive_root`: the drive's top-level folder.
+  - `dest_tracks_dir` → `dest_tracks_relpath`: a folder relative to it.
+  - `root_crate` → `dest_root_crate`: root crate on the drive, of which all synced crates become children. `serato_usb_export`'s `--root_crate` is unchanged.
+  - **Upgrading:** Pass them by name, under the new names.
 - **Fix:** The export now keeps the drive's History and the rest of its `_Serato_` folder, replacing only the database, crates, and pref files.
 - **Fix:** Tracks that share a filename are all exported, rather than only the first (a later one goes in a subfolder named after its own folder).
 - **Fix:** The drive keeps your crate order, with a root crate or smart crates.
@@ -52,11 +57,8 @@ Each release groups its changes by the part of the package they're in. Within ea
   - Before, on macOS, `/Volumes/USB/Tracks` was stored as `Volumes/USB/Tracks/...`.
   - A tracks folder that isn't on the drive raises `ValueError` before anything is written, rather than storing paths that point off the drive.
 - **Performance:** Exporting again to a FAT32 or exFAT drive is much faster when few tracks have changed, since unchanged tracks are no longer read in full.
-- **Deprecated:** `copy_crates_to_usb`'s argument names `dest_drive_dir`, `dest_tracks_dir`, and `root_crate`, in favor of names that say where each is on the drive:
-  - `dest_drive_dir` → `dest_drive_root`: the drive's top-level folder.
-  - `dest_tracks_dir` → `dest_tracks_relpath`: a folder relative to it.
-  - `root_crate` → `dest_root_crate`: root crate on the drive, of which all synced crates become children. `serato_usb_export`'s `--root_crate` is unchanged.
-- **Deprecated:** `usb_export.get_crate_files`, in favor of `Library.find_crate_files`, which gives `pathlib.Path`s rather than `str`s.
+- **[BREAKING] Removed:** `usb_export.get_crate_files`.
+  - **Upgrading:** Use `Library().find_crate_files(pattern)`, which gives `pathlib.Path`s.
 
 ### Crate Order / Collapsed Crates
 
@@ -66,8 +68,8 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Library
 
-- **Feature:** `Library.remove_track_files` takes `delete_files`, `True` by default as before, and with `False` removes the tracks from the library but keeps their files.
-  - Leaving the arg out is deprecated; it will be required in the next major version.
+- **[BREAKING]** `Library.remove_track_files` requires `delete_files`: `True` deletes the track files, as it did before, and `False` removes the tracks from the library but keeps their files.
+  - **Upgrading:** Pass `delete_files=True` where you left it out.
 - **Fix:** `Library.remove_track_files` with `delete_files=True` deletes the tracks' stems files too, and lists them in `files_deleted`.
 - **Feature:** `Library.remove_track_files` takes `missing_ok`, and with `delete_files=True, missing_ok=False` raises `FileNotFoundError` for track files that don't exist, before changing anything.
 - **Feature:** Add `Library.find_stems_files(track_path)`, which finds the stems files Serato keeps beside a track.
@@ -82,6 +84,11 @@ Each release groups its changes by the part of the package they're in. Within ea
 ### Crates
 
 - **Feature:** Add `Crate.SUBCRATE_SEPARATOR` (`%%`) and `SmartCrate.SUBCRATE_SEPARATOR` (`≫≫`), which join a subcrate's name to its parents' in its filename and Serato's crate lists, and `split_crate_name` (`serato_tools.library`), which splits either kind's name into its parts.
+
+### Track Cues
+
+- **[BREAKING] Removed:** `delete_tags_v1` on the edit methods (`modify_entries`, `set_track_color`, and `set_beatgrid_locked`, on `TrackCuesV2` and `Track`), deprecated in favor of `save()`'s.
+  - **Upgrading:** Pass `delete_tags_v1=False` to `save()` where you passed it to an edit.
 
 ## [6.0.2] - 2026-11-24
 
