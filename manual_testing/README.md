@@ -11,4 +11,5 @@ Each one is run from the repo root, in the `.venv`, with `python -m manual_testi
 | Check | What it checks | Changes your library, until it ends |
 | --- | --- | --- |
 | `check_cues_v2_size` | The size Serato writes a `Serato Markers2` tag at: when it grows one to its next size, keeping 2 null bytes after the content, and that it keeps a tag's size when its content shrinks. | Adds its tracks |
+| `check_path_normalization` | That serato-tools finds a track given its path with the accents spelled the other way (NFD where Serato stored NFC), which 6.0.4 fixes: setting a database value, removing a track, and adding a track to a crate it's already in. | Adds its tracks and a crate |
 | `check_usb_export` | That one USB export to a blank drive works in Serato on another computer: a root crate, crates and subcrates, smart crates, the crate order, tracks that share a filename, and replacing an earlier export's library while keeping the drive's History. | No: it exports a library of its own |
