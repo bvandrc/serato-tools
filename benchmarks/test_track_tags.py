@@ -22,7 +22,7 @@ def test_read_track(benchmark: BenchmarkFixture):
 
 @pytest.mark.parametrize("tag_class", GEOB_DATA, ids=lambda tag_class: tag_class.__name__)
 def test_parse_tag(benchmark: BenchmarkFixture, tag_class: type[SeratoGeobTag]):
-    benchmark(tag_class, Path(GEOB_DATA[tag_class]).read_bytes())
+    benchmark(tag_class, GEOB_DATA[tag_class].read_bytes())
 
 
 def move_every_cue(info: TrackCuesV2.TrackCuesInfo) -> TrackCuesV2.TrackCuesInfo:

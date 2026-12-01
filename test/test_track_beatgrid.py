@@ -10,7 +10,6 @@ from serato_tools.utils.beatgrid_analyze import BeatGridInfo
 from serato_tools.utils.track_tags import GeobKeys, NoBeatgridError, set_geob
 
 from test.helpers.cli import cli_args
-from test.helpers.files import read_bytes
 from test.helpers.track_tags import DATA_FILES, FIRST_CUE_POSITION, TEST_MP3
 
 Marker = TrackBeatgrid.NonTerminalBeatgridMarker
@@ -31,7 +30,7 @@ def grid_bytes(markers: tuple[Marker | Last, ...]) -> bytes:
 
 
 def test_parse():
-    tags = TrackBeatgrid(read_bytes(DATA_FILES.BEATGRID))
+    tags = TrackBeatgrid(DATA_FILES.BEATGRID.read_bytes())
     assert tags.entries == (Last(position_s=0.029895611107349396, bpm=75.0), Footer(unknown=0))
 
 
@@ -40,7 +39,7 @@ def test_get_beat_position_across_markers(position_ms: int, beats: int):
     assert TrackBeatgrid(grid_bytes(GRID)).get_beat_position(position_ms) == pytest.approx(beats)
 
 
-def test_get_beats_across_markers(mp3: str):
+def test_get_beats_across_markers(mp3: Path):
     tagfile = MP3(mp3)
     set_geob(tagfile, GeobKeys.BEATGRID, grid_bytes(GRID))
     tagfile.save()
@@ -89,7 +88,7 @@ def test_a_grid_serato_wouldnt_write_raises(markers: tuple[Marker | Last, ...], 
     with pytest.raises(ValueError, match=message):  # parsing
         TrackBeatgrid(grid_bytes(markers))
 
-    tags = TrackBeatgrid(read_bytes(DATA_FILES.BEATGRID))
+    tags = TrackBeatgrid(DATA_FILES.BEATGRID.read_bytes())
     tags.entries = (*markers, Footer(0))  # pyright: ignore[reportAttributeAccessIssue]
     with pytest.raises(ValueError, match=message):  # saving
         tags._serialize()
@@ -115,7 +114,7 @@ NOT_MARKERS = "entries before its terminal marker must be non-terminal markers"
     ],
 )
 def test_entries_out_of_order_raise_on_saving(entries: tuple, message: str):
-    tags = TrackBeatgrid(read_bytes(DATA_FILES.BEATGRID))
+    tags = TrackBeatgrid(DATA_FILES.BEATGRID.read_bytes())
     tags.entries = entries  # pyright: ignore[reportAttributeAccessIssue]
     with pytest.raises(ValueError, match=message):
         tags._serialize()
@@ -123,7 +122,7 @@ def test_entries_out_of_order_raise_on_saving(entries: tuple, message: str):
 
 def test_str_prints_an_invalid_grid():
     # for debugging a grid set in memory, which saving would reject
-    tags = TrackBeatgrid(read_bytes(DATA_FILES.BEATGRID))
+    tags = TrackBeatgrid(DATA_FILES.BEATGRID.read_bytes())
     markers = (TrackBeatgrid.NonTerminalBeatgridMarkerEnhanced(1.0, 0, 120.0), Last(2.0, 120.0))
     tags.enhanced_entries = (*markers, Footer(0))
     assert str(tags) == "\n".join(map(str, markers))
@@ -131,7 +130,7 @@ def test_str_prints_an_invalid_grid():
 
 def test_bytes_after_the_footer_raise():
     with pytest.raises(ValueError, match="1 bytes after its footer"):
-        TrackBeatgrid(read_bytes(DATA_FILES.BEATGRID) + b"\x00")
+        TrackBeatgrid(DATA_FILES.BEATGRID.read_bytes() + b"\x00")
 
 
 @pytest.mark.parametrize(
@@ -144,11 +143,11 @@ def test_bytes_after_the_footer_raise():
         pytest.param(lambda beatgrid: beatgrid.get_beat_position(FIRST_CUE_POSITION), id="get_beat_position"),
     ],
 )
-def test_without_a_beatgrid_finding_beats_raises(no_beatgrid_mp3: str, find):
+def test_without_a_beatgrid_finding_beats_raises(no_beatgrid_mp3: Path, find):
     # rather than returning None, which reads as "don't move the cue"
     with pytest.raises(NoBeatgridError) as caught:
         find(TrackBeatgrid(no_beatgrid_mp3))
-    assert caught.value.filepath == Path(no_beatgrid_mp3)
+    assert caught.value.filepath == no_beatgrid_mp3
 
 
 def test_a_footer_only_tag_has_no_beatgrid():
@@ -170,11 +169,11 @@ def test_is_dynamic(markers: tuple[Marker | Last, ...], dynamic: bool):
     assert TrackBeatgrid(grid_bytes(markers)).is_dynamic is dynamic
 
 
-def test_without_a_beatgrid_isnt_dynamic(no_beatgrid_mp3: str):
+def test_without_a_beatgrid_isnt_dynamic(no_beatgrid_mp3: Path):
     assert TrackBeatgrid(no_beatgrid_mp3).is_dynamic is False
 
 
-def test_analyze_and_write_replaces_the_beats_found(mp3: str):
+def test_analyze_and_write_replaces_the_beats_found(mp3: Path):
     beatgrid = TrackBeatgrid(mp3)
     beatgrid.get_beats()
     analyzed = BeatGridInfo(100.0, [], 1.0, 0.0, 1.0, downbeats=[0.5, 2.9])
@@ -183,7 +182,7 @@ def test_analyze_and_write_replaces_the_beats_found(mp3: str):
     assert beatgrid.find_nearest_beat(520, 0.1) == 500.0, "the new grid's first beat"
 
 
-def test_analyze_and_write_giving_an_invalid_grid_keeps_the_old_one(mp3: str):
+def test_analyze_and_write_giving_an_invalid_grid_keeps_the_old_one(mp3: Path):
     beatgrid = TrackBeatgrid(mp3)
     entries, raw_data = beatgrid.entries, beatgrid._raw_data
     analyzed = BeatGridInfo(100.0, [], 1.0, 0.0, 1.0, downbeats=[2.9, 0.5])  # out of order
@@ -195,7 +194,7 @@ def test_analyze_and_write_giving_an_invalid_grid_keeps_the_old_one(mp3: str):
     assert (beatgrid.entries, beatgrid._raw_data) == (entries, raw_data)
 
 
-def test_cli_without_a_beatgrid_exits_with_the_error(no_beatgrid_mp3: str):
+def test_cli_without_a_beatgrid_exits_with_the_error(no_beatgrid_mp3: Path):
     with cli_args("serato_beatgrid", no_beatgrid_mp3), pytest.raises(SystemExit) as caught:
         main()
     assert caught.value.code == f"no Serato BeatGrid tag: {no_beatgrid_mp3}"
