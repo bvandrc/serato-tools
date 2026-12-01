@@ -76,6 +76,12 @@ def dir_prefix(folder: StrPath) -> str:
     return os.path.normcase(os.path.join(os.path.normpath(folder), ""))  # noqa: PTH118
 
 
+def is_definite_abspath(path: str) -> bool:
+    """Whether `path` is absolute wherever it's used: on Windows, only with a drive or UNC share, since `\\Music\\...`
+    is on whichever drive is current."""
+    return bool(os.path.splitdrive(path)[0]) if os.name == "nt" else os.path.isabs(path)  # noqa: PTH117
+
+
 def files_not_in(folder: Path, keep: Iterable[Path]) -> list[Path]:
     """The paths of the files under `folder` that aren't in `keep`.
 

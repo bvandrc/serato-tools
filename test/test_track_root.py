@@ -9,7 +9,7 @@ from serato_tools.database_v2 import DatabaseV2
 from serato_tools.library import Library
 from serato_tools.utils.bin_file_base import DEFAULT_TRACK_ROOT, get_track_root
 
-from test.helpers.bin_files import TEST_DATABASE, home_relpath
+from test.helpers.bin_files import TEST_DATABASE
 from test.helpers.files import copy_into, mock_files
 from test.helpers.platforms import POSIX_ONLY, WINDOWS_ONLY
 
@@ -80,9 +80,22 @@ def test_path_in_a_sibling_of_the_drive_is_outside_it(drive: Path, as_mount: AsM
     crate = drive_crate(drive / "_Serato_")
     # a sibling folder whose name starts with the drive's isn't inside it
     sibling_track = drive.with_name(drive.name + "2") / "Music" / "Track.mp3"
-    assert crate.get_relative_path(sibling_track) == home_relpath(sibling_track), (
-        "outside the drive, only the drive letter is dropped"
-    )
+    with pytest.raises(ValueError, match="isn't on the library's drive"):
+        crate.get_relative_path(sibling_track)
+
+
+def test_relative_path_is_taken_as_relative_to_the_drive(drive: Path, as_mount: AsMount):
+    as_mount(drive)
+    crate = drive_crate(drive / "_Serato_")
+    assert crate.get_relative_path(Path("Music", "Track.mp3")) == "Music/Track.mp3"
+
+
+@WINDOWS_ONLY
+def test_home_library_drops_another_drive(new_crate: Crate):
+    # only Windows has paths outside the home library's root, on another drive; unlike an external library, the home
+    # library keeps the old behavior for one
+    other_drive = "Z:" if not str(DEFAULT_TRACK_ROOT).upper().startswith("Z") else "Y:"
+    assert new_crate.get_relative_path(f"{other_drive}\\Music\\Track.mp3") == "Music/Track.mp3"
 
 
 @pytest.mark.parametrize(
@@ -130,3 +143,12 @@ def test_external_drive_library_tracks(drive: Path, as_mount: AsMount):
     library.remove_track_files([new], delete_files=True)
     assert Crate(crate.filepath).get_track_relpaths() == ["Music/Kept.mp3"], "removed"
     assert not new.exists(), "file deleted"
+
+
+def test_external_drive_library_rejects_track_on_another_drive(drive: Path, as_mount: AsMount):
+    as_mount(drive)
+    crate = Crate.new(drive / "_Serato_" / Crate.LIB_DIR / "USB.crate")
+    other_drive_track = drive.parent / "Other" / "Music" / "Track.mp3"
+    with pytest.raises(ValueError, match="isn't on the library's drive"):
+        crate.add_tracks([other_drive_track])
+    assert crate.get_track_relpaths() == [], "nothing added"
