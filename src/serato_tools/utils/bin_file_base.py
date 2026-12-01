@@ -24,8 +24,9 @@ from typing import (
     overload,
 )
 
-from serato_tools.utils import DEFAULT_TRACK_PATH_ROOT, StrPath, is_serato_dir, logger
+from serato_tools.utils import StrPath, logger
 from serato_tools.utils.files import path_match_key
+from serato_tools.utils.serato_dir import DEFAULT_TRACK_PATH_ROOT, is_serato_dir
 
 
 def get_track_path_root(file: StrPath) -> Path:

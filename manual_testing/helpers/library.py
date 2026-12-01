@@ -7,7 +7,7 @@ from pathlib import Path
 
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.pref_files import CollapsedCrates, CrateOrder
-from serato_tools.utils import DEFAULT_SERATO_DIR
+from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR
 
 from manual_testing.helpers.serato import wait_for_serato
 

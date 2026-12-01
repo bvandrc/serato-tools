@@ -7,8 +7,9 @@ from pathlib import Path
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.smart_crate import SmartCrate
-from serato_tools.utils import DEFAULT_TRACK_PATH_ROOT, StrPath
+from serato_tools.utils import StrPath
 from serato_tools.utils.bin_file_base import SeratoBinFile, _abspath_str, _relpath_str
+from serato_tools.utils.serato_dir import DEFAULT_TRACK_PATH_ROOT
 
 from test.helpers.files import copy_into, mock_files
 
