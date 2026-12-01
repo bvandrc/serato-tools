@@ -21,7 +21,7 @@ def small_mp3() -> bytes:
 
     Read once, then kept.
     """
-    data = Path(TEST_MP3).read_bytes()
+    data = TEST_MP3.read_bytes()
     # the ID3 header's tag size is 4 bytes of 7 bits each, after the 10-byte header
     tag_size = sum(b << (7 * (3 - i)) for i, b in enumerate(data[6:10]))
     return data[: 10 + tag_size + 64 * 1024]

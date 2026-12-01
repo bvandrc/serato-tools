@@ -1,5 +1,5 @@
-import os
 from collections.abc import Callable
+from pathlib import Path
 from typing import cast
 
 import pytest
@@ -9,10 +9,10 @@ from serato_tools.smart_crate import SmartCrate, main
 
 from test.helpers.bin_files import TEST_SMART_CRATE
 from test.helpers.cli import cli_args
-from test.helpers.files import copy_into, read_bytes, read_text
+from test.helpers.files import copy_into
 
 # the test smart crate parsed, as its __str__ prints it
-TEST_SMART_CRATE_TXT_FILE = "test/data/smart_crate.txt"
+TEST_SMART_CRATE_TXT_FILE = Path("test/data/smart_crate.txt")
 Comparison = SmartCrate.RuleComparison
 Field = SmartCrate.RuleField
 ValueField = SmartCrate.RuleFields
@@ -35,13 +35,13 @@ def make_rule(comparison: Comparison, field: Field, value_field: ValueField, val
 
 def test_parse():
     crate = SmartCrate(TEST_SMART_CRATE)
-    assert crate.to_bytes() == read_bytes(TEST_SMART_CRATE), "round-trips byte-exact"
-    assert crate.__str__() == read_text(TEST_SMART_CRATE_TXT_FILE)
+    assert crate.to_bytes() == TEST_SMART_CRATE.read_bytes(), "round-trips byte-exact"
+    assert crate.__str__() == TEST_SMART_CRATE_TXT_FILE.read_text(encoding="utf-8")
 
 
 def test_add_rule():
     crate = SmartCrate(TEST_SMART_CRATE)
-    expected = read_text(TEST_SMART_CRATE_TXT_FILE)
+    expected = TEST_SMART_CRATE_TXT_FILE.read_text(encoding="utf-8")
 
     crate.set_rule(Field.ALBUM, Comparison.STR_IS_NOT, "albo")
     assert crate.__str__() == (
@@ -117,14 +117,14 @@ def test_rule_properties_follow_its_entries():
     assert rule.value is None, "removed"
 
 
-def test_to_regular_crate_keeps_the_tracks_sort_and_columns_but_not_the_rules(tmp_dir: str):
+def test_to_regular_crate_keeps_the_tracks_sort_and_columns_but_not_the_rules(tmp_path: Path):
     smart_crate = SmartCrate(TEST_SMART_CRATE)
     view_fields = {Crate.Fields.SORTING.value, Crate.Fields.COLUMN.value}
     rule_fields = {field.value for field in ValueField}
     assert smart_crate.get_track_relpaths(), "the fixture has tracks"
     assert any(field in view_fields for field, _ in smart_crate._entries), "and a sort and columns"
     assert any(field in rule_fields for field, _ in smart_crate._entries), "and rules"
-    file = os.path.join(tmp_dir, "Regular.crate")
+    file = tmp_path / "Regular.crate"
     smart_crate.to_regular_crate(file).save()
 
     saved = Crate(file)
@@ -235,16 +235,16 @@ class TestCli:
     """The serato_smartcrate CLI, run on a copy of the test smart crate."""
 
     @pytest.fixture
-    def path(self, tmp_dir: str) -> str:
-        return copy_into(tmp_dir, TEST_SMART_CRATE)
+    def path(self, tmp_path: Path) -> Path:
+        return copy_into(tmp_path, TEST_SMART_CRATE)
 
-    def run_cli(self, path: str, *args: str) -> str:
+    def run_cli(self, path: Path, *args: str) -> str:
         """Runs `serato_smartcrate` on `path` with `args`, and returns what it printed to stdout."""
         with cli_args("serato_smartcrate", path, *args) as stdout:
             main()
         return stdout.getvalue()
 
-    def saved_rules(self, path: str) -> dict[Field, tuple[str, str | int | None]]:
+    def saved_rules(self, path: Path) -> dict[Field, tuple[str, str | int | None]]:
         """Each rule in the crate saved at `path`, by field, as its comparison and value."""
         rules = [
             SmartCrate.Rule(v)
@@ -253,7 +253,7 @@ class TestCli:
         ]
         return {Field(r.field): (r.comparison, r.value) for r in rules}
 
-    def test_sets_and_deletes_rules(self, path: str):
+    def test_sets_and_deletes_rules(self, path: Path):
         assert Field.YEAR in self.saved_rules(path)
         self.run_cli(path, "--GROUPING", "str_is", "UNTAGGED", "--Plays", "INT_IS_GE", "3", "--year", "delete")
         rules = self.saved_rules(path)
@@ -261,15 +261,15 @@ class TestCli:
         assert rules[Field.PLAYS] == ("cond_greq_uint", 3), "field option and comparison in any case"
         assert Field.YEAR not in rules, "DELETE in any case"
 
-    def test_new_rules_are_added_in_the_order_given(self, path: str):
+    def test_new_rules_are_added_in_the_order_given(self, path: Path):
         self.run_cli(path, "--genre", "str_is", "G", "--album", "str_is", "A")
         assert list(self.saved_rules(path))[-2:] == [Field.GENRE, Field.ALBUM]
 
-    def test_rules_set_to_their_values_dont_rewrite_the_crate(self, path: str, file_writes: list[str]):
+    def test_rules_set_to_their_values_dont_rewrite_the_crate(self, path: Path, file_writes: list[str]):
         self.run_cli(path, "--year", "str_is", "2000", "--label", "str_contains", "YT")
         assert file_writes == []
 
-    def test_without_rule_options_prints_the_crate_and_changes_nothing(self, path: str, file_writes: list[str]):
+    def test_without_rule_options_prints_the_crate_and_changes_nothing(self, path: Path, file_writes: list[str]):
         assert "SmartCrate Rule" in self.run_cli(path)
         assert file_writes == []
 
@@ -284,7 +284,7 @@ class TestCli:
         ],
         ids=" ".join,
     )
-    def test_bad_rule_options_change_nothing(self, path: str, file_writes: list[str], args: list[str]):
+    def test_bad_rule_options_change_nothing(self, path: Path, file_writes: list[str], args: list[str]):
         with pytest.raises(SystemExit):
             self.run_cli(path, *args)
         assert file_writes == []

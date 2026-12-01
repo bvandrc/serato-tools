@@ -1,5 +1,6 @@
 import dataclasses
 from collections.abc import Callable
+from pathlib import Path
 from unittest import mock
 
 import pytest
@@ -26,7 +27,7 @@ from test.helpers.track_tags import (
 Colors = TrackCuesV2.TrackColors
 
 
-def test_reads_each_tag_from_one_open_file_and_saves_none_unchanged(mp3: str):
+def test_reads_each_tag_from_one_open_file_and_saves_none_unchanged(mp3: Path):
     track = Track(mp3, waveform=True)
 
     tags = (
@@ -51,7 +52,7 @@ def test_reads_each_tag_from_one_open_file_and_saves_none_unchanged(mp3: str):
     writes.assert_not_called()
 
 
-def test_parses_every_tag_but_the_waveform_by_default(mp3: str):
+def test_parses_every_tag_but_the_waveform_by_default(mp3: Path):
     with mock.patch("serato_tools.track.TrackWaveform") as waveform:
         track = Track(mp3)
     waveform.assert_not_called()
@@ -60,7 +61,7 @@ def test_parses_every_tag_but_the_waveform_by_default(mp3: str):
     assert track.cues_v1.entries is not None, "the other tags are parsed"
 
 
-def test_tag_passed_false_isnt_parsed_or_saved(mp3: str):
+def test_tag_passed_false_isnt_parsed_or_saved(mp3: Path):
     with mock.patch("serato_tools.track.TrackCuesV1") as cues_v1:
         track = Track(mp3, cues_v1=False)
     cues_v1.assert_not_called()
@@ -82,13 +83,13 @@ def test_tag_passed_false_isnt_parsed_or_saved(mp3: str):
         pytest.param(lambda track: track.text_frames.set("TIT2", "New Title"), id="text_frames"),
     ],
 )
-def test_one_tags_change_is_a_change(mp3: str, edit: Callable[[Track], object]):
+def test_one_tags_change_is_a_change(mp3: Path, edit: Callable[[Track], object]):
     track = Track(mp3)
     edit(track)
     assert track.has_changed
 
 
-def test_save_writes_every_change_at_once(mp3: str):
+def test_save_writes_every_change_at_once(mp3: Path):
     track = Track(mp3)
     assert track.is_beatgrid_locked() is False, "fixture is unlocked"
     track.set_track_color(Colors.RED)
@@ -118,7 +119,7 @@ def test_save_writes_every_change_at_once(mp3: str):
         pytest.param({"delete_tags_v1": False}, True, id="delete_tags_v1=False"),
     ],
 )
-def test_save_deletes_tags_v1_unless_told_not_to(mp3: str, save_kwargs: dict[str, bool], kept: bool):
+def test_save_deletes_tags_v1_unless_told_not_to(mp3: Path, save_kwargs: dict[str, bool], kept: bool):
     track = Track(mp3)
     assert track.cues_v1.entries is not None, "fixture has the v1 tag, read before it's deleted"
     track.set_track_color(Colors.RED)
@@ -140,7 +141,7 @@ def _changed_back(cues: TrackCuesV2):
         pytest.param(_changed_back, id="changed back"),
     ],
 )
-def test_an_unwritten_cue_edit_keeps_tags_v1_when_another_tag_saves(mp3: str, edit):
+def test_an_unwritten_cue_edit_keeps_tags_v1_when_another_tag_saves(mp3: Path, edit):
     track = Track(mp3)
     edit(track.cues_v2)
     track.autotags.set(bpm=128)
@@ -156,7 +157,7 @@ def test_an_unwritten_cue_edit_keeps_tags_v1_when_another_tag_saves(mp3: str, ed
         pytest.param("gain", TrackGain.RVA2_KEY, id="gain"),
     ],
 )
-def test_save_writes_deletions(mp3: str, tag: str, key: str):
+def test_save_writes_deletions(mp3: Path, tag: str, key: str):
     track = Track(mp3)
     getattr(track, tag).delete()
 
@@ -170,7 +171,7 @@ ANALYSIS_KEYS = [f"GEOB:{key}" for key in (GeobKeys.WAVEFORM, GeobKeys.BEATGRID,
 ]
 
 
-def test_delete_analysis(mp3: str):
+def test_delete_analysis(mp3: Path):
     track = Track(mp3)
 
     assert track.delete_analysis() is True
@@ -182,8 +183,8 @@ def test_delete_analysis(mp3: str):
     assert saved.delete_analysis() is False, "nothing left to delete"
 
 
-def test_delete_analysis_without_a_waveform(tmp_dir: str):
-    path = copy_mp3_without(tmp_dir, GeobKeys.WAVEFORM)
+def test_delete_analysis_without_a_waveform(tmp_path: Path):
+    path = copy_mp3_without(tmp_path, GeobKeys.WAVEFORM)
     track = Track(path)
 
     assert track.delete_analysis() is True, "the rest of the analysis is still there"
@@ -191,7 +192,7 @@ def test_delete_analysis_without_a_waveform(tmp_dir: str):
     assert [key for key in ANALYSIS_KEYS if key in Track(path).tagfile] == []
 
 
-def test_snap_cues_to_beats_with_its_own_beatgrid(mp3: str):
+def test_snap_cues_to_beats_with_its_own_beatgrid(mp3: Path):
     # what moves, and where to, is TrackCuesV2.snap_cues_to_beats', tested in test_track_cues_v2
     track = Track(mp3)
     with mock.patch.object(track.cues_v2, "snap_cues_to_beats", wraps=track.cues_v2.snap_cues_to_beats) as snap:
@@ -203,7 +204,7 @@ def test_snap_cues_to_beats_with_its_own_beatgrid(mp3: str):
     assert cue_positions(Track(mp3).cues_v2) == SNAPPED_CUE_POSITIONS, "saved"
 
 
-def test_snap_cues_to_beats_needs_only_cues_v2_and_beatgrid(mp3: str):
+def test_snap_cues_to_beats_needs_only_cues_v2_and_beatgrid(mp3: Path):
     track = Track(mp3, cues_v1=False, autotags=False, gain=False, text_frames=False)
     assert track.snap_cues_to_beats(1 / 16)
 
@@ -222,8 +223,8 @@ def test_snap_cues_to_beats_without_cues_v2_or_beatgrid_raises(request: pytest.F
 
 
 @pytest.mark.parametrize("name", ["test.aif", "test.aiff", "TEST.AIF"])
-def test_an_aiff_reads_and_saves_as_an_mp3_does(tmp_dir: str, name: str):
-    path = aiff_with_the_mp3s_tags(tmp_dir, name)
+def test_an_aiff_reads_and_saves_as_an_mp3_does(tmp_path: Path, name: str):
+    path = aiff_with_the_mp3s_tags(tmp_path, name)
     track, mp3 = Track(path, waveform=True), Track(TEST_MP3, waveform=True)
 
     assert isinstance(track.tagfile, AIFF), "opened as an AIFF, whatever its extension's case"
@@ -251,8 +252,8 @@ def test_an_aiff_reads_and_saves_as_an_mp3_does(tmp_dir: str, name: str):
         pytest.param(untagged_aiff, id="an AIFF with no tags"),
     ],
 )
-def test_a_file_with_no_tags_reads_and_saves(tmp_dir: str, make_file):
-    path = make_file(tmp_dir)
+def test_a_file_with_no_tags_reads_and_saves(tmp_path: Path, make_file):
+    path = make_file(tmp_path)
     track = Track(path)
     assert track.get_track_color() is None, "no color yet"
     assert track.text_frames.get("TIT2") is None, "no title yet"

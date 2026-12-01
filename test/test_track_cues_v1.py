@@ -2,10 +2,9 @@ import pytest
 
 from serato_tools.track_cues_v1 import TrackCuesV1
 
-from test.helpers.files import read_bytes
 from test.helpers.track_tags import DATA_FILES
 
-DATA = read_bytes(DATA_FILES.CUES_V1)
+DATA = DATA_FILES.CUES_V1.read_bytes()
 
 
 def test_parse():

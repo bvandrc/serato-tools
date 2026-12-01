@@ -1,18 +1,19 @@
 """What only the database has. What every bin file has is tested in test_bin_file_base, through DatabaseV2."""
 
+from pathlib import Path
+
 from serato_tools.database_v2 import DatabaseV2
 
 from test.helpers.bin_files import MP3_FILENAMES, TEST_DATABASE, TRACKS_DIR
-from test.helpers.files import read_bytes, read_text
 
 # the test database parsed, as its __str__ prints it
-TEST_DATABASE_TXT_FILE = "test/data/database_v2_test_output.txt"
+TEST_DATABASE_TXT_FILE = Path("test/data/database_v2_test_output.txt")
 
 
 def test_parse():
     db = DatabaseV2(TEST_DATABASE)
-    assert db.to_bytes() == read_bytes(TEST_DATABASE), "round-trips byte-exact"
-    assert db.__str__() == read_text(TEST_DATABASE_TXT_FILE)
+    assert db.to_bytes() == TEST_DATABASE.read_bytes(), "round-trips byte-exact"
+    assert db.__str__() == TEST_DATABASE_TXT_FILE.read_text(encoding="utf-8")
 
 
 def test_get_corrupt_tracks():

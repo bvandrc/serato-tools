@@ -5,9 +5,9 @@ Needs the track_tags extra (mutagen), so only tests of track tags import it.
 """
 
 import contextlib
-import os
 import struct
 from collections.abc import Iterator
+from pathlib import Path
 from unittest import mock
 
 from mutagen.aiff import AIFF
@@ -20,23 +20,23 @@ from serato_tools.track_cues_v2 import TrackCuesV2
 from serato_tools.track_waveform import TrackWaveform
 from serato_tools.utils.track_tags import ID3File, SeratoGeobTag, del_geob, open_tagfile
 
-from test.helpers.files import copy_into, read_bytes
+from test.helpers.files import copy_into
 
-TEST_MP3 = "test/data/test_mp3.mp3"
+TEST_MP3 = Path("test/data/test_mp3.mp3")
 
 
 class DATA_FILES:
     """The fixtures holding the bytes of one tag each, as Serato wrote them."""
 
-    CUES_V2 = "test/data/track_cues_v2.bin"
-    CUES_V1 = "test/data/track_cues_v1.bin"
-    BEATGRID = "test/data/track_beatgrid.bin"
-    AUTOTAGS = "test/data/track_autotags.bin"
-    WAVEFORM = "test/data/track_waveform.bin"
+    CUES_V2 = Path("test/data/track_cues_v2.bin")
+    CUES_V1 = Path("test/data/track_cues_v1.bin")
+    BEATGRID = Path("test/data/track_beatgrid.bin")
+    AUTOTAGS = Path("test/data/track_autotags.bin")
+    WAVEFORM = Path("test/data/track_waveform.bin")
 
 
 # each GEOB tag class, with the fixture of its tag's bytes
-GEOB_DATA: dict[type[SeratoGeobTag], str] = {
+GEOB_DATA: dict[type[SeratoGeobTag], Path] = {
     TrackCuesV2: DATA_FILES.CUES_V2,
     TrackCuesV1: DATA_FILES.CUES_V1,
     TrackBeatgrid: DATA_FILES.BEATGRID,
@@ -52,40 +52,39 @@ SNAPPED_CUE_POSITIONS = [45146, 67472, 112125, 134449, 156776, 201428]
 
 def cues_v2_data(variant: str = "") -> bytes:
     """The bytes of the Serato Markers2 tag in test/data/track_cues_v2{variant}.bin, such as "_analyzed"."""
-    return read_bytes(f"test/data/track_cues_v2{variant}.bin")
+    return Path(f"test/data/track_cues_v2{variant}.bin").read_bytes()
 
 
-def copy_mp3(folder: str, name: str = "test.mp3") -> str:
+def copy_mp3(folder: Path, name: str = "test.mp3") -> Path:
     """A copy of the test mp3, which has every Serato tag, as `name` in `folder`."""
     return copy_into(folder, TEST_MP3, name)
 
 
-def copy_mp3_without_cues(folder: str, name: str = "no_cues.mp3") -> str:
+def copy_mp3_without_cues(folder: Path, name: str = "no_cues.mp3") -> Path:
     """A copy of the test mp3 without its Serato Markers2 and Serato Markers_ tags, as `name` in `folder`."""
     return copy_mp3_without(folder, TrackCuesV2.GEOB_KEY, TrackCuesV1.GEOB_KEY, name=name)
 
 
-def copy_mp3_without_id3(folder: str, name: str = "no_id3.mp3") -> str:
+def copy_mp3_without_id3(folder: Path, name: str = "no_id3.mp3") -> Path:
     """A copy of the test mp3 without an ID3 tag, as `name` in `folder`."""
     path = copy_mp3(folder, name)
     MP3(path).delete()
     return path
 
 
-def untagged_aiff(folder: str, name: str = "untagged.aif") -> str:
+def untagged_aiff(folder: Path, name: str = "untagged.aif") -> Path:
     """A short silent AIFF with no tags at all, as `name` in `folder`."""
     frames = 100
     # 1 channel, `frames` sample frames, 16 bits, at 44100 Hz (an 80-bit float)
     comm = struct.pack(">hIh", 1, frames, 16) + bytes.fromhex("400eac44000000000000")
     ssnd = struct.pack(">II", 0, 0) + b"\x00" * (frames * 2)
     body = b"AIFF" + b"COMM" + struct.pack(">I", len(comm)) + comm + b"SSND" + struct.pack(">I", len(ssnd)) + ssnd
-    path = os.path.join(folder, name)
-    with open(path, "wb") as f:
-        f.write(b"FORM" + struct.pack(">I", len(body)) + body)
+    path = folder / name
+    path.write_bytes(b"FORM" + struct.pack(">I", len(body)) + body)
     return path
 
 
-def aiff_with_the_mp3s_tags(folder: str, name: str = "test.aif") -> str:
+def aiff_with_the_mp3s_tags(folder: Path, name: str = "test.aif") -> Path:
     """A short silent AIFF, as `name` in `folder`, with every ID3 frame the test mp3 has."""
     path = untagged_aiff(folder, name)
     aiff = AIFF(path)
@@ -99,7 +98,7 @@ def aiff_with_the_mp3s_tags(folder: str, name: str = "test.aif") -> str:
     return path
 
 
-def copy_mp3_with_empty_id3(folder: str, name: str = "empty.mp3") -> str:
+def copy_mp3_with_empty_id3(folder: Path, name: str = "empty.mp3") -> Path:
     """A copy of the test mp3 whose ID3 tag has no frames, as for one whose tags were cleared, as `name` in `folder`."""
     path = copy_mp3_without_id3(folder, name)
     mp3 = MP3(path)
@@ -108,7 +107,7 @@ def copy_mp3_with_empty_id3(folder: str, name: str = "empty.mp3") -> str:
     return path
 
 
-def copy_mp3_without(folder: str, *geob_keys: str, name: str = "stripped.mp3") -> str:
+def copy_mp3_without(folder: Path, *geob_keys: str, name: str = "stripped.mp3") -> Path:
     """A copy of the test mp3 without its `geob_keys` GEOB tags, and with every other, as `name` in `folder`."""
     path = copy_mp3(folder, name)
     tagfile = open_tagfile(path)
@@ -118,7 +117,7 @@ def copy_mp3_without(folder: str, *geob_keys: str, name: str = "stripped.mp3") -
     return path
 
 
-def has_tags_v1(path: str) -> bool:
+def has_tags_v1(path: Path) -> bool:
     """Whether the audio file at `path` has a Serato Markers_ tag."""
     return f"GEOB:{TrackCuesV1.GEOB_KEY}" in open_tagfile(path)
 
