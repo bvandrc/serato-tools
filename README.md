@@ -17,7 +17,6 @@
   - [Modifying the database file](#modifying-the-database-file)
   - [Listing corrupt tracks](#listing-corrupt-tracks)
   - [Having Serato analyze tracks again](#having-serato-analyze-tracks-again)
-  - [Having Serato separate a track's stems again](#having-serato-separate-a-tracks-stems-again)
   - [Exporting crates to USB](#exporting-crates-to-usb)
   - [Analyzing and setting a dynamic beatgrid](#analyzing-and-setting-a-dynamic-beatgrid)
   - [Changing several of a track's tags at once](#changing-several-of-a-tracks-tags-at-once)
@@ -29,6 +28,7 @@
   - [Crate details and adding a track](#crate-details-and-adding-a-track)
   - [Smart Crate details](#smart-crate-details)
   - [Reordering crates](#reordering-crates)
+  - [Having Serato separate a track's stems again](#having-serato-separate-a-tracks-stems-again)
 - [Track Tags](#track-tags)
 - [Sources](#sources)
 - [Contributing](#contributing)
@@ -175,19 +175,6 @@ Library().delete_analysis(["/Users/Username/Music/Dubstep/Raaket - ILL.mp3"])
 ```
 
 `DatabaseV2.set_unanalyzed` works as well to trigger re-analysis, but only marks them in the database, leaving the files as they are until Serato analyzes them. A file that keeps its beatgrid keeps it only if Serato's "Set Beatgrid" analysis setting is off, which applies when it analyzes a track on load too.
-
-### Having Serato separate a track's stems again
-
-For a track whose audio changed, since Serato otherwise keeps using the stems it separated from the old audio. Delete the track's stems files, and leave the track in the Stems crate:
-
-```python
-from serato_tools.library import Library
-
-for stems_file in Library().find_stems_files("/Users/Username/Music/Dubstep/Raaket - ILL.mp3"):
-    stems_file.unlink()
-```
-
-Serato then separates them again the next time the track is loaded. [`docs/stems.md`](https://github.com/bvandrc/serato-tools/blob/main/docs/stems.md) covers how Serato keeps stems, and what doesn't get it to separate them sooner.
 
 ### Exporting crates to USB
 
@@ -451,6 +438,19 @@ __via command line__
 Prints the default library's crates in order, one per line, and then the crates it shows collapsed, each list under a heading. A list the library has no file for is left out. Pass a crate order or collapsed crates file's path (`neworder.pref` or `collapsed.pref`) to print just its crates.
 
 `CollapsedCrates` reads and writes which crates Serato's sidebar shows collapsed, `collapsed.pref`, the same way: change its `crates` and `save()`.
+
+### Having Serato separate a track's stems again
+
+For a track whose audio changed, since Serato otherwise keeps using the stems it separated from the old audio. Delete the track's stems files, and leave the track in the Stems crate:
+
+```python
+from serato_tools.library import Library
+
+for stems_file in Library().find_stems_files("/Users/Username/Music/Dubstep/Raaket - ILL.mp3"):
+    stems_file.unlink()
+```
+
+Serato then separates them again the next time the track is loaded. [`docs/stems.md`](https://github.com/bvandrc/serato-tools/blob/main/docs/stems.md) covers how Serato keeps stems, and what doesn't get it to separate them sooner.
 
 # Track Tags
 
