@@ -31,9 +31,9 @@ from serato_tools.utils.bin_file_base import SeratoBinFile
 from serato_tools.utils.cli import expand_drive_letter
 from serato_tools.utils.files import (
     copy_if_changed,
-    drive_path_key,
     files_not_in,
     is_inside_dir,
+    path_match_key,
     remove_empty_folders,
 )
 
@@ -368,17 +368,17 @@ class _UsbExport:
         taken: set[str] = set()
         for path in track_paths:
             # a repeat of a path placed already, in any case
-            if (dest := placed.get(drive_path_key(path))) is not None:
+            if (dest := placed.get(path_match_key(path))) is not None:
                 dest_paths[path] = dest
                 continue
             basename = os.path.basename(path)  # noqa: PTH119
             dest = os.path.join(dest_tracks_relpath, basename)  # noqa: PTH118
             folder = os.path.basename(os.path.dirname(path)) or "_"  # noqa: PTH119, PTH120
             subfolders = itertools.chain([folder], (f"{folder} ({n})" for n in itertools.count(2)))
-            while drive_path_key(dest) in taken:
+            while path_match_key(dest) in taken:
                 dest = os.path.join(dest_tracks_relpath, next(subfolders), basename)  # noqa: PTH118
-            taken.add(drive_path_key(dest))
-            dest_paths[path] = placed[drive_path_key(path)] = dest
+            taken.add(path_match_key(dest))
+            dest_paths[path] = placed[path_match_key(path)] = dest
         return dest_paths
 
     @staticmethod
