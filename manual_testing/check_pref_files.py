@@ -10,7 +10,7 @@ Run from the repo root: `python -m manual_testing.check_pref_files`.
 import difflib
 from pathlib import Path
 
-from serato_tools.library import Library, split_crate_name
+from serato_tools.library import split_crate_name
 from serato_tools.pref_files import CollapsedCrates, CrateOrder
 
 from manual_testing.helpers.library import reverting_library
@@ -36,7 +36,8 @@ def groups_of(order: CrateOrder) -> dict[str, list[str]]:
     """
     groups: dict[str, list[str]] = {}
     for name in order.crates:
-        if (group := split_crate_name(name)[0]) != Library.STEMS_CRATE_NAME:
+        # the name Serato's pref files list the Stems crate by
+        if (group := split_crate_name(name)[0]) != "Stems":
             groups.setdefault(group, []).append(name)
     return groups
 

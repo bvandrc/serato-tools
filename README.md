@@ -95,15 +95,15 @@ _NOTE: Close Serato first. It keeps the library in memory, and saves it over any
 ```python
 from serato_tools.library import Library
 
-library = Library()  # or Library("/Volumes/USB") for the library on another drive
+library = Library()  # or Library("/Volumes/USB/_Serato_") for a library on another drive
 library.rename_track_file(
     src="/Users/Username/Music/Dubstep/Raaket - ILL - Original Mix.mp3",
     dest="/Users/Username/Music/Dubstep/Raaket - ILL.mp3",
 )
-library.remove_track_files(["/Users/Username/Music/Dubstep/Raaket - ILL (Radio Edit).mp3"], delete_files=True)
+library.remove_track_files(["/Users/Username/Music/Dubstep/Raaket - ILL (Radio Edit).mp3"])  # deletes the files too
 ```
 
-Each of those writes the library files that contain the track. `rename_track_file` returns their paths, and raises `FileExistsError` if a different file is already at `dest`. `remove_track_files` deletes the track files and their stems files too with `delete_files=True`, or leaves them with `delete_files=False`, and returns the library files as `library_files_changed`, along with the files it deleted, as `files_deleted`. For many changes, put them in a `batch()`, which writes each changed file once, when the block ends. The track files themselves still change right away, so the library is saved even if the block raises:
+Each of those writes the library files that contain the track. `rename_track_file` returns their paths, and raises `FileExistsError` if a different file is already at `dest`. `remove_track_files` returns them as `library_files_changed`, along with the track files it deleted, as `files_deleted`. For many changes, put them in a `batch()`, which writes each changed file once, when the block ends. The track files themselves still change right away, so the library is saved even if the block raises:
 
 ```python
 with library.batch():
@@ -176,16 +176,15 @@ Library().delete_analysis(["/Users/Username/Music/Dubstep/Raaket - ILL.mp3"])
 
 ### Exporting crates to USB
 
-**NOTE: replaces the crate files already on the drive!** The rest of the drive's `_Serato_` folder, such as its History, is kept, as are the track files already on it, unless you pass `--delete_unused_tracks`.
+**NOTE: replaces the crate files already on the drive!** The rest of the drive's `_Serato_` folder, such as its History, is kept, as are the track files already on it.
 
 ```cmd
 >>> serato_usb_export --drive E --crate_matcher "*house*" "*techno*" --root_crate="Dave USB"
->>> serato_usb_export --drive E --crate_matcher "*house*" --source "D:\_Serato_"  # export from another library instead of the home library
 ```
 
 On macOS, pass the drive's folder, e.g. `--drive /Volumes/USB`.
 
-Every track goes in the drive's `Tracks` folder, copied only when it's changed. A track whose filename another track already has goes in a subfolder named after its own folder. Track files already on the drive are kept, even ones no crate uses anymore, unless you pass `--delete_unused_tracks`, which deletes every other file in `Tracks`.
+Every track goes in the drive's `Tracks` folder, copied only when it's changed. A track whose filename another track already has goes in a subfolder named after its own folder.
 
 ### Analyzing and setting a dynamic beatgrid
 

@@ -38,8 +38,7 @@ waveform_drawing = [
 ]
 beatgrid_analysis = ["mutagen", "librosa", "numpy"]
 all = ["serato-tools[track_tags,waveform_drawing,beatgrid_analysis]"]
-# pytest-codspeed for the benchmark suite, in benchmarks/
-test = ["pytest", "pytest-codspeed>=5"]
+test = ["pytest"]
 # the test extra too, so pyright can check the tests' pytest imports; Ruff up to its next minor version, since a minor
 # release can change its default rules and its formatting
 dev = ["serato-tools[test]", "ruff>=0.17,<0.18", "pyright"]
@@ -115,8 +114,8 @@ extend-select = [
 # the manual checks print what to check in Serato, and reach into internals to write what the API refuses, such as a
 # track listed twice
 "manual_testing/**" = ["T201", "SLF001"]
-# USB export prints its progress as it copies tracks
-"src/serato_tools/usb_export.py" = ["T201"]
+# USB export prints its progress as it copies tracks, and works in str paths until 6.3.0 rewrites it
+"src/serato_tools/usb_export.py" = ["T201", "PTH"]
 
 [tool.ruff.lint.flake8-pytest-style]
 # the tests name their parametrize arguments in one string, "a, b, c"
@@ -129,12 +128,11 @@ ignore-variadic-names = true
 # Groups the imports into the standard library, third-party packages, and this repo's modules, each sorted.
 [tool.ruff.lint.isort]
 known-first-party = ["serato_tools"]
-# the tests', benchmarks', and manual checks' shared helpers, in their own group after the package's imports
-known-local-folder = ["test", "benchmarks", "manual_testing"]
+# the tests' and manual checks' shared helpers, in their own group after the package's imports
+known-local-folder = ["test", "manual_testing"]
 combine-as-imports = true
 
 [tool.pytest.ini_options]
-# not benchmarks/, which takes minutes, so runs only when named: `python -m pytest benchmarks`
 testpaths = ["test"]
 
 [tool.pyright]
