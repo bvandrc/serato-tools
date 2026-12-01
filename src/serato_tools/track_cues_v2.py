@@ -6,13 +6,12 @@ Also the `serato_snap_cues_v2` CLI, which sets the color, snaps cues to the beat
 import base64
 import dataclasses
 import io
-import os
 import struct
 import sys
-import warnings
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from enum import Enum, unique
+from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
 from serato_tools.track_cues_v1 import TrackCuesV1
@@ -24,6 +23,7 @@ from serato_tools.utils.track_tags import (
     SeratoGeobTag,
     del_geob,
 )
+from serato_tools.utils.warn import warn_caller, warn_deprecated
 
 if TYPE_CHECKING:
     # only for snap_cues_to_beats' annotation: the beatgrid is passed in, never read from this tag's file
@@ -37,10 +37,6 @@ _MIN_PADDING = 2
 
 # cue 8: Serato numbers its cue pads from 0
 _MAX_CUE_INDEX = 7
-
-# the package's folder: a deprecation warning skips its frames, to point at the caller's code even when it came through
-# another of the package's methods (Track.set_track_color)
-_PACKAGE_DIR = os.path.dirname(__file__) + os.sep
 
 # Every tag Serato DJ Pro 2 was seen writing passes the entry checks below, so an entry that doesn't is one this class
 # may not understand, and rewriting it could corrupt the tag. Mixxx's parser checks the same fields, with comments on them:
@@ -152,7 +148,7 @@ class TrackCuesV2(SeratoGeobTag):
         self._edits_keep_tags_v1: bool | None = None
 
     def __str__(self) -> str:
-        return "\n".join(str(entry) for entry in self.entries)
+        return "\n".join(map(str, self.entries))
 
     @staticmethod
     def _get_entry_class(entry_name: str):
@@ -359,7 +355,7 @@ class TrackCuesV2(SeratoGeobTag):
                 raise ValueError(f"{entry_name} entry has no data")
 
             entry_class = TrackCuesV2._get_entry_class(entry_name)
-            yield entry_class._parse(fp.read(entry_len))  # noqa: SLF001
+            yield entry_class._parse(fp.read(entry_len))  # noqa: SLF001  # pyright: ignore[reportPrivateUsage]
             num_entries += 1
 
     def _serialize(self):
@@ -368,7 +364,7 @@ class TrackCuesV2(SeratoGeobTag):
 
         contents: list[bytes] = [version]
         for entry in self.entries:
-            data = entry._serialize()  # noqa: SLF001
+            data = entry._serialize()  # noqa: SLF001  # pyright: ignore[reportPrivateUsage]
             if entry.NAME is not None:
                 data = b"".join(
                     (
@@ -477,10 +473,8 @@ class TrackCuesV2(SeratoGeobTag):
         False.
         """
         if delete_tags_v1 is not None:
-            warnings.warn(
-                "passing delete_tags_v1 to an edit is deprecated and will be removed in a future major version, pass it to save() instead",
-                DeprecationWarning,
-                skip_file_prefixes=(_PACKAGE_DIR,),
+            warn_deprecated(
+                "passing delete_tags_v1 to an edit is deprecated and will be removed in a future major version, pass it to save() instead"
             )
         track = self._from_entries()
         new_track = modify_callback(track)
@@ -605,9 +599,8 @@ class TrackCuesV2(SeratoGeobTag):
         if not beatgrid.entries:
             raise NoBeatgridError(beatgrid.filename)
         if min_ms_change < 2:
-            warnings.warn(
-                f"min_ms_change={min_ms_change} snaps cues that are 1 ms off the beat, which is most cues Serato placed",
-                skip_file_prefixes=(_PACKAGE_DIR,),
+            warn_caller(
+                f"min_ms_change={min_ms_change} snaps cues that are 1 ms off the beat, which is most cues Serato placed"
             )
         snapped: list[TrackCuesV2.SnappedCue] = []
 
@@ -641,13 +634,13 @@ def main():
 
     @dataclass
     class Args:
-        file: str
+        file: Path
         set_color: str | None
         snap_cues: bool
         snap_tolerance: str | None
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("file")
+    parser.add_argument("file", type=Path)
     parser.add_argument(
         "--set_color",
         dest="set_color",

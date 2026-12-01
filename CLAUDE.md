@@ -28,15 +28,16 @@ pip install -e ".[all,dev]"                                  # all optional deps
 python -m pytest                                                  # full suite
 python -m pytest test/test_crate.py                               # one module
 python -m pytest test/test_crate.py::test_saving_needs_the_crate_extension  # one test
-pyright                                                           # type check (config in pyproject.toml)
+pyright                                                           # type check (config in pyproject.toml); private access is allowed in test/
 ruff check --fix .                                                # lint, and sort imports (config in pyproject.toml); private access is allowed in test/
 ruff format .                                                     # format, line-length 120
 ```
 
 Tests import the installed `serato_tools` (editable locally, a regular install in CI) and open fixtures by paths relative to the repo root, so `python -m pytest` only works from there.
 
-CI (`.github/workflows/ci.yml`) runs two jobs: `Lint` (pyright, plus Ruff's lint and format checks once) on ubuntu-latest, and `Test` on windows-latest, macos-latest, and ubuntu-latest, both across Python 3.12-3.15.
+CI (`.github/workflows/ci.yml`) runs two jobs: `Lint` (pyright, plus Ruff's lint and format checks once) on ubuntu-latest, and `Test` on windows-latest, macos-latest, and ubuntu-latest, both across Python 3.12-3.15. It runs on every push to `main` and on every PR, whatever its base, so a PR stacked on another PR's branch is checked before that one merges.
 - **Required checks:** the `main` ruleset requires these checks by name, so renaming a job or matrix entry means updating the ruleset too.
+- **Releases:** `release.yml` publishes only if `ci.yml` passes, which it calls (its `workflow_call` trigger).
 - **OS-specific tests** (drive letters, backslash separators, POSIX mount points): a parametrized test marks just its OS-specific cases, with `WINDOWS_ONLY` / `POSIX_ONLY` from `test.helpers.platforms`.
 
 A version's `CHANGELOG.md` entries are grouped by the part of the package they're in, so a reader can skip the parts they don't use. Follow these guidelines in a PR's entries; the maintainer may make exceptions in review, as some past versions' entries are:
@@ -130,11 +131,11 @@ Each of these accepts *either* a file path / mutagen tagfile *or* raw `bytes` (`
 **v1/v2 interaction:** current Serato reads `Serato Markers2`, but a stale `Serato Markers_` shadows changes made to it.
 - That's why `TrackCuesV2.save()` and `Track.save()` (and `Library.set_db_tracks_tags`, which passes it on) take `delete_tags_v1=True` by default: writing `Serato Markers2` deletes the v1 tag rather than keeping the two in sync.
 - It's a save option, not an edit option, because the deletion happens only when `TrackCuesV2` writes (in its `_put_in_tagfile`, which `_write_to_tagfile` and `save` pass it to). So an edit that changed nothing, or was changed back, can't have it written by another tag's save.
-- The edit methods (`modify_entries`, `set_track_color`, `set_beatgrid_locked`, on `TrackCuesV2` and `Track`) still accept a deprecated `delete_tags_v1`. `modify_entries` warns, with `skip_file_prefixes` so the warning points at the caller's code, and records a False in `_edits_keep_tags_v1`, which keeps the v1 tag at the next write unless another edit since the last write didn't pass False.
+- The edit methods (`modify_entries`, `set_track_color`, `set_beatgrid_locked`, on `TrackCuesV2` and `Track`) still accept a deprecated `delete_tags_v1`. `modify_entries` warns, through `warn_deprecated` (`utils/warn.py`, which every warning the package gives a caller goes through, so it points at the caller's code), and records a False in `_edits_keep_tags_v1`, which keeps the v1 tag at the next write unless another edit since the last write didn't pass False.
 
 `TrackCuesV2` exposes each entry kind (`CueEntry`, `LoopEntry`, `ColorEntry`, `FlipEntry`, `BpmLockEntry`) as a dataclass, aggregated into `TrackCuesInfo`.
 - **Editing:** `modify_entries(callback)` hands the callback the whole `TrackCuesInfo` and expects a new one back (use `dataclasses.replace`) or `None` for no change.
-- **Converting:** each entry class (and `TrackCuesV1.Entry`) converts with `_parse()` / `_serialize()`, which are internal to its module. Callers go through `modify_entries` and `save()`, so the tag class is the only user, and each call is marked `# noqa: SLF001`, Ruff's check for access to another class's private members.
+- **Converting:** each entry class (and `TrackCuesV1.Entry`) converts with `_parse()` / `_serialize()`, which are internal to its module. Callers go through `modify_entries` and `save()`, so the tag class is the only user, and each call is marked `# noqa: SLF001  # pyright: ignore[reportPrivateUsage]`, Ruff's and pyright's checks for access to another class's private members.
 
 ### Version gating
 
@@ -171,20 +172,31 @@ Both bases refuse unknown formats: `SeratoBinFile._check_version` rejects any `v
     - **Optional extra:** a method that changes track files imports what needs mutagen inside `_needs_track_tags_extra()`, so the rest of `Library` works without the `track_tags` extra.
 - `usb_export.py` composes `Crate`, `SmartCrate`, and `DatabaseV2`: it flattens all tracks into one folder on the drive, dedupes by basename, rewrites crate/database paths to the new layout, and copies only changed files.
 - `SERATO_DIR` (`~/Music/_Serato_`) in `utils/__init__.py` is the default root for all library lookups.
-- **Matching track paths** goes through `utils/files.py`'s `path_match_key`: NFC normalization, since macOS gives names decomposed, then `upper()`, as NTFS, FAT32, and exFAT compare names. Serato itself matches paths exactly, so this treats paths Serato keeps as two tracks as one (#174).
+- **Paths:** code working on files and folders uses `pathlib`, which Ruff's `PTH` rules check outside `test/` and `usb_export.py` (which works in `str` paths until 6.4.0 rewrites it), except:
+  - **Track paths as Serato stores them** stay strings (`get_relative_path`, `get_full_path`, the USB export's `_dest_track_paths`, and wherever they're matched): they aren't local paths, and `Path` doesn't collapse `..` as `os.path.normpath` does. Each `os.path` call there is marked `# noqa` saying so.
+  - **Checking that a track's or a caller's path exists** (`find_missing`, `remove_track_files`) uses `os.path.exists` / `isfile` / `isdir`, which are False for a path they can't stat, where `Path`'s raise on Python 3.12 and 3.13 for one in a folder the user may not read, or with too long a name. `copy_if_changed` catches the same errors from `Path.stat`.
+  - **A `Path` per track** costs about 8 µs (100 ms for 12,000 tracks, a large library). That's fine in a function run infrequently, such as the USB export, `find_missing`, `remove_track_files`, or `add_tracks_from_dir`, but not in one a caller may run in their own loop, such as `modify` on the database or a tag's edits. Those use `str` paths:
+    - `modify` checks a track's new path with `os.path.exists`.
+- **Matching paths ignoring case** (track paths) goes through `utils/files.py`'s `path_match_key`: NFC normalization, since a macOS drive lists names decomposed, then `upper()`, as NTFS, FAT32, and exFAT compare names. `casefold()` is only for other text, such as a CLI's option names. A file extension is compared lowercased, against a lowercase constant (`.mp3`), as filesystems usually show them. No string method matches a drive exactly (`upper()` matches `ß` with `SS`): #283 lists each place where that could pick the wrong file.
+  - **Serato doesn't ignore case or Unicode normalization**: the database and a crate can list one file under paths that differ only in case, and Serato keeps each as its own track, a row of its own, though the drive opens one file for both. It drops only a repeat of the exact same path, when it saves. A path in the other Unicode normalization is kept as its own track too, and on Windows, whose NTFS doesn't ignore normalization, the entry whose form isn't the file's shows as missing. So matching ignoring case and normalization treats what Serato shows as two tracks as one: right for the file itself (the USB export copies it once), but a change to one entry's path reaches the other too, and `remove_duplicates` removes one Serato would keep (#174).
+- **Paths in the API:** a parameter taking one is typed `StrPath` (`utils/__init__.py`: a `str` or any `os.PathLike`), and every path it returns, or keeps in a released attribute or constant, stays a `str`.
+  - **A mapping keyed by paths** (`set_db_tracks_tags`' `tracks`) is generic in its key's type (`[P: StrPath]`, `Mapping[P, ...]`), since a `Mapping`'s key type is invariant: a caller's `dict[str, ...]` isn't a `Mapping[StrPath, ...]`. It converts the keys with `utils`' `path_keys`, which raises for a path given both as a path object and as another key, however each is spelled (`Path` drops `./`), since they'd be one track written twice.
+  - **No `Path` twin of a released name:** a released attribute keeps its `str`, and the class's own code reads the private attribute behind it where it wants a `Path`, rather than a public `Path` property 7.0 would remove again. The one exception is `SeratoBinFile.Track.abspath` beside `full_path`, which 7.0 keeps under that name. A `TODO(breaking)` at each released path, constant (`SERATO_DIR`, ...), and path result (`files_deleted`, `Library.save()`, ...) marks it for 7.0, which changes them to `Path`s together.
+  - Code not yet released has only the `Path`, in what it returns and keeps: a track's `abspath`. Its parameters still take a `StrPath`, as every other path parameter does.
 
 ### CLI conventions
 
-Console scripts are declared in `[project.scripts]` in `pyproject.toml` and point at `main()` / `main_analyze()` in the module. Each entry point defines a local `@dataclass Args` and constructs it with `Args(**vars(parser.parse_args()))` to get a typed view of argparse output — follow that pattern when adding a CLI. Its `main()` (or `__main__` block) is wrapped in `# ruff: disable[...]` / `# ruff: enable[...]` for the rules a CLI breaks on purpose (`T201` for `print`, `PLC0415` for its imports, which load only when it runs), listing only the codes it uses, since Ruff flags an unused one; library code that prints or imports inside a function marks each line `# noqa` instead. To run a module directly, use `python -m serato_tools.<module>`.
+Console scripts are declared in `[project.scripts]` in `pyproject.toml` and point at `main()` / `main_analyze()` in the module. Each entry point defines a local `@dataclass Args` and constructs it with `Args(**vars(parser.parse_args()))` to get a typed view of argparse output — follow that pattern when adding a CLI. A file or folder argument is parsed with `type=Path`, and typed `Path` in `Args`. Its `main()` (or `__main__` block) is wrapped in `# ruff: disable[...]` / `# ruff: enable[...]` for the rules a CLI breaks on purpose (`T201` for `print`, `PLC0415` for its imports, which load only when it runs), listing only the codes it uses, since Ruff flags an unused one; library code that prints or imports inside a function marks each line `# noqa` instead. To run a module directly, use `python -m serato_tools.<module>`.
 
 ## Repository layout notes
 
 - **Test style:** the tests are pytest: plain test functions with bare `assert`s (with a message where it says what a check means), fixtures instead of setup methods, and `pytest.mark.parametrize` instead of loops over cases. A class groups tests only where they share a fixture of their own (`test_smart_crate.py`'s `TestCli`). A module's tests of a console script come last.
+- **Performance rules in the tests:** a documented rule about how much work something does (a file parsed once, a load that doesn't serialize, a `modify` limited to `files` that builds only those tracks) is pinned by counting that work, in the existing test of that behavior where there is one: a `mock.patch(..., wraps=...)`, or `autospec=True, side_effect=` the real method, then a check of `call_count` or the calls' arguments. These run on every PR and every OS, and a regression that loops over every track fails one outright.
 - `test/conftest.py` — the shared fixtures:
   - `tmp_dir`: pytest's `tmp_path` as the `str` path `serato_tools` takes.
   - `new_crate`: a new, empty, unsaved crate at `Test.crate` in `tmp_dir`.
   - `mp3` / `no_cues_mp3` / `no_beatgrid_mp3`: a copy of the test mp3, with every Serato tag, without its Serato Markers2 and Serato Markers_ tags, or without its Serato BeatGrid tag. They import the track_tags helpers inside the fixture, so `conftest.py` doesn't need the track_tags extra.
-  - `bin_file_writes`: the names of the database and crate files the test writes, which is how tests check what was saved or that nothing was. A test whose setup writes files clears it first.
+  - `file_writes`: the names of the files the test writes through `Path.write_bytes`, as every database and crate save does: how tests check what was saved, or that nothing was. A test whose setup writes files clears it first.
 - `test/helpers/` — shared helpers that aren't fixtures, a module for each kind (imported from the module, e.g. `from test.helpers.files import read_bytes`):
   - `files`: `copy_into` a folder, `mock_files` (empty files and folders, from a tree of their names), and `read_bytes` / `read_text`.
   - `bin_files`: the database and crate fixture paths (`TEST_DATABASE`, `TEST_CRATE`, `TEST_SMART_CRATE`), and the tracks' paths: `TRACKS_DIR`, the folder they're in, and `MP3_FILENAMES`, the track filenames the tests use; and `LibraryFolders`, a library folder holding a copy of the test database and a music folder, with methods to add tracks, crates, and database entries and read the saved database back.
@@ -193,7 +205,10 @@ Console scripts are declared in `[project.scripts]` in `pyproject.toml` and poin
   - `platforms`: `WINDOWS_ONLY` / `POSIX_ONLY`, marks for tests that only make sense on one OS family.
 
   Tests of a base class's behaviour go in the base's own module (`test_bin_file_base.py`, `test_track_tags.py`), driven through one subclass or looped over all of them, not repeated per subclass.
-- `manual_testing/` — interactive scripts, run by hand with `python -m manual_testing.<check>`, that check what the code does with Serato itself, which only Serato can show (`README.md` lists them, `RESULTS.md` records each run). Nothing runs them in CI; the tests still pin what the code does.
+- `manual_testing/` — interactive scripts, run by hand with `python -m manual_testing.<check>`, that check what the code assumes Serato does: you do something in Serato and the script reads what it wrote. Nothing runs them in CI. They confirm what only Serato can show, such as how it reads a file the library wrote; the tests still pin what the code does with it.
+  - `README.md`: lists the checks, and how they run.
+  - `RESULTS.md`: records each run's results, apart from the README so that a run, which adds to it far more often than a check changes, leaves the README's history alone.
+  - `helpers/`: what the checks share, a module for each kind, as in `test/helpers/`.
 - `test/data/` — fixtures for the test suite. Tests assert **byte-exact** round-trips (parse → serialize must reproduce the input), so regenerate fixtures deliberately, never to make a test pass.
 - `data/` — reference dumps of raw GEOB tags captured from real tracks, organized by container (`id3`, `flac`, `mp4`, `aif`, `ogg`) and scenario (`hotcue-colors`, `saved-loops`, `bpmlock`, ...). Used as evidence for the format writeups in `docs/`, not by the test suite. Committed as binary via `.gitattributes`.
 - `docs/` — per-tag format documentation; `docs/fileformats.md` covers how each container stores the tags.

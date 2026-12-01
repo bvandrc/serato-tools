@@ -25,6 +25,7 @@ from serato_tools.utils import (
     SERATO_DIR as LOCAL_SERATO_DIR,
     SERATO_DIR_NAME,
     SERATO_DRIVE as LOCAL_SERATO_DRIVE,
+    StrPath,
     logger,
 )
 from serato_tools.utils.bin_file_base import SeratoBinFile
@@ -39,7 +40,7 @@ _PREF_FILE_ENCODING = "utf-16-be"
 
 
 def copy_crates_to_usb(
-    crate_files: Iterable[str], dest_drive_dir: str, dest_tracks_dir: str, root_crate: str | None = None
+    crate_files: Iterable[StrPath], dest_drive_dir: StrPath, dest_tracks_dir: StrPath, root_crate: str | None = None
 ):
     """Copies the crates in `crate_files`, and their tracks, to the drive at `dest_drive_dir`.
 
@@ -58,12 +59,17 @@ def copy_crates_to_usb(
       stems crate) raises with the drive as it was. A crate order file that can't be read is skipped with a warning,
       as a missing one is, and Serato lists the drive's crates in its default order.
     """
+    # as str paths, which the export works in
+    # a comprehension, since pyright can't pick os.fspath's overload when it's passed to map
+    crate_file_strs: list[str] = [os.fspath(f) for f in crate_files]
+    dest_drive_dir, dest_tracks_dir = os.fspath(dest_drive_dir), os.fspath(dest_tracks_dir)
+
     if not os.path.isdir(dest_drive_dir):
         raise FileNotFoundError(f"destination drive directory does not exist: {dest_drive_dir}")
 
     # everything is read from the local library before anything on the drive changes, so a file that can't be read
     # leaves the drive as it was
-    crates = [_load_crate(f, root_crate) for f in crate_files if not os.path.isdir(f)]
+    crates = [_load_crate(f, root_crate) for f in crate_file_strs if not os.path.isdir(f)]
     database = DatabaseV2(os.path.join(LOCAL_SERATO_DIR, DatabaseV2.FILENAME))
     local_stems_crate = os.path.join(LOCAL_SERATO_DIR, Crate.SERATO_STEMS_CRATE_PATH)
     stems_crate = Crate(local_stems_crate) if os.path.exists(local_stems_crate) else None

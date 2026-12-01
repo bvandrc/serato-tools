@@ -10,7 +10,7 @@ from test.helpers.track_tags import DATA_FILES, copy_mp3_without
 def test_parse():
     tags = TrackWaveform(read_bytes(DATA_FILES.WAVEFORM))
     assert tags.data is not None
-    assert b"".join(bytes(x) for x in tags.data) == read_bytes("test/data/track_waveform_parsed.bin")
+    assert b"".join(map(bytes, tags.data)) == read_bytes("test/data/track_waveform_parsed.bin")
 
 
 def test_without_a_waveform_has_no_data(tmp_dir: str):

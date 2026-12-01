@@ -1,13 +1,13 @@
 """Serato smart crate files (`.scrate`), and the `serato_smartcrate` CLI for listing their tracks and setting rules."""
 
-import os
 import sys
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import IntEnum, StrEnum, unique
+from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, cast, override
 
-from serato_tools.utils import SERATO_DIR
+from serato_tools.utils import SERATO_DIR, StrPath
 from serato_tools.utils.crate_base import CrateBase
 
 if TYPE_CHECKING:
@@ -20,7 +20,8 @@ class SmartCrate(CrateBase):
     TESTED_VERSIONS = frozenset({"1.0/Serato ScratchLive Smart Crate"})
     EXTENSION = ".scrate"
     DIR = "SmartCrates"
-    DIR_PATH = os.path.join(SERATO_DIR, DIR)
+    # TODO(breaking): change to a Path
+    DIR_PATH = str(Path(SERATO_DIR, DIR))
 
     @unique
     class RuleFields(StrEnum):
@@ -249,7 +250,7 @@ class SmartCrate(CrateBase):
             lambda rule_entries: SmartCrate._get_rule_field(rule_entries) != field.value,
         )
 
-    def to_regular_crate(self, file: str) -> "Crate":
+    def to_regular_crate(self, file: StrPath) -> "Crate":
         """A regular crate for `file`, holding this smart crate's tracks and view settings (its sort and columns), but
         not its rules.
 
@@ -280,7 +281,7 @@ def main():
 
     @dataclass
     class Args:
-        file_or_dir: str | None
+        file_or_dir: Path | None
         all: bool
         list_tracks: bool
         filenames_only: bool
@@ -298,7 +299,9 @@ def main():
     option_by_field = {field: f"--{field.name.lower()}" for field in SmartCrate.RuleField}
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("file_or_dir", nargs="?", help="Set the crate file, or a directory to do all files in it")
+    parser.add_argument(
+        "file_or_dir", nargs="?", type=Path, help="Set the crate file, or a directory to do all files in it"
+    )
     parser.add_argument("--all", action="store_true", help="Perform actions on all crates.")
     parser.add_argument("-l", "--list_tracks", action="store_true", help="Only list tracks")
     parser.add_argument("-f", "--filenames_only", action="store_true", help="Only list track filenames")
@@ -320,16 +323,18 @@ def main():
             help=f"COMPARISON VALUE for the {field.name.lower()} rule, or DELETE",
         )
     parser.set_defaults(rule_args=[])
-    # argparse matches options by case, so lowercase a rule field option given in another case (--GROUPING); only
-    # exact field names are touched, so a value is never changed
-    option_by_upper = {option.upper(): option for option in option_by_field.values()}
-    args = Args(**vars(parser.parse_args([option_by_upper.get(arg.upper(), arg) for arg in sys.argv[1:]])))
+    # argparse matches options by case, so lowercase any argument that is a rule field option in another case
+    # (--GROUPING), as the options are; every other argument is left as it is
+    options = set(option_by_field.values())
+    args = Args(
+        **vars(parser.parse_args([arg.casefold() if arg.casefold() in options else arg for arg in sys.argv[1:]]))
+    )
 
     # each rule's field, and its comparison and value, or None to delete it; checked before any crate is changed
     rules: list[tuple[SmartCrate.RuleField, tuple[SmartCrate.RuleComparison, str] | None]] = []
     for field, rule_arg in args.rule_args:
         option = option_by_field[field]
-        if len(rule_arg) == 1 and rule_arg[0].upper() == "DELETE":
+        if len(rule_arg) == 1 and rule_arg[0].casefold() == "delete":
             rules.append((field, None))
         elif len(rule_arg) == 2:
             comparison_name, value = rule_arg
@@ -338,7 +343,7 @@ def main():
             except KeyError:
                 parser.error(f"{option}: unknown comparison {comparison_name}, must be one of: {comparisons}")
             try:
-                SmartCrate._coerce_rule_value(comparison, value)  # noqa: SLF001
+                SmartCrate._coerce_rule_value(comparison, value)  # noqa: SLF001  # pyright: ignore[reportPrivateUsage]
             except ValueError:
                 parser.error(f"{option}: {comparison_name} compares whole numbers, got {value}")
             rules.append((field, (comparison, value)))
@@ -346,9 +351,9 @@ def main():
             parser.error(f"{option} takes a comparison and a value, or DELETE")
 
     if args.all:
-        args.file_or_dir = SmartCrate.DIR_PATH
+        args.file_or_dir = Path(SmartCrate.DIR_PATH)
 
-    if not args.file_or_dir:
+    if args.file_or_dir is None:
         print(f"must pass a file or dir, or --all!\nfiles in {SmartCrate.DIR_PATH}:")
         print("\n".join(SmartCrate.get_crate_files()))
         sys.exit()

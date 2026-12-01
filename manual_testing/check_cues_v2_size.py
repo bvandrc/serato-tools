@@ -79,7 +79,7 @@ def check():
 
     # grown by TrackCuesV2 to 982 bytes, for Serato to shrink its content
     path = make_track(FOLDER / "Shrinking a 982-byte tag.mp3", "Shrinking a 982-byte tag")
-    tag = TrackCuesV2(str(path))
+    tag = TrackCuesV2(path)
     tag.modify_entries(
         lambda info: dataclasses.replace(
             info, cues=[dataclasses.replace(c, name=f"Long cue name {c.index + 1} " + "x" * 30) for c in info.cues]

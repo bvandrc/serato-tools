@@ -1,8 +1,10 @@
 """The base classes for Serato's tags in a track file, and functions that read and write its ID3 frames."""
 
 import io
+import os
 import struct
 from enum import StrEnum, unique
+from pathlib import Path
 from typing import ClassVar
 
 from mutagen.aiff import AIFF
@@ -10,11 +12,11 @@ from mutagen.id3 import ID3, ID3FileType
 from mutagen.id3._frames import GEOB
 from mutagen.mp3 import MP3
 
-from serato_tools.utils import logger
+from serato_tools.utils import StrPath, logger
 
 # an open track file whose tags can be read and written: an ID3 file (.mp3), an AIFF file, or a file's bare ID3 tags
 type ID3File = ID3FileType | ID3 | AIFF
-type ID3FileOrPath = str | ID3File
+type ID3FileOrPath = StrPath | ID3File
 
 
 @unique
@@ -42,7 +44,7 @@ class MissingTagError(ValueError):
     GEOB_KEY: ClassVar[GeobKeys]
 
     def __init__(self, filename: str | None = None):
-        """`filename` is the track's, or None for a tag read from bytes."""
+        """`filename` is the track's path, or None for a tag read from bytes."""
         self.filename = filename
         super().__init__(f"no {self.GEOB_KEY} tag" + (f": {filename}" if filename else ""))
 
@@ -76,12 +78,15 @@ def open_tagfile(file: ID3FileOrPath) -> ID3File:
 
     Raises ValueError for a file type other than .mp3, .aiff, or .aif.
     """
-    if not isinstance(file, str):
+    if not isinstance(file, (str, os.PathLike)):
         return file
+    extension = Path(file).suffix.lower()
     try:
-        if file.lower().endswith(_MP3_EXTENSIONS):
+        # `file` as given, which the tag's filename is then made from, rather than a Path of it, which would rewrite a
+        # str's spelling
+        if extension in _MP3_EXTENSIONS:
             return MP3(file)
-        if file.lower().endswith(_AIFF_EXTENSIONS):
+        if extension in _AIFF_EXTENSIONS:
             return AIFF(file)
     except Exception as e:
         # mutagen's errors don't always name the file
@@ -129,7 +134,12 @@ class ID3FileTag:
 
     def __init__(self, file: ID3FileOrPath):
         """Opens the track file at `file`, or uses `file` if it's an already open mutagen file."""
-        self.tagfile: ID3File = open_tagfile(file)
+        self._tagfile: ID3File | None = open_tagfile(file)
+
+    @property
+    def tagfile(self) -> ID3File:
+        """The open file the tag is read from and written to, which tags can share."""
+        return self._require_tagfile()
 
     @property
     def has_changed(self) -> bool:
@@ -139,9 +149,9 @@ class ID3FileTag:
 
     def _require_tagfile(self) -> ID3File:
         """The tag's open file; raises if it has none, as a `SeratoGeobTag` read from bytes doesn't."""
-        if self.tagfile is None:
+        if self._tagfile is None:
             raise ValueError(f"{type(self).__name__} was read from bytes, so has no file to read or write")
-        return self.tagfile
+        return self._tagfile
 
     def _write_to_tagfile(self) -> bool:
         """Puts this tag's unsaved changes into `tagfile` without saving the file; returns whether it had any."""
@@ -185,7 +195,7 @@ class SeratoGeobTag(ID3FileTag):
 
         Read from bytes, the tag has no file, so `save()` raises. A file without the tag leaves its data None.
         """
-        self.tagfile: ID3File | None = None  # pyright: ignore[reportIncompatibleVariableOverride]
+        self._tagfile = None
         self._raw_data: bytes | None = None
 
         if isinstance(file_or_data, (bytes, bytearray, memoryview)):
@@ -199,10 +209,16 @@ class SeratoGeobTag(ID3FileTag):
     def __repr__(self) -> str:
         return str(self._raw_data)
 
+    # None read from bytes, unlike other tags', which always have a file
+    @property
+    def tagfile(self) -> ID3File | None:  # pyright: ignore[reportIncompatibleMethodOverride]
+        """The open file the tag is read from and written to, which tags can share, or None for a tag read from bytes."""
+        return self._tagfile
+
     @property
     def filename(self) -> str | None:
         """The track file's path, or None for a tag read from bytes."""
-        return self.tagfile.filename if self.tagfile is not None else None
+        return self._tagfile.filename if self._tagfile is not None else None
 
     def _get_geob(self):
         return get_geob(self._require_tagfile(), self.GEOB_KEY)

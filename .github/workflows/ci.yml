@@ -3,9 +3,12 @@ name: CI
 on:
   push:
     branches: [ "main", "6.x" ]
+  # on every PR, whatever its base, so one stacked on another PR's branch is checked before that one merges. The main
+  # ruleset's required checks apply only to PRs into main, so this doesn't change them
   pull_request:
-    branches: [ "main", "6.x" ]
   workflow_dispatch:
+  # from release.yml, so a release is published only from a commit that passes
+  workflow_call:
 
 jobs:
   # on every Python version, since pyright checks against the running one (3.12 catches use of anything newer, later

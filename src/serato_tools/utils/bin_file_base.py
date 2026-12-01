@@ -13,6 +13,7 @@ import re
 import struct
 from collections.abc import Callable, Collection, Generator, Iterable, Mapping
 from enum import StrEnum, unique
+from pathlib import Path
 from re import Pattern
 from typing import (
     Any,
@@ -23,7 +24,7 @@ from typing import (
     overload,
 )
 
-from serato_tools.utils import SERATO_DRIVE, logger
+from serato_tools.utils import SERATO_DRIVE, StrPath, logger
 from serato_tools.utils.files import path_match_key
 
 
@@ -185,13 +186,15 @@ class SeratoBinFile:
         cls.FIELDS = _field_values(cls.FIELD_ENUMS)
         cls.FIELD_NAMES = _field_names(cls.FIELD_ENUMS)
 
-    def __init__(self, file: str, *, _new: bool = False):
+    def __init__(self, file: StrPath, *, _new: bool = False):
         """Parses `file`, either Serato's binary format or JSON as `write_json` writes it.
 
         Raises FileNotFoundError if it doesn't exist (a crate's `new` starts one instead), and ValueError for a version
         not in `TESTED_VERSIONS`.
         """
-        self.filepath = os.path.abspath(file)
+        path = Path(file)
+        # abspath, since unlike Path.absolute it collapses "..", and unlike Path.resolve it doesn't follow symlinks
+        self._filepath = os.path.abspath(path)  # noqa: PTH100
 
         # every value's type matches its field's, as checked wherever one comes in (parsing, JSON, set_value), so
         # code reading a value can rely on its field's type rather than check it
@@ -204,31 +207,30 @@ class SeratoBinFile:
 
         if _new:
             # CrateBase.new's empty file, from the defaults, which save() creates
-            if os.path.exists(file):
-                raise FileExistsError(f"file already exists: {file}")
+            if path.exists():
+                raise FileExistsError(f"file already exists: {path}")
             # copied down to the nested lists (osrt, ovct, ...): a shallow copy would leave every instance sharing —
             # and able to mutate — the class-level DEFAULT_ENTRIES sublists.
             self._entries = copy.deepcopy(self.DEFAULT_ENTRIES)
             self._version = self._check_version(self._entries[0][1])
-        elif os.path.exists(file):
-            if file.lower().endswith(".json"):
-                with open(file, encoding="utf-8") as f:
+        elif path.exists():
+            if path.suffix.lower() == ".json":
+                with path.open(encoding="utf-8") as f:
                     self.from_json_object(json.load(f))
                 # what saving the entries as loaded would write
                 self._saved_hash = self._hash(self.to_bytes())
             else:
-                with open(file, "rb") as f:
-                    data = f.read()
+                data = path.read_bytes()
                 self._entries = list(self._parse_item(data))
                 # hashes the bytes already read rather than copying the entries, so a load that only reads pays
                 # next to nothing for has_changed
                 self._saved_hash = self._hash(data)
         else:
-            raise FileNotFoundError(f"file does not exist: {file}")
+            raise FileNotFoundError(f"file does not exist: {path}")
 
         # a file with no version entry, such as an empty one, would otherwise load with no version checked
         if not hasattr(self, "_version"):
-            raise ValueError(f"no version entry ({SeratoBinFile.Fields.VERSION.value}) in {file}")
+            raise ValueError(f"no version entry ({SeratoBinFile.Fields.VERSION.value}) in {path}")
 
         self._parsed = True
 
@@ -337,7 +339,7 @@ class SeratoBinFile:
         self._serialize_entries(entries)
         self._entries = entries
 
-    def write_json(self, filepath: str) -> None:
+    def write_json(self, filepath: StrPath) -> None:
         """Writes the entries to `filepath` as JSON, one entry per line, which loading that path reads back."""
 
         def write_json_array(json_entries: list[SeratoBinFile.EntryJson], indent: int = 0) -> str:
@@ -362,8 +364,7 @@ class SeratoBinFile:
         json_content = write_json_array(self.to_json_object(), indent=0)
 
         json.loads(json_content)  # check validity before opening (and truncating) the destination file
-        with open(filepath, "w", encoding="utf-8") as f:
-            f.write(json_content)
+        Path(filepath).write_text(json_content, encoding="utf-8")
 
     def print(self):
         print(self)  # noqa: T201
@@ -439,17 +440,29 @@ class SeratoBinFile:
         def __init__(self, entries: "SeratoBinFile.EntryList", path_key: str):
             super().__init__(entries)
 
-            self.path_key = path_key
+            self._path_key = path_key
+
+        @property
+        def path_key(self) -> str:
+            """The field the track's path is stored in."""
+            return self._path_key
 
         @property
         def relpath(self) -> str:
             """The track's path as stored: without its drive, `/`-separated."""
             return self.get_value(self.path_key, str)
 
+        # TODO(breaking): remove, once deprecated in favor of abspath
         @property
         def full_path(self) -> str:
             """The track's absolute path, which is its `relpath` on `SERATO_DRIVE`."""
             return SeratoBinFile.get_full_path(self.relpath)
+
+        @property
+        def abspath(self) -> Path:
+            """The track's absolute path, as a `Path`: `full_path`, which is a `str`."""
+            # not `path`, as a track keeps its fields as attributes, and a 4-character name could be one
+            return Path(SeratoBinFile.get_full_path(self.relpath))
 
         def set_value(self, field: str, value: "SeratoBinFile.Value"):
             """Sets `field` to `value`.
@@ -471,7 +484,7 @@ class SeratoBinFile:
                 raise ValueError(f"can't remove a track's path ({field})")
             return super().remove_field(field)
 
-        def set_path(self, path: str):
+        def set_path(self, path: StrPath):
             """Points the track at `path`, stored without its drive, as Serato stores paths."""
             self.set_value(self.path_key, SeratoBinFile.get_relative_path(path))
 
@@ -584,7 +597,7 @@ class SeratoBinFile:
         return header + data
 
     def _serialize_entries(self, entries: EntryList):
-        return b"".join(self._serialize_item(entry) for entry in entries)
+        return b"".join(map(self._serialize_item, entries))
 
     def to_bytes(self) -> bytes:
         """
@@ -597,6 +610,11 @@ class SeratoBinFile:
     @staticmethod
     def _hash(data: bytes) -> bytes:
         return hashlib.sha256(data).digest()
+
+    @property
+    def filepath(self) -> str:
+        """The file's absolute path."""
+        return self._filepath
 
     @property
     def has_changed(self) -> bool:
@@ -613,13 +631,14 @@ class SeratoBinFile:
         """Whether `data` differs from the bytes loaded or last saved, or there were none, as for a new file."""
         return self._saved_hash is None or self._hash(data) != self._saved_hash
 
-    def _is_own_path(self, file: str) -> bool:
+    def _is_own_path(self, file: Path) -> bool:
         """Whether `file` is the file this was loaded from, by any path to it."""
-        if os.path.normcase(os.path.abspath(file)) == os.path.normcase(self.filepath):
+        # abspath, as filepath was made with; Path equality ignores case only on Windows, as os.path.normcase does
+        if Path(os.path.abspath(file)) == Path(self._filepath):  # noqa: PTH100
             return True
         # the same file by another name: a symlink or hard link, or another case on a case-insensitive filesystem
         try:
-            return os.path.samefile(file, self.filepath)
+            return file.samefile(self._filepath)
         except OSError:  # either doesn't exist, so they can't be the same file
             return False
 
@@ -647,9 +666,10 @@ class SeratoBinFile:
 
     def get_track_paths(self, include_drive: bool = False) -> list[str]:
         """Each track's path: as stored, with no drive, or with `include_drive`, as an absolute path."""
-        return [t.full_path if include_drive else t.relpath for t in self.get_tracks()]
+        # get_full_path's str rather than abspath's Path, which costs more for every track
+        return [self.get_full_path(t.relpath) if include_drive else t.relpath for t in self.get_tracks()]
 
-    def modify_tracks(self, func: Callable[[Track], Track], files: Iterable[str] | None = None) -> bool:
+    def modify_tracks(self, func: Callable[[Track], Track], files: Iterable[StrPath] | None = None) -> bool:
         """
         Replaces each track with what `func` returns for it, and returns whether any track changed.
 
@@ -685,7 +705,7 @@ class SeratoBinFile:
         """Keeps only the tracks `func` returns True for, and returns whether any track was removed."""
         return self._filter_entry_lists(SeratoBinFile.Fields.TRACK, lambda value: func(self._get_track(value)))
 
-    def remove_tracks(self, filepaths: Iterable[str]) -> bool:
+    def remove_tracks(self, filepaths: Iterable[StrPath]) -> bool:
         """Removes every track whose path is in `filepaths`, in one pass, and returns whether any was removed.
 
         Paths match whatever their case or Unicode normalization, as `modify_tracks` matches its `files`.
@@ -708,7 +728,7 @@ class SeratoBinFile:
 
         return self.filter_tracks(filter_track)
 
-    def save(self, file: str | None = None, force: bool = False) -> bool:
+    def save(self, file: StrPath | None = None, force: bool = False) -> bool:
         """Writes the file's bytes to `file`, or to the path it was loaded from, and returns whether it wrote them.
 
         Saving to its own path writes only if the file changed since it was loaded or last saved (`has_changed`), unless
@@ -719,17 +739,15 @@ class SeratoBinFile:
         """
         if not self._parsed:
             raise RuntimeError(f"cannot save a {type(self).__name__} before it has finished parsing")
-        if file is None:
-            file = self.filepath
-        if file.lower().endswith(".json"):
+        path = Path(self._filepath if file is None else file)
+        if path.suffix.lower() == ".json":
             raise ValueError("cannot save raw data to .json")
         # serialize before opening, since opening truncates and a serialization error would leave the file empty
         data = self.to_bytes()
-        own_path = self._is_own_path(file)
+        own_path = self._is_own_path(path)
         if own_path and not force and not self._differs_from_saved(data):
             return False
-        with open(file, "wb") as f:
-            f.write(data)
+        path.write_bytes(data)
         # saving a copy elsewhere leaves this file's own changes unsaved
         if own_path:
             self._saved_hash = self._hash(data)
@@ -748,14 +766,16 @@ class SeratoBinFile:
             )
 
     @staticmethod
-    def get_relative_path(filepath: str) -> str:
+    def get_relative_path(filepath: StrPath) -> str:
         """`filepath` as Serato stores a track path: without its drive or leading slash, and `/`-separated."""
-        filepath = os.path.splitdrive(filepath)[1]
-        relpath = os.path.normpath(filepath).replace(os.path.sep, "/").lstrip("/")
+        # strings rather than Path, which costs far more per track and doesn't collapse ".." as normpath does
+        path = os.path.splitdrive(filepath)[1]
+        relpath = os.path.normpath(path).replace(os.path.sep, "/").lstrip("/")
         return relpath  # noqa: RET504
 
+    # TODO(breaking): rename to get_abspath, as a track's abspath is named
     @staticmethod
-    def get_full_path(filepath: str) -> str:
+    def get_full_path(filepath: StrPath) -> str:
         """Get the absolute, normalized form of a track path.
 
         - A path with a drive or UNC share keeps it.
@@ -763,9 +783,11 @@ class SeratoBinFile:
 
         Doesn't check that the file exists.
         """
+        # strings rather than Path, which costs far more per track and doesn't collapse ".." as normpath does
+        path = os.fspath(filepath)
         # with no drive, splitdrive's path half is the whole of filepath, so filepath serves both branches
-        drive = os.path.splitdrive(filepath)[0]
-        return os.path.normpath(filepath if drive else os.path.join(SERATO_DRIVE, os.sep, filepath))
+        drive = os.path.splitdrive(path)[0]
+        return os.path.normpath(path if drive else os.path.join(SERATO_DRIVE, os.sep, path))  # noqa: PTH118
 
     def get_entries(self, track_matcher: str | Pattern[str] | None = None) -> Generator[EntryFull, None, None]:
         """Each entry with its field's readable name, as is each entry in a nested entry list.
@@ -798,7 +820,7 @@ class SeratoBinFile:
 
         field: "SeratoBinFile.Fields"
         func: "SeratoBinFile.ModifyFunc"
-        files: NotRequired[Collection[str]]
+        files: NotRequired[Collection[StrPath]]
 
     def modify(self, rules: Collection[ModifyRule]) -> bool:
         """Applies `rules` to every track, and returns whether any track changed.
@@ -828,9 +850,9 @@ class SeratoBinFile:
 
         def modify_track(track: SeratoBinFile.Track) -> SeratoBinFile.Track:
             # loop over the rules rather than the track's fields, since a track has far more fields than there are rules
-            relpath_upper = path_match_key(track.relpath)
+            relpath_key = path_match_key(track.relpath)
             for rule, files in zip(rules, rule_files, strict=True):
-                if files is not None and relpath_upper not in files:
+                if files is not None and relpath_key not in files:
                     continue
                 field = rule["field"]
                 prev_val = track.get_value(field) if field in track.fields else None
@@ -845,7 +867,8 @@ class SeratoBinFile:
 
                 if field == self.TRACK_PATH_KEY:
                     maybe_new_val = expect_type(maybe_new_val, str, field)
-                    if not os.path.exists(SeratoBinFile.get_full_path(maybe_new_val)):
+                    # a str rather than a Path, as modify is often called in a caller's own loop over tracks
+                    if not os.path.exists(SeratoBinFile.get_full_path(maybe_new_val)):  # noqa: PTH110
                         raise FileNotFoundError(f"set track location to {maybe_new_val}, but doesn't exist")
                     maybe_new_val = SeratoBinFile.get_relative_path(maybe_new_val)
 
@@ -857,19 +880,21 @@ class SeratoBinFile:
 
         return self.modify_tracks(modify_track, files=only_files)
 
-    def modify_and_save(self, rules: Collection[ModifyRule], file: str | None = None):
+    def modify_and_save(self, rules: Collection[ModifyRule], file: StrPath | None = None):
         """
         Applies `rules` to every track, then saves.
 
         Skips the save when nothing changed, unless `file` names somewhere other than this file's own path.
         """
         changed = self.modify(rules)
-        if changed or (file is not None and not self._is_own_path(file)):
+        if changed or (file is not None and not self._is_own_path(Path(file))):
             self.save(file)
 
-    def change_track_path(self, src: str, dest: str) -> bool:
+    def change_track_path(self, src: StrPath, dest: StrPath) -> bool:
         """Points the track at `src` to `dest`, and returns whether this file had that track."""
-        return self.modify([{"field": self.TRACK_PATH_KEY, "files": [src], "func": lambda *args: dest}])
+        # as a str, the type the track path field holds
+        dest_path = os.fspath(dest)
+        return self.modify([{"field": self.TRACK_PATH_KEY, "files": [src], "func": lambda *args: dest_path}])
 
     def find_missing(self):
         """Prompts for a new location for each track whose file doesn't exist, then saves if any was given.
@@ -877,17 +902,18 @@ class SeratoBinFile:
         Each answer can be the file's new path; a folder, where it and later missing tracks are looked for by name; or
         "s" to skip it. Interrupting a prompt (Ctrl-C, or input running out) leaves every track as it was.
         """
-        new_dir: str | None = None
+        new_dir: Path | None = None
 
         def relocate(track: SeratoBinFile.Track) -> SeratoBinFile.Track:
             nonlocal new_dir
-            track_path = track.full_path
-            if os.path.isfile(track_path):
+            track_path = track.abspath
+            # os.path's checks, which are False for a path they can't stat, where Path's raise on Python 3.12 and 3.13
+            # for one in a folder the user may not read, or with too long a name, which then isn't reported missing
+            if os.path.isfile(track_path):  # noqa: PTH113
                 return track
             print(f"missing: {track_path}")  # noqa: T201
-            filename = os.path.basename(track_path)
             new_location = None
-            if new_dir is not None and os.path.isfile(in_new_dir := os.path.join(new_dir, filename)):
+            if new_dir is not None and os.path.isfile(in_new_dir := new_dir / track_path.name):  # noqa: PTH113
                 new_location = in_new_dir
             while not new_location:
                 answer = os.path.normpath(
@@ -897,12 +923,13 @@ class SeratoBinFile:
                 )
                 if answer == "s":
                     return track
-                if os.path.isdir(answer):
-                    new_dir = answer
-                    answer = os.path.join(new_dir, filename)
-                if os.path.exists(answer):
-                    new_location = answer
-            print("   new_location: " + new_location)  # noqa: T201
+                answer_path = Path(answer)
+                if os.path.isdir(answer_path):  # noqa: PTH112
+                    new_dir = answer_path
+                    answer_path = new_dir / track_path.name
+                if os.path.exists(answer_path):  # noqa: PTH110
+                    new_location = answer_path
+            print(f"   new_location: {new_location}")  # noqa: T201
             track.set_path(new_location)
             return track
 

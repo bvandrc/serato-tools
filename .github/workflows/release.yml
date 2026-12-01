@@ -24,10 +24,15 @@ jobs:
         id: build
         uses: bvandrc/bvandrc-conventions/.github/actions/pypi-build@main
 
+  # the lint and tests, as on a PR, so a release is published only from a commit that passes them
+  ci:
+    name: "CI"
+    uses: ./.github/workflows/ci.yml
+
   # in its own job, so only these steps get the publish token
   publish:
     name: "Publish"
-    needs: build
+    needs: [build, ci]
     runs-on: ubuntu-latest
     environment:
       name: pypi

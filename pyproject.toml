@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "serato-tools"
-version = "6.0.4"
+version = "6.1.0"
 description = "Serato track metadata (cues, beatgrid, etc.) crate, smartcrate, library database, and modification; dynamic beatgrid analysis; and better USB export."
 keywords = [
     "serato",
@@ -72,7 +72,6 @@ ignore = [
     # whole families that don't fit this codebase
     "ANN",  # type annotations everywhere: pyright checks the types
     "D",  # docstring style: the repo's docstrings follow its own conventions
-    "PTH",  # pathlib: the API takes and returns str paths
     "FBT",  # boolean positional arguments: changing them would change the public API, e.g. save(file, force)
     "EM",  # exception messages assigned to a variable before raising
     "CPY",  # copyright notices
@@ -104,19 +103,18 @@ ignore = [
 extend-select = [
     "D419",  # empty docstrings
     "N999",  # module names that aren't valid identifiers
-    "PTH124",  # the py.path library
-    "PTH210",  # invalid suffixes passed to Path.with_suffix
 ]
 
 [tool.ruff.lint.per-file-ignores]
-# tests reach into internals to set up and check state the public API doesn't expose, and import what only some of
-# them need (the track_tags extra) inside the fixtures that need it
-"test/**" = ["SLF001", "PLC0415"]
+# tests reach into internals to set up and check state the public API doesn't expose, import what only some of them
+# need (the track_tags extra) inside the fixtures that need it, and build the str paths the API is called with and
+# returns, as callers do
+"test/**" = ["SLF001", "PLC0415", "PTH"]
 # the manual checks print what to check in Serato, and reach into internals to write what the API refuses, such as a
-# tag sized as TrackCuesV2 wouldn't write it
+# track listed twice
 "manual_testing/**" = ["T201", "SLF001"]
-# USB export prints its progress as it copies tracks
-"src/serato_tools/usb_export.py" = ["T201"]
+# USB export prints its progress as it copies tracks, and works in str paths until 6.4.0 rewrites it
+"src/serato_tools/usb_export.py" = ["T201", "PTH"]
 
 [tool.ruff.lint.flake8-pytest-style]
 # the tests name their parametrize arguments in one string, "a, b, c"
@@ -142,3 +140,20 @@ disableBytesTypePromotions = true
 # gets type-checked as a second copy of the source. Setting exclude replaces
 # Pyright's defaults, hence __pycache__ and dotted dirs are restated here.
 exclude = ["build", "dist", "**/__pycache__", "**/.*"]
+# a _-prefixed name used outside its module or class, including one imported from another module of the package,
+# which Ruff doesn't check (SLF001 only sees attribute access); off in pyright's standard mode
+reportPrivateUsage = "error"
+
+# the tests reach into internals, as Ruff's SLF001 ignore for them says. An environment's imports resolve from its
+# root, so extraPaths restores the repo root, for `test.helpers`, and src, which pyright otherwise adds itself: without
+# it, serato_tools would resolve to the installed copy, which CI installs as a regular package.
+[[tool.pyright.executionEnvironments]]
+root = "test"
+extraPaths = [".", "src"]
+reportPrivateUsage = false
+
+# the manual checks reach into internals too, as Ruff's SLF001 ignore for them says
+[[tool.pyright.executionEnvironments]]
+root = "manual_testing"
+extraPaths = [".", "src"]
+reportPrivateUsage = false
