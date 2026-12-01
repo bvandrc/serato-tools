@@ -1,5 +1,5 @@
 import importlib
-import os
+import pickle
 import pkgutil
 import runpy
 from collections.abc import Iterator
@@ -16,10 +16,9 @@ from serato_tools.track_cues_v2 import TrackCuesV2
 from serato_tools.track_gain import TrackGain
 from serato_tools.track_tagdump import get_serato_tagdata
 from serato_tools.track_text_frames import TrackTextFrames
-from serato_tools.utils.track_tags import ID3FileTag, get_geob
+from serato_tools.utils.track_tags import ID3FileTag, NoCuesError, get_geob
 
 from test.helpers.cli import cli_args
-from test.helpers.files import read_bytes
 from test.helpers.track_tags import GEOB_DATA, TEST_MP3, copy_mp3_with_empty_id3, copy_mp3_without_id3, tagfile_saves
 
 GEOB_TAG_CLASSES = tuple(GEOB_DATA)
@@ -29,7 +28,7 @@ TAG_CLASSES = (*GEOB_TAG_CLASSES, TrackGain, TrackTextFrames)
 
 
 @pytest.mark.parametrize("tag_class", GEOB_TAG_CLASSES, ids=lambda cls: cls.__name__)
-def test_delete_then_save_persists_deletion(mp3: str, tag_class):
+def test_delete_then_save_persists_deletion(mp3: Path, tag_class):
     assert get_geob(MP3(mp3), tag_class.GEOB_KEY) is not None, "fixture has the tag"
     tags = tag_class(mp3)
     tags.delete()
@@ -38,7 +37,7 @@ def test_delete_then_save_persists_deletion(mp3: str, tag_class):
 
 
 @pytest.mark.parametrize("tag_class", TAG_CLASSES, ids=lambda cls: cls.__name__)
-def test_save_writes_only_a_changed_tag_unless_forced(mp3: str, tag_class):
+def test_save_writes_only_a_changed_tag_unless_forced(mp3: Path, tag_class):
     tags = tag_class(mp3)
     with tagfile_saves(tags.tagfile) as saves:
         assert tags.save() is False, "unchanged"
@@ -64,8 +63,8 @@ def test_every_tag_class_is_tested():
 
 
 @pytest.mark.parametrize("tag_class", TAG_CLASSES, ids=lambda cls: cls.__name__)
-def test_opens_a_path_object(mp3: str, tag_class):
-    assert tag_class(Path(mp3)).tagfile.filename == mp3
+def test_opens_a_str_path(mp3: Path, tag_class):
+    assert tag_class(str(mp3)).tagfile.filename == str(mp3)
 
 
 @pytest.mark.parametrize("tag_class", GEOB_TAG_CLASSES, ids=lambda cls: cls.__name__)
@@ -80,13 +79,19 @@ def test_tagdump_reads_each_geob(tag_class):
     assert dumped[tag_class.GEOB_KEY] == tag_class(TEST_MP3)._raw_data
 
 
-def test_filename_is_the_path_as_given(mp3: str):
-    # a spelling a Path would rewrite
-    given = os.path.join(os.path.dirname(mp3), ".", os.path.basename(mp3))
-    assert TrackCuesV2(given).filename == given
+def test_filepath_is_the_track_files_or_none_read_from_bytes(mp3: Path):
+    assert TrackCuesV2(mp3).filepath == mp3
+    assert TrackCuesV2(GEOB_DATA[TrackCuesV2].read_bytes()).filepath is None
 
 
-def test_geob_tag_has_changed(mp3: str):
+@pytest.mark.parametrize("filepath", ["/music/a.mp3", None], ids=["a track file", "read from bytes"])
+def test_missing_tag_error_survives_pickling(filepath: str | None):
+    error = NoCuesError(filepath)
+    unpickled = pickle.loads(pickle.dumps(error))  # noqa: S301
+    assert (type(unpickled), str(unpickled), unpickled.filepath) == (NoCuesError, str(error), error.filepath)
+
+
+def test_geob_tag_has_changed(mp3: Path):
     tags = TrackAutotags(mp3)
     assert not tags.has_changed, "as read"
     tags.set(bpm=128)
@@ -96,7 +101,7 @@ def test_geob_tag_has_changed(mp3: str):
     tags.delete()
     assert tags.has_changed, "deleted"
 
-    tags = TrackAutotags(read_bytes(GEOB_DATA[TrackAutotags]))
+    tags = TrackAutotags(GEOB_DATA[TrackAutotags].read_bytes())
     assert not tags.has_changed, "as given in bytes"
     tags.set(bpm=128)
     assert tags.has_changed, "differs from the bytes given"
@@ -105,7 +110,7 @@ def test_geob_tag_has_changed(mp3: str):
 # TrackCuesV2 has its own save()
 @pytest.mark.parametrize("tag_class", [TrackCuesV2, TrackAutotags], ids=lambda cls: cls.__name__)
 def test_saving_a_change_to_a_tag_read_from_bytes_raises(tag_class):
-    tags = tag_class(read_bytes(GEOB_DATA[tag_class]))
+    tags = tag_class(GEOB_DATA[tag_class].read_bytes())
     tags.delete()
     with pytest.raises(ValueError, match="read from bytes"):
         tags.save()
@@ -113,7 +118,7 @@ def test_saving_a_change_to_a_tag_read_from_bytes_raises(tag_class):
 
 @pytest.mark.parametrize("tag_class", WRITABLE_GEOB_TAG_CLASSES, ids=lambda cls: cls.__name__)
 def test_serialize_reproduces_the_bytes_parsed(tag_class):
-    data = read_bytes(GEOB_DATA[tag_class])
+    data = GEOB_DATA[tag_class].read_bytes()
     tags = tag_class(data)
     tags._raw_data = None  # so only _serialize can put the bytes back
     tags._serialize()
@@ -127,15 +132,14 @@ def test_serialize_reproduces_the_bytes_parsed(tag_class):
         pytest.param(copy_mp3_with_empty_id3, id="an ID3 tag with no frames"),
     ],
 )
-def test_tagdump_of_a_file_without_tags_says_so(tmp_dir: str, make_file):
+def test_tagdump_of_a_file_without_tags_says_so(tmp_path: Path, make_file):
     with pytest.raises(ValueError, match="no tags"):
-        list(get_serato_tagdata(MP3(make_file(tmp_dir))))
+        list(get_serato_tagdata(MP3(make_file(tmp_path))))
 
 
-def _not_audio_file(folder: str) -> str:
-    path = os.path.join(folder, "notes.txt")
-    with open(path, "wb") as f:
-        f.write(b"not audio")
+def _not_audio_file(folder: Path) -> Path:
+    path = folder / "notes.txt"
+    path.write_bytes(b"not audio")
     return path
 
 
@@ -149,8 +153,8 @@ def _not_audio_file(folder: str) -> str:
         pytest.param(_not_audio_file, "not an audio file mutagen can read", id="not audio"),
     ],
 )
-def test_tagdump_cli_says_why_it_cant_dump_a_file(tmp_dir: str, make_file, message: str):
-    path = make_file(tmp_dir)
+def test_tagdump_cli_says_why_it_cant_dump_a_file(tmp_path: Path, make_file, message: str):
+    path = make_file(tmp_path)
     # serato_tagdump isn't a console script, so it runs as python -m runs it
     with cli_args("serato_tagdump", path), pytest.raises(SystemExit) as caught:
         runpy.run_module("serato_tools.track_tagdump", run_name="__main__")

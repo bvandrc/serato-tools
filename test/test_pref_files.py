@@ -1,27 +1,27 @@
-import os
+from pathlib import Path
 
 import pytest
 
 from serato_tools.pref_files import CollapsedCrates, CrateOrder
 
-from test.helpers.files import copy_into, read_bytes
+from test.helpers.files import copy_into
 
 # Serato's crate order file, trimmed from a real library's: UTF-16-BE with \n line endings, and a smart crate's
 # subcrates separated with ≫≫
-ORDER_FILE = "test/data/neworder.pref"
+ORDER_FILE = Path("test/data/neworder.pref")
 # Serato's collapsed crates file, from a real library: a record each for two crates
-COLLAPSED_FILE = "test/data/collapsed.pref"
+COLLAPSED_FILE = Path("test/data/collapsed.pref")
 
 
 @pytest.fixture
-def order_file(tmp_dir: str) -> str:
+def order_file(tmp_path: Path) -> Path:
     """A copy of the order fixture, to change and save."""
-    return copy_into(tmp_dir, ORDER_FILE)
+    return copy_into(tmp_path, ORDER_FILE)
 
 
-def saved_lines(path: str) -> list[str]:
+def saved_lines(path: Path) -> list[str]:
     """The file's lines, decoded as Serato writes it, so a byte out of place fails to decode."""
-    return read_bytes(path).decode("utf-16-be").split("\n")
+    return path.read_bytes().decode("utf-16-be").split("\n")
 
 
 def test_crates_are_the_files_crate_names_in_order():
@@ -40,13 +40,13 @@ def test_crates_are_the_files_crate_names_in_order():
     ]
 
 
-def test_saving_unchanged_writes_the_same_bytes(tmp_dir: str):
-    dest = os.path.join(tmp_dir, CrateOrder.FILENAME)
+def test_saving_unchanged_writes_the_same_bytes(tmp_path: Path):
+    dest = tmp_path / CrateOrder.FILENAME
     CrateOrder(ORDER_FILE).save(dest)
-    assert read_bytes(dest) == read_bytes(ORDER_FILE), "Serato's line endings kept on every OS"
+    assert dest.read_bytes() == ORDER_FILE.read_bytes(), "Serato's line endings kept on every OS"
 
 
-def test_saving_writes_the_changed_crates_between_the_other_lines(order_file: str):
+def test_saving_writes_the_changed_crates_between_the_other_lines(order_file: Path):
     order = CrateOrder(order_file)
     order.crates = ["Sets", "New", "Bass"]
     order.save()
@@ -54,7 +54,7 @@ def test_saving_writes_the_changed_crates_between_the_other_lines(order_file: st
     assert saved_lines(order_file) == ["[begin record]", "[crate]Sets", "[crate]New", "[crate]Bass", "[end record]", ""]
 
 
-def test_crates_added_to_an_order_with_none_go_after_its_first_line(order_file: str):
+def test_crates_added_to_an_order_with_none_go_after_its_first_line(order_file: Path):
     order = CrateOrder(order_file)
     order.crates = []
     order.save()
@@ -69,14 +69,14 @@ def test_collapsed_crates_are_the_files_crate_names():
     assert CollapsedCrates(COLLAPSED_FILE).crates == ["Pop, Rap, Rock, etc.", "Sets"]
 
 
-def test_saving_unchanged_collapsed_crates_writes_the_same_bytes(tmp_dir: str):
-    dest = os.path.join(tmp_dir, CollapsedCrates.FILENAME)
+def test_saving_unchanged_collapsed_crates_writes_the_same_bytes(tmp_path: Path):
+    dest = tmp_path / CollapsedCrates.FILENAME
     CollapsedCrates(COLLAPSED_FILE).save(dest)
-    assert read_bytes(dest) == read_bytes(COLLAPSED_FILE)
+    assert dest.read_bytes() == COLLAPSED_FILE.read_bytes()
 
 
-def test_saving_collapsed_crates_writes_a_record_for_each(tmp_dir: str):
-    collapsed_file = copy_into(tmp_dir, COLLAPSED_FILE)
+def test_saving_collapsed_crates_writes_a_record_for_each(tmp_path: Path):
+    collapsed_file = copy_into(tmp_path, COLLAPSED_FILE)
     collapsed = CollapsedCrates(collapsed_file)
     collapsed.crates = ["Sets", "New"]
     collapsed.save()
@@ -101,9 +101,8 @@ def test_saving_collapsed_crates_writes_a_record_for_each(tmp_dir: str):
         pytest.param(["[begin record]", "[playlist]Sets", "[playlist]Bass", "[end record]", ""], id="two crates"),
     ],
 )
-def test_collapsed_crates_refuse_a_file_unlike_seratos(tmp_dir: str, lines: list[str]):
-    path = os.path.join(tmp_dir, CollapsedCrates.FILENAME)
-    with open(path, "wb") as f:
-        f.write("\n".join(lines).encode("utf-16-be"))
+def test_collapsed_crates_refuse_a_file_unlike_seratos(tmp_path: Path, lines: list[str]):
+    path = tmp_path / CollapsedCrates.FILENAME
+    path.write_bytes("\n".join(lines).encode("utf-16-be"))
     with pytest.raises(ValueError, match="not a record per crate"):
         CollapsedCrates(path)

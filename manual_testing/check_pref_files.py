@@ -91,7 +91,7 @@ def check():
         written = {}
         for pref_file, _ in changes:
             pref_file.save()
-            written[pref_file.path] = pref_file.path.read_bytes()
+            written[pref_file.filepath] = pref_file.filepath.read_bytes()
         if changes:
             wait_for_serato(running=True)
             results += [f"{expected}: {'yes' if ask(f'In Serato, {expected}?') else 'no'}" for _, expected in changes]

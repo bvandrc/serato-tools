@@ -6,14 +6,28 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### General
 
+- **[BREAKING]** Every file or folder path the package gives is now a `pathlib.Path`, rather than a `str`.
+  - Under the same name:
+    - `DatabaseV2`, `Crate`, and `SmartCrate`: `filepath`.
+    - `Crate` and `SmartCrate`: `get_crate_files()`.
+    - `DatabaseV2`: `get_corrupt_tracks()`'s keys.
+    - `Library`: `serato_dir`, `crate_files`, what `save()` and `rename_track_file()` return, and its results' `files_written`, `files_deleted`, and `library_files_changed`.
+  - Renamed:
+    - `SERATO_DIR` → `DEFAULT_SERATO_DIR`.
+    - `Crate.DIR_PATH` and `SmartCrate.DIR_PATH` → `DEFAULT_DIR`.
+    - `Crate.DIR` and `SmartCrate.DIR` → `LIB_DIR`.
+    - `DatabaseV2.DEFAULT_DATABASE_FILE` → `DEFAULT_FILE`.
+    - A track's `full_path` → `abspath`.
+    - `get_full_path()` → `get_abspath()`.
+    - `get_track_paths(include_drive=True)` → `get_track_abspaths()`.
+    - The tag classes' (`TrackCuesV2`, ...) and `MissingTagError`'s `filename` → `filepath`.
+    - `Crate.SERATO_STEMS_CRATE_PATH` → `Library.STEMS_CRATE_RELPATH`, relative to any library folder, beside a new `Library.stems_crate_file`, the file in that library's folder.
+  - Track paths as Serato stores them are still `str`s, such as a track's `relpath`:
+    - `get_track_paths()` → `get_track_relpaths()`.
+  - **Upgrading:** Use the new names. Most uses of a path work unchanged, such as `open()`, `os.path` functions, and f-strings. Compare a path with a `Path` rather than a `str`, since a `Path` never equals one, and wrap it in `str()` where you need a string, as for `+` or `.endswith()`.
 - **Feature:** Every function and method that takes a file or folder path now also takes it as a `pathlib.Path`, or any other path object, where before it took only a `str`.
-  - Non-breaking: paths that existing functions return, or that existing classes keep in an attribute, are still `str`.
-- **Feature:** Properties and methods that give a path as a `pathlib.Path`:
-  - `DatabaseV2`, `Crate`, and `SmartCrate`: `path` — the file's path.
-    - The database's and crates' `Track`s (from `get_tracks()`): `abspath` — the track file's path.
-  - The tag classes (`TrackCuesV2`, `TrackBeatgrid`, ...) and `MissingTagError`: `path` — the track file's path.
-  - `Library`: `serato_path` — its folder, and `crate_paths` — its crate and smart crate files.
-  - `Crate` and `SmartCrate`: `get_crate_paths()` — the files `get_crate_files()` gives.
+- **[BREAKING] Removed:** `SERATO_DRIVE` (`serato_tools.utils`), the drive of `DEFAULT_SERATO_DIR`.
+  - **Upgrading:** Use `DEFAULT_SERATO_DIR.drive`.
 - **Feature:** `serato_tools.utils.serato_process.serato_is_running()` says whether Serato DJ is open, so a script can check before saving the library, which Serato overwrites when it closes.
 
 ### Library / Database / Crates / USB Export
@@ -21,11 +35,18 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Feature:** Support libraries on an external drive (e.g. `E:\_Serato_` or `/Volumes/USB/_Serato_`), whose track paths Serato stores relative to that drive's root rather than the home library's drive.
   - Each database and crate finds that root from where its file is, as `track_path_root`.
   - `Library`'s methods, and `copy_crates_to_usb` given such a library as `library`, find and change its tracks there.
-- **[BREAKING]** `get_relative_path` and `get_full_path` are now methods of a database or crate, converting a track path as that file stores it, rather than static methods that assumed the home library's drive.
-  - **Upgrading:** Call them on the database or crate the path is for (`database.get_relative_path(path)`), rather than on its class (`DatabaseV2.get_relative_path(path)`).
+- **[BREAKING]** `get_relative_path` and `get_abspath` are now methods of a database or crate, converting a track path as that file stores it, rather than static methods that assumed the home library's drive.
+  - **Upgrading:** Call them on the database or crate the path is for (`database.get_abspath(path)`), rather than on its class (`DatabaseV2.get_abspath(path)`).
 
 ### USB Export
 
+- **[BREAKING]** `copy_crates_to_usb`'s arguments after `crate_files` are keyword-only, and three are renamed to say where each is on the drive:
+  - `dest_drive_dir` → `dest_drive_root`: the drive's top-level folder.
+  - `dest_tracks_dir` → `dest_tracks_relpath`: a folder relative to it.
+  - `root_crate` → `dest_root_crate`: root crate on the drive, of which all synced crates become children. `serato_usb_export`'s `--root_crate` is unchanged.
+  - **Upgrading:** Pass them by name, under the new names.
+- **[BREAKING] Removed (CLI):** `serato_usb_export`'s `--drive_dir` and `--crate_matcher`, the other names of `--drive` and `--crates`.
+  - **Upgrading:** Use `--drive` (or `-d`) and `--crates` (or `-c`).
 - **Fix:** The export now keeps the drive's History and the rest of its `_Serato_` folder, replacing only the database, crates, and pref files.
 - **Fix:** Tracks that share a filename are all exported, rather than only the first (a later one goes in a subfolder named after its own folder).
 - **Fix:** The drive keeps your crate order, with a root crate or smart crates.
@@ -46,11 +67,8 @@ Each release groups its changes by the part of the package they're in. Within ea
   - Before, on macOS, `/Volumes/USB/Tracks` was stored as `Volumes/USB/Tracks/...`.
   - A tracks folder that isn't on the drive raises `ValueError` before anything is written, rather than storing paths that point off the drive.
 - **Performance:** Exporting again to a FAT32 or exFAT drive is much faster when few tracks have changed, since unchanged tracks are no longer read in full.
-- **Deprecated:** `copy_crates_to_usb`'s argument names `dest_drive_dir`, `dest_tracks_dir`, and `root_crate`, in favor of names that say where each is on the drive:
-  - `dest_drive_dir` → `dest_drive_root`: the drive's top-level folder.
-  - `dest_tracks_dir` → `dest_tracks_relpath`: a folder relative to it.
-  - `root_crate` → `dest_root_crate`: root crate on the drive, of which all synced crates become children. `serato_usb_export`'s `--root_crate` is unchanged.
-- **Deprecated:** `usb_export.get_crate_files`, in favor of `Library.find_crate_files`, which gives `pathlib.Path`s rather than `str`s.
+- **[BREAKING] Removed:** `usb_export.get_crate_files`.
+  - **Upgrading:** Use `Library().find_crate_files(pattern)`, which gives `pathlib.Path`s.
 
 ### Crate Order / Collapsed Crates
 
@@ -60,8 +78,8 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Library
 
-- **Feature:** `Library.remove_track_files` takes `delete_files`, `True` by default as before, and with `False` removes the tracks from the library but keeps their files.
-  - Leaving the arg out is deprecated; it will be required in the next major version.
+- **[BREAKING]** `Library.remove_track_files` requires `delete_files`: `True` deletes the track files, as it did before, and `False` removes the tracks from the library but keeps their files.
+  - **Upgrading:** Pass `delete_files=True` where you left it out.
 - **Fix:** `Library.remove_track_files` with `delete_files=True` deletes the tracks' stems files too, and lists them in `files_deleted`.
 - **Feature:** `Library.remove_track_files` takes `missing_ok`, and with `delete_files=True, missing_ok=False` raises `FileNotFoundError` for track files that don't exist, before changing anything.
 - **Feature:** Add `Library.find_stems_files(track_path)`, which finds the stems files Serato keeps beside a track.
@@ -72,6 +90,11 @@ Each release groups its changes by the part of the package they're in. Within ea
   - Given a folder with no library, it raises `FileNotFoundError`, rather than failing when first used.
 - **Feature:** Add `find_serato_dir(path)` (`serato_tools.library`), which finds a library's `_Serato_` folder given it or the drive or folder it's in.
 - **Feature:** Add `Library.STEMS_CRATE_NAME`, the name Serato's crate order lists the Stems crate by (`Stems`).
+
+### Database / Crates
+
+- **Fix:** Track paths match whatever their Unicode normalization, as they already did whatever their case.
+  - On macOS, a path whose accents are spelled the other way now finds its track in `modify_tracks`, `modify`, `remove_tracks`, and `remove_duplicates`, and a crate's `add_tracks` doesn't add it again.
 
 ### Crates
 

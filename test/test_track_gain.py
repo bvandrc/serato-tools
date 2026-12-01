@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from serato_tools.track_gain import TrackGain
@@ -11,7 +13,7 @@ def test_read():
     assert tags.peak == 0.0, "peak read from RVA2:SeratoGain frame"
 
 
-def test_set_waits_for_save(mp3: str):
+def test_set_waits_for_save(mp3: Path):
     tags = TrackGain(mp3)
     tags.set(gain=-3.5)
     assert TrackGain(mp3).gain == 0.0, "not written until saved"
@@ -25,7 +27,7 @@ def test_set_waits_for_save(mp3: str):
     assert TrackGain(mp3).gain == pytest.approx(-1.5, abs=0.005), "set_and_save writes at once"
 
 
-def test_delete(mp3: str):
+def test_delete(mp3: Path):
     tags = TrackGain(mp3)
     assert tags.delete() is True, "returns that it had the frame"
     tags.save()

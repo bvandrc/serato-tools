@@ -1,31 +1,32 @@
 """The database and crate fixtures, and a library folder built from them."""
 
-import os
+from collections.abc import Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.smart_crate import SmartCrate
-from serato_tools.utils import SERATO_TRACK_PATH_ROOT, StrPath
-from serato_tools.utils.bin_file_base import SeratoBinFile, _full_track_path, _relative_track_path
+from serato_tools.utils import DEFAULT_TRACK_PATH_ROOT, StrPath
+from serato_tools.utils.bin_file_base import SeratoBinFile, _abspath_str, _relpath_str
 
 from test.helpers.files import copy_into, mock_files
 
-TEST_DATABASE = "test/data/database_v2_test.bin"
-TEST_CRATE = "test/data/TestCrate.crate"
-TEST_SMART_CRATE = "test/data/TestSmartCrate.scrate"
+TEST_DATABASE = Path("test/data/database_v2_test.bin")
+TEST_CRATE = Path("test/data/TestCrate.crate")
+TEST_SMART_CRATE = Path("test/data/TestSmartCrate.scrate")
 # the folder the fixtures' tracks are in, as Serato stores it: from the drive's root, with no drive or leading separator
 TRACKS_DIR = "Users/bvand/Music/DJ Tracks"
 
 
 def home_relpath(path: StrPath) -> str:
     """`path` as a file in the home library stores it (`get_relative_path`): relative to its drive's root."""
-    return _relative_track_path(path, SERATO_TRACK_PATH_ROOT)
+    return _relpath_str(path, str(DEFAULT_TRACK_PATH_ROOT))
 
 
-def home_full_path(path: StrPath) -> str:
-    """A track path stored in a file in the home library, resolved as that file resolves it (`get_full_path`)."""
-    return _full_track_path(path, SERATO_TRACK_PATH_ROOT)
+def home_abspath(path: StrPath) -> Path:
+    """A track path stored in a file in the home library, resolved as that file resolves it (`get_abspath`)."""
+    return Path(_abspath_str(path, str(DEFAULT_TRACK_PATH_ROOT)))
 
 
 class MP3_FILENAMES:
@@ -46,49 +47,49 @@ class LibraryFolders:
     Constructing one creates both folders and copies the test database into the library folder.
     """
 
-    serato_dir: str
-    music_dir: str
+    serato_dir: Path
+    music_dir: Path
 
     def __post_init__(self):
         mock_files({self.serato_dir: [], self.music_dir: []})
         copy_into(self.serato_dir, TEST_DATABASE, DatabaseV2.FILENAME)
 
     @property
-    def db_file(self) -> str:
-        return os.path.join(self.serato_dir, DatabaseV2.FILENAME)
+    def db_file(self) -> Path:
+        return self.serato_dir / DatabaseV2.FILENAME
 
-    def music_path(self, name: str) -> str:
+    def music_path(self, name: str) -> Path:
         """The path of `name` in the music folder, whether or not it exists."""
-        return os.path.join(self.music_dir, name)
+        return self.music_dir / name
 
-    def make_track(self, name: str, content: bytes = b"") -> str:
+    def make_track(self, name: str, content: bytes = b"") -> Path:
         """A file of `content` as `name` in the music folder, which `name` may put in a subfolder."""
         path = self.music_path(name)
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "wb") as f:
-            f.write(content)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
         return path
 
-    def make_crate(self, name: str, tracks: list[str], crate_class: type[Crate] | type[SmartCrate] = Crate) -> str:
+    def make_crate(
+        self, name: str, tracks: Sequence[StrPath], crate_class: type[Crate] | type[SmartCrate] = Crate
+    ) -> Path:
         """A crate, or a smart crate, of `tracks` in the library folder, named as Serato names its file."""
-        path = os.path.join(self.serato_dir, crate_class.DIR, name + crate_class.EXTENSION)
-        os.makedirs(os.path.dirname(path), exist_ok=True)
+        path = self.serato_dir / crate_class.LIB_DIR / (name + crate_class.EXTENSION)
+        path.parent.mkdir(parents=True, exist_ok=True)
         crate = crate_class.new(path)
         crate.add_tracks(tracks)
         crate.save()
         return crate.filepath
 
-    def add_to_database(self, *tracks: str, fields: SeratoBinFile.EntryList | None = None):
+    def add_to_database(self, *tracks: StrPath, fields: SeratoBinFile.EntryList | None = None):
         """Adds `tracks` to the database, in order, each with `fields` beside its path."""
         db = DatabaseV2(self.db_file)
         for track in tracks:
-            path = db.get_relative_path(track)
-            entries = [(DatabaseV2.Fields.FILE_PATH, path), *(fields or [])]
+            entries = [(DatabaseV2.Fields.FILE_PATH, db.get_relative_path(track)), *(fields or [])]
             # the database has no method that adds a track
             db._entries.append((DatabaseV2.Fields.TRACK, entries))
         db.save()
 
-    def db_track(self, track: str) -> SeratoBinFile.Track:
+    def db_track(self, track: StrPath) -> SeratoBinFile.Track:
         """`track`'s entry in the saved database."""
         db = DatabaseV2(self.db_file)
         path = db.get_relative_path(track)
