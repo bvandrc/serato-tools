@@ -88,9 +88,9 @@ That alone covers crates, smart crates, the library database, and USB export. Th
 
 `Library` changes a track file and every place Serato points to it: the database, crates, smart crates, and Stems crate, so the track isn't left missing in Serato.
 
-It's also the fastest way for an app to work with the library. Each file is parsed only once, the first time it's needed, then kept for every later change, instead of re-parsing the whole library per change. Use `library.database` for other database changes too (like [modifying the database file](#modifying-the-database-file)), so they share that one parse. Keep one `Library` per library folder, since another copy's save would overwrite this one's changes.
+It's also the fastest way for an app to work with the library, since each file is parsed once and kept. Use `library.database` for other database changes too (like [modifying the database file](#modifying-the-database-file)), and keep one `Library` per library folder, since another copy's save would overwrite this one's changes.
 
-_NOTE: Close Serato first. It keeps the library in memory, and saves it over any changes made while it's open. A script can check with `serato_is_running()`, from `serato_tools.utils.serato_process`, which finds Serato DJ Pro or Lite on Windows or macOS, and raises `NotImplementedError` elsewhere._
+_NOTE: Close Serato first. It keeps the library in memory, and saves it over any changes made while it's open. A script can check with `serato_is_running()`, from `serato_tools.utils.serato_process`._
 
 ```python
 from serato_tools.library import Library
@@ -111,11 +111,11 @@ with library.batch():
         library.rename_track_file(src, dest)
 ```
 
-To save changes made through `library.database`'s or the crates' own methods, such as `modify`, call `library.save()`, which writes each file that changed, once, and returns their paths.
+To save changes made through `library.database`'s or the crates' own methods, such as `modify`, call `library.save()`, which writes each file that changed.
 
 ### Modifying the database file
 
-_NOTE: Close Serato first. It keeps the library in memory, and saves it over any changes made while it's open. A script can check with `serato_is_running()`, from `serato_tools.utils.serato_process`, which finds Serato DJ Pro or Lite on Windows or macOS, and raises `NotImplementedError` elsewhere._
+_NOTE: Close Serato first. It keeps the library in memory, and saves it over any changes made while it's open. A script can check with `serato_is_running()`, from `serato_tools.utils.serato_process`._
 
 ```python
 import time
@@ -158,7 +158,7 @@ db.modify_and_save(
 /Users/Username/Music/Dubstep/Raaket - ILL.mp3: Corrupt file: This file contains invalid audio data
 ```
 
-Or `DatabaseV2().get_corrupt_tracks()`, which returns each track's full path with its reason.
+Or, in Python, `DatabaseV2().get_corrupt_tracks()`.
 
 ### Having Serato analyze tracks again
 
@@ -167,8 +167,7 @@ For a track whose audio changed, since Serato otherwise keeps its old waveform a
 ```python
 from serato_tools.library import Library
 
-# deletes the waveform, beatgrid, autotags, and gain from each file, and marks each not yet analyzed in the database.
-# A locked beatgrid raises ValueError, unless include_locked=True, which unlocks it
+# deletes the waveform, beatgrid, autotags, and gain from each file, and marks each not yet analyzed in the database
 Library().delete_analysis(["/Users/Username/Music/Dubstep/Raaket - ILL.mp3"])
 ```
 
@@ -209,7 +208,7 @@ track = Track("/Users/Username/Music/Dubstep/Raaket - ILL.mp3")
 track.set_track_color(TrackCuesV2.TrackColors.PURPLE)  # Serato stores it in cues_v2
 track.autotags.set(bpm=128)
 track.gain.set(gain=-2.5)
-track.save()  # one write; returns False, without writing, if nothing changed
+track.save()  # one write
 ```
 
 Its tags are `cues_v2`, `cues_v1`, `beatgrid`, `autotags`, `waveform`, and `gain`: the same classes as below, so use their own methods to change them, and `Track.save()` rather than theirs. Each is parsed unless you pass it `False`, except `waveform`, which you pass `True` to parse; a tag that isn't parsed isn't saved either:
@@ -241,11 +240,6 @@ library.set_db_tracks_tags(
         "/Users/Username/Music/Dubstep/Other.mp3": {"color": TrackCuesV2.TrackColors.BLUE1, "beatgrid_locked": False},
     }
 )
-# both return whether the database changed, and which track files were written
-result = library.set_db_track_tags(
-    "/Users/Username/Music/Dubstep/Raaket - ILL.mp3", color=TrackCuesV2.TrackColors.PURPLE
-)
-result.database_changed, result.files_written
 ```
 
 The same goes for a track's metadata, which Serato keeps both in the file's ID3 text frames and in the database: `title`, `artist`, `album`, `genre`, `key`, `grouping`, `publisher`, `composer`, `year`, `remixer`, `track_number`, `disc_number`, and `comment`. An empty value removes it, as clearing it in Serato does.
@@ -254,7 +248,7 @@ The same goes for a track's metadata, which Serato keeps both in the file's ID3 
 library.set_db_track_tags("/Users/Username/Music/Dubstep/Raaket - ILL.mp3", grouping="TAGGED", genre="Dubstep")
 ```
 
-Only ID3 files (.mp3, .aiff, .aif) are currently supported. A track Serato hasn't analyzed yet gets the color or lock added to its tags, as Serato writes them.
+Only ID3 files (.mp3, .aiff, .aif) are currently supported.
 
 Inside a `library.batch()` (see [above](#renaming-or-removing-track-files-across-the-library)), the database is written when the batch ends, along with any renames or removals in it, rather than once per call.
 
@@ -283,8 +277,6 @@ for snapped in track.snap_cues_to_beats(tolerance_beats=1 / 16):
     print(f"cue {snapped.index + 1}: {snapped.old_position} ms -> {snapped.new_position} ms")
 track.save()
 ```
-
-`Track.snap_cues_to_beats` is `TrackCuesV2.snap_cues_to_beats(beatgrid, tolerance_beats)` with the track's own beatgrid, which you can also call directly with a `TrackBeatgrid` read from the same file. `track.beatgrid.get_snapped_position` (`TrackBeatgrid.get_snapped_position`) gives the position a single cue would snap to.
 
 ### Modifying track metadata / hot cues
 
@@ -400,7 +392,7 @@ print(crate)  # or crate.print()
 crate.add_tracks(["/Users/Username/Music/Dubstep/Raaket - ILL.mp3"])
 crate.save("/Users/Username/Music/_Serato_/Subcrates/New Crate.crate")
 
-# Example: Start an empty crate (Crate("...") raises FileNotFoundError for a file that doesn't exist)
+# Example: Start an empty crate
 empty = Crate.new("/Users/Username/Music/_Serato_/Subcrates/Empty Crate.crate")
 empty.add_tracks(["/Users/Username/Music/Dubstep/Raaket - ILL.mp3"])
 empty.save()

@@ -61,6 +61,8 @@ A version's `CHANGELOG.md` entries are grouped by the part of the package they'r
 - **Order:** a section lists its entries most significant first, whatever their prefix, as `pypi-publishing.md`'s Order says, and a version lists its sections the same way, keeping a section that names several parts before each of theirs. For example, in 6.0.0 the new metadata `set_db_track_tags` sets leads Library, and in Database / Crates, removing the widely used `add_track` comes before making `entries` internal, with an error's new type near the end. A related pair can sit together, such as a removal right after the feature that replaces it.
 - **Brevity:** an entry says what changed for a user in one short sentence. Put any further effect in a sub-bullet rather than a longer sentence, and keep how it works out of it. Leave out a change a user wouldn't notice, such as a message logged at a different level, or an error that names a file the log already named.
 
+The README is mainly examples, with a sentence or two of what each does where the code doesn't show it. What a function returns, the errors it raises, and how it works go in its docstring, where a reader goes for them, not in the README.
+
 Releasing follows `pypi-publishing.md`.
 
 ## Architecture
