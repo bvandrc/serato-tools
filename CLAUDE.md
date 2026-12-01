@@ -67,7 +67,10 @@ Releasing follows `pypi-publishing.md`.
 
 The package handles two unrelated Serato binary formats. Nearly everything else is a subclass of one of the two base classes.
 
-### 1. Serato bin container — `utils/bin_file_base.py`
+The base classes live in `base/` (`bin_file_base.py`, `crate_base.py`, `track_tags.py`), and `utils/` holds the smaller helpers modules share (paths, warnings, file copying, the CLIs' helpers, `serato_is_running`).
+- **Deprecated shims:** `utils/bin_file_base.py`, `utils/crate_base.py`, and `utils/track_tags.py` re-export `base/`'s modules, warning once on import, for callers' imports from before the move. Nothing in the repo imports them; remove them in the next major version.
+
+### 1. Serato bin container — `base/bin_file_base.py`
 
 `SeratoBinFile` parses the format used by the library database and crate files (`database V2`, `.crate`, `.scrate`).
 - **Entries:** the container is a flat/nested sequence of entries: an 8-byte header (`>4sI` — 4-char ASCII field name, big-endian length) followed by the payload.
@@ -101,7 +104,7 @@ The lifecycle is `parse → self._entries → change through the class's methods
 - `add_tracks` / `remove_tracks` are the batch track APIs, each one pass over the file.
 - Files can also round-trip through JSON (`to_json_object` / `from_json_object` / `write_json`), with bytes base64-encoded.
 
-### 2. GEOB tags inside audio files — `utils/track_tags.py`
+### 2. GEOB tags inside audio files — `base/track_tags.py`
 
 - **`ID3File`** is the open mutagen file type (an `ID3FileType` such as `MP3`, an `AIFF`, or bare `ID3` tags; none is a subclass of another).
 - **`ID3FileTag`** is a value stored in an `ID3File`'s tags: it only holds the file (`tagfile`, opened by `open_tagfile`), and has nothing Serato-specific.

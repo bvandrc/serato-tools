@@ -16,6 +16,7 @@ from typing import Final, overload
 
 from tqdm import tqdm
 
+from serato_tools.base.bin_file_base import SeratoBinFile
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.library import Library, StemsFinder, open_crate_file, split_crate_name
@@ -27,7 +28,6 @@ from serato_tools.utils import (
     StrPath,
     logger,
 )
-from serato_tools.utils.bin_file_base import SeratoBinFile
 from serato_tools.utils.cli import expand_drive_letter
 from serato_tools.utils.files import (
     copy_if_changed,

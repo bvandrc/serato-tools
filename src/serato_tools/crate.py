@@ -6,8 +6,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar
 
+from serato_tools.base.crate_base import CrateBase
 from serato_tools.utils import DEFAULT_SERATO_DIR
-from serato_tools.utils.crate_base import CrateBase
 
 
 class Crate(CrateBase):

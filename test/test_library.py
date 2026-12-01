@@ -9,6 +9,8 @@ from unittest import mock
 
 import pytest
 
+from serato_tools.base.bin_file_base import DataTypeError, SeratoBinFile
+from serato_tools.base.track_tags import GeobKeys
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.library import Library, find_serato_dir, open_crate_file, split_crate_name
@@ -16,8 +18,6 @@ from serato_tools.smart_crate import SmartCrate
 from serato_tools.track import Track
 from serato_tools.track_cues_v2 import TrackCuesV2
 from serato_tools.track_text_frames import TrackTextFrames
-from serato_tools.utils.bin_file_base import DataTypeError, SeratoBinFile
-from serato_tools.utils.track_tags import GeobKeys
 
 from test.helpers.bin_files import LibraryFolders
 from test.helpers.files import mock_files, read_bytes

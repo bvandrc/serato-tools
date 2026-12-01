@@ -10,7 +10,7 @@ from typing import ClassVar
 
 from mutagen.mp3 import HeaderNotFoundError
 
-from serato_tools.utils.track_tags import GeobKeys, SeratoGeobTag
+from serato_tools.base.track_tags import GeobKeys, SeratoGeobTag
 
 
 def _decode_bytes_32(data: bytes) -> bytes:

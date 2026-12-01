@@ -5,11 +5,11 @@ from unittest import mock
 import pytest
 from mutagen.aiff import AIFF
 
+from serato_tools.base.track_tags import GeobKeys
 from serato_tools.track import Track
 from serato_tools.track_autotags import TrackAutotags
 from serato_tools.track_cues_v2 import TrackCuesV2
 from serato_tools.track_gain import TrackGain
-from serato_tools.utils.track_tags import GeobKeys
 
 from test.helpers.track_tags import (
     SNAPPED_CUE_POSITIONS,

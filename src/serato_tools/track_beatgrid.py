@@ -15,8 +15,8 @@ from typing import NamedTuple, cast, overload
 from mutagen import FileType
 from mutagen.id3 import ID3
 
+from serato_tools.base.track_tags import GeobKeys, NoBeatgridError, SeratoGeobTag
 from serato_tools.utils import logger
-from serato_tools.utils.track_tags import GeobKeys, NoBeatgridError, SeratoGeobTag
 
 
 class TrackBeatgrid(SeratoGeobTag):

@@ -26,6 +26,8 @@ Each release groups its changes by the part of the package they're in. Within ea
     - `get_track_paths()` → `get_track_relpaths()`.
   - **Upgrading:** Use the new names. Most uses of a path work unchanged, such as `open()`, `os.path` functions, and f-strings. Compare a path with a `Path` rather than a `str`, since a `Path` never equals one, and wrap it in `str()` where you need a string, as for `+` or `.endswith()`.
 - **Feature:** Every function and method that takes a file or folder path now also takes it as a `pathlib.Path`, or any other path object, where before it took only a `str`.
+- **Deprecated:** The `serato_tools.utils` modules `bin_file_base`, `crate_base`, and `track_tags`, which move to `serato_tools.base`.
+  - Importing them from `serato_tools.utils` still works, with a warning, until the next major version.
 - **[BREAKING] Removed:** `SERATO_DRIVE` (`serato_tools.utils`), the drive of `DEFAULT_SERATO_DIR`.
   - **Upgrading:** Use `DEFAULT_SERATO_DIR.drive`.
 - **Feature:** `serato_tools.utils.serato_process.serato_is_running()` says whether Serato DJ is open, so a script can check before saving the library, which Serato overwrites when it closes.

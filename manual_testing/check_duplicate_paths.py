@@ -12,9 +12,9 @@ Run from the repo root: `python -m manual_testing.check_duplicate_paths`.
 
 from pathlib import Path
 
+from serato_tools.base.bin_file_base import SeratoBinFile
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
-from serato_tools.utils.bin_file_base import SeratoBinFile
 
 from manual_testing.helpers.library import reverting_library
 from manual_testing.helpers.prompts import print_summary, run

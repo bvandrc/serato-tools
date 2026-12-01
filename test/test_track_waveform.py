@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
+from serato_tools.base.track_tags import NoWaveformError
 from serato_tools.track_waveform import TrackWaveform
-from serato_tools.utils.track_tags import NoWaveformError
 
 from test.helpers.files import read_bytes
 from test.helpers.track_tags import DATA_FILES, copy_mp3_without

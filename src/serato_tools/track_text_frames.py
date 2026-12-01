@@ -5,7 +5,7 @@ from enum import StrEnum, unique
 
 from mutagen.id3 import COMM, ID3, Encoding, Frame, Frames, TextFrame
 
-from serato_tools.utils.track_tags import ID3File, ID3FileOrPath, ID3FileTag, del_tag
+from serato_tools.base.track_tags import ID3File, ID3FileOrPath, ID3FileTag, del_tag
 
 
 def _is_latin1(text: str) -> bool:

@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
+from serato_tools.base.track_tags import NoBeatgridError, NoCuesError
 from serato_tools.track_beatgrid import TrackBeatgrid
 from serato_tools.track_cues_v1 import TrackCuesV1
 from serato_tools.track_cues_v2 import TrackCuesV2, main
-from serato_tools.utils.track_tags import NoBeatgridError, NoCuesError
 
 from test.helpers.cli import cli_args
 from test.helpers.files import read_bytes

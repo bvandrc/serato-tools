@@ -3,6 +3,7 @@
 Needs the `track_tags` extra (mutagen).
 """
 
+from serato_tools.base.track_tags import ID3File, ID3FileOrPath, ID3FileTag, open_tagfile
 from serato_tools.track_autotags import TrackAutotags
 from serato_tools.track_beatgrid import TrackBeatgrid
 from serato_tools.track_cues_v1 import TrackCuesV1
@@ -10,7 +11,6 @@ from serato_tools.track_cues_v2 import TrackCuesV2
 from serato_tools.track_gain import TrackGain
 from serato_tools.track_text_frames import TrackTextFrames
 from serato_tools.track_waveform import TrackWaveform
-from serato_tools.utils.track_tags import ID3File, ID3FileOrPath, ID3FileTag, open_tagfile
 
 
 class Track:

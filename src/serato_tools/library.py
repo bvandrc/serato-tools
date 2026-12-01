@@ -11,12 +11,12 @@ from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, Unpack
 
+from serato_tools.base.bin_file_base import SeratoBinFile
+from serato_tools.base.crate_base import CrateBase
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.utils import DEFAULT_SERATO_DIR, SERATO_DIR_NAME, StrPath, logger, path_keys
-from serato_tools.utils.bin_file_base import SeratoBinFile
-from serato_tools.utils.crate_base import CrateBase
 from serato_tools.utils.files import drive_path_key
 from serato_tools.utils.warn import warn_deprecated
 

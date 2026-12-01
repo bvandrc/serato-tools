@@ -13,12 +13,12 @@ from unittest import mock
 from mutagen.aiff import AIFF
 from mutagen.mp3 import MP3
 
+from serato_tools.base.track_tags import ID3File, SeratoGeobTag, del_geob, open_tagfile
 from serato_tools.track_autotags import TrackAutotags
 from serato_tools.track_beatgrid import TrackBeatgrid
 from serato_tools.track_cues_v1 import TrackCuesV1
 from serato_tools.track_cues_v2 import TrackCuesV2
 from serato_tools.track_waveform import TrackWaveform
-from serato_tools.utils.track_tags import ID3File, SeratoGeobTag, del_geob, open_tagfile
 
 from test.helpers.files import copy_into, read_bytes
 

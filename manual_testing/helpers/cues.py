@@ -5,8 +5,8 @@ from pathlib import Path
 
 from mutagen.mp3 import MP3
 
+from serato_tools.base.track_tags import get_geob, set_geob
 from serato_tools.track_cues_v2 import TrackCuesV2
-from serato_tools.utils.track_tags import get_geob, set_geob
 
 from manual_testing.helpers.prompts import ask
 

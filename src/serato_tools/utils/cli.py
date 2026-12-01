@@ -8,7 +8,7 @@ from serato_tools.utils import StrPath
 
 if TYPE_CHECKING:
     # only for annotations, so this module doesn't need the track_tags extra (mutagen) to import
-    from serato_tools.utils.track_tags import SeratoGeobTag
+    from serato_tools.base.track_tags import SeratoGeobTag
 
 
 def open_tag_file_or_data[T: SeratoGeobTag](tag_class: type[T], path: StrPath) -> T:
@@ -18,7 +18,7 @@ def open_tag_file_or_data[T: SeratoGeobTag](tag_class: type[T], path: StrPath) -
     Write it back with `save_tag_file_or_data`.
     """
     # imported here, not at the top, so the module imports without the track_tags extra (mutagen)
-    from serato_tools.utils.track_tags import TAGFILE_EXTENSIONS  # noqa: PLC0415
+    from serato_tools.base.track_tags import TAGFILE_EXTENSIONS  # noqa: PLC0415
 
     path = Path(path)
     if path.suffix.lower() in TAGFILE_EXTENSIONS:

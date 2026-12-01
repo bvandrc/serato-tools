@@ -4,10 +4,10 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from serato_tools.base.bin_file_base import SeratoBinFile
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.smart_crate import SmartCrate
-from serato_tools.utils.bin_file_base import SeratoBinFile
 
 from test.helpers.files import copy_into, mock_files
 
