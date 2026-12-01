@@ -2,7 +2,7 @@
 
 Each release groups its changes by the part of the package they're in. Within each part, the most significant changes come first, and each **[BREAKING]** one says how to upgrade past it.
 
-## [6.3.0] - 2026-12-01
+## [6.4.0] - 2026-12-01
 
 ### USB Export
 
@@ -23,7 +23,7 @@ Each release groups its changes by the part of the package they're in. Within ea
   - `root_crate` → `dest_root_crate`: the crate on the drive that every exported crate goes in (optional). The CLI's `--root_crate` is unchanged.
   - The old names still work, with a `DeprecationWarning`, until 7.0.
 
-## [6.2.0] - 2026-12-01
+## [6.3.0] - 2026-12-01
 
 ### Library
 
@@ -43,26 +43,13 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Deprecated:** `usb_export.get_crate_files(pattern)`, in favor of `Library().find_crate_files(pattern)`.
 
-## [6.1.0] - 2026-12-01
+## [6.2.0] - 2026-12-01
 
 ### Pref Files
 
 - **Feature:** Add `CrateOrder` and `CollapsedCrates` (`serato_tools.pref_files`), which read and write Serato's crate order (`neworder.pref`) and which crates its sidebar shows collapsed (`collapsed.pref`).
   - With `CrateOrder`, you can reorder, add, or remove crates.
 - **Feature (CLI):** Add the `serato_pref_files` CLI, which prints a library's crate order and collapsed crates, or those of a given file.
-
-### General
-
-- **Feature:** Every function and method that takes a file or folder path now also takes a `pathlib.Path` or any other path object, not only a `str`.
-  - The paths it gives back are still `str`s, apart from those of the names this version adds, such as a pref file's `filepath` and a track's `abspath`, which are `pathlib.Path`s.
-
-### Database / Crates
-
-- **Fix:** Track paths match whatever their Unicode normalization, as they already did whatever their case.
-  - On macOS, a path whose accents are spelled the other way now finds its track in `modify_tracks`, `modify`, `remove_tracks`, and `remove_duplicates`, and a crate's `add_tracks` doesn't add it again.
-- **Feature:** Add a track's `abspath`, its file's path as a `pathlib.Path`, beside `full_path`, which gives it as a `str`.
-- **Fix:** A database's or crate's `filepath`, a track's `path_key`, a tag's `tagfile`, and `Library.serato_dir` are read-only, as setting one never moved or reloaded the file.
-  - To write a database or crate to another path, pass it to `save(file)`.
 
 ### Crates
 
@@ -71,6 +58,26 @@ Each release groups its changes by the part of the package they're in. Within ea
 ### Utils
 
 - **Feature:** Add `serato_is_running()` (`serato_tools.utils.serato_process`), which says whether Serato DJ is open, so a script can check before saving the library, which Serato overwrites when it closes.
+
+## [6.1.0] - 2026-12-01
+
+### General
+
+- **Feature:** Every function and method that takes a file or folder path now also takes a `pathlib.Path` or any other path object, not only a `str`.
+  - The paths it gives back are still `str`s, apart from a track's new `abspath`, which is a `pathlib.Path`.
+
+### Database / Crates
+
+- **Feature:** Add a track's `abspath`, its file's path as a `pathlib.Path`, beside `full_path`, which gives it as a `str`.
+- **Fix:** A database's or crate's `filepath`, a track's `path_key`, a tag's `tagfile`, and `Library.serato_dir` are read-only, as setting one never moved or reloaded the file.
+  - To write a database or crate to another path, pass it to `save(file)`.
+
+## [6.0.4] - 2026-12-01
+
+### Database / Crates
+
+- **Fix:** Track paths match whatever their Unicode normalization, as they already did whatever their case.
+  - On macOS, a path whose accents are spelled the other way now finds its track in `modify_tracks`, `modify`, `remove_tracks`, and `remove_duplicates`, and a crate's `add_tracks` doesn't add it again.
 
 ## [6.0.3] - 2026-12-01
 
@@ -776,9 +783,11 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** First release on PyPI, for changing Serato's library database and track metadata.
 
+[6.4.0]: https://github.com/bvandrc/serato-tools/compare/v6.3.0...v6.4.0
 [6.3.0]: https://github.com/bvandrc/serato-tools/compare/v6.2.0...v6.3.0
 [6.2.0]: https://github.com/bvandrc/serato-tools/compare/v6.1.0...v6.2.0
-[6.1.0]: https://github.com/bvandrc/serato-tools/compare/v6.0.3...v6.1.0
+[6.1.0]: https://github.com/bvandrc/serato-tools/compare/v6.0.4...v6.1.0
+[6.0.4]: https://github.com/bvandrc/serato-tools/compare/v6.0.3...v6.0.4
 [6.0.3]: https://github.com/bvandrc/serato-tools/compare/v6.0.2...v6.0.3
 [6.0.2]: https://github.com/bvandrc/serato-tools/compare/v6.0.1...v6.0.2
 [6.0.1]: https://github.com/bvandrc/serato-tools/compare/v6.0.0...v6.0.1

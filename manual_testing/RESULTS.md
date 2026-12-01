@@ -28,6 +28,8 @@ Each run of a manual check (see [README.md](README.md)): its date, Serato versio
 
 The same day, the two checks this one replaced found the same: `check_duplicate_paths` (the same path twice, and in lower case) and `check_unicode_paths` (NFC and NFD).
 
+## `check_path_normalization`
+
 ## `check_usb_export`
 
 2026-11-30, exported on Windows 11 with Serato DJ Pro 3.3.5, checked in Serato DJ Pro 3.2.4 on another computer, twice:

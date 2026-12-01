@@ -55,7 +55,7 @@ def copy_crates_to_usb(
 ) -> None: ...
 
 
-# a call by the names until 6.2.0, deprecated, so that a type checker still accepts one. They're keyword-only since by
+# a call by the names until 6.3.0, deprecated, so that a type checker still accepts one. They're keyword-only since by
 # position the old and new names are the same arguments, which the overload above covers.
 # TODO(breaking): remove this overload, and those names from the implementation below
 @overload
@@ -78,7 +78,7 @@ def copy_crates_to_usb(
     *,
     delete_unused_tracks: bool = False,
     library: Library | None = None,
-    # the names until 6.2.0, deprecated
+    # the names until 6.3.0, deprecated
     dest_drive_dir: StrPath | None = None,
     dest_tracks_dir: StrPath | None = None,
     root_crate: str | None = None,
@@ -104,7 +104,7 @@ def copy_crates_to_usb(
       as saved in its folder: call `library.save()` first to export changes it holds that aren't saved. The export
       changes only the copies it writes to the drive, never `library` or its files.
 
-    The names these arguments had until 6.2.0 (`dest_drive_dir`, `dest_tracks_dir`, and `root_crate`) still work, by
+    The names these arguments had until 6.3.0 (`dest_drive_dir`, `dest_tracks_dir`, and `root_crate`) still work, by
     keyword, with a `DeprecationWarning`, until the next major release. Raises TypeError for an argument given by both
     names, or a drive given by neither.
     """
