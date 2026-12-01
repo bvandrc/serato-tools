@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "serato-tools"
-version = "6.0.2"
+version = "6.0.3"
 description = "Serato track metadata (cues, beatgrid, etc.) crate, smartcrate, library database, and modification; dynamic beatgrid analysis; and better USB export."
 keywords = [
     "serato",
@@ -112,6 +112,9 @@ extend-select = [
 # tests reach into internals to set up and check state the public API doesn't expose, and import what only some of
 # them need (the track_tags extra) inside the fixtures that need it
 "test/**" = ["SLF001", "PLC0415"]
+# the manual checks print what to check in Serato, and reach into internals to write what the API refuses, such as a
+# tag sized as TrackCuesV2 wouldn't write it
+"manual_testing/**" = ["T201", "SLF001"]
 # USB export prints its progress as it copies tracks
 "src/serato_tools/usb_export.py" = ["T201"]
 
@@ -126,8 +129,8 @@ ignore-variadic-names = true
 # Groups the imports into the standard library, third-party packages, and this repo's modules, each sorted.
 [tool.ruff.lint.isort]
 known-first-party = ["serato_tools"]
-# the tests' shared helpers, in their own group after the package's imports
-known-local-folder = ["test"]
+# the tests' and manual checks' shared helpers, in their own group after the package's imports
+known-local-folder = ["test", "manual_testing"]
 combine-as-imports = true
 
 [tool.pytest.ini_options]

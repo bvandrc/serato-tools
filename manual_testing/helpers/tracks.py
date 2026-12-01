@@ -1,0 +1,41 @@
+"""The checks' track files, and the folder they go in."""
+
+import dataclasses
+import shutil
+import tempfile
+from pathlib import Path
+
+from serato_tools.track import Track
+
+from test.helpers.track_tags import TEST_MP3
+
+# each check's files go in a folder of their own here, emptied when the check runs again: on the system drive, as the
+# library's tracks must be
+CHECKS_DIR = Path(tempfile.gettempdir(), "serato-tools-checks")
+
+# the artist every check's tracks have, to find them in Serato
+CHECKS_ARTIST = "serato-tools checks"
+
+
+def empty_dir(path: Path):
+    """Creates a check's folder at `path`, emptying it if it's left over from an earlier run."""
+    shutil.rmtree(path, ignore_errors=True)
+    path.mkdir(parents=True)
+
+
+def make_track(path: Path, title: str) -> Path:
+    """A copy of the test mp3 at `path`, titled `title` in its tags, with its first hot cue named `title` too.
+
+    The cue name is read from the file when Serato loads it, where the title may come from the database, so it says
+    which file Serato loaded. Its `Serato Markers_` tag is deleted, so it can't hide `Serato Markers2`.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(TEST_MP3, path)
+    track = Track(str(path))
+    track.text_frames.set(track.text_frames.Fields.TITLE, title)
+    track.text_frames.set(track.text_frames.Fields.ARTIST, CHECKS_ARTIST)
+    track.cues_v2.modify_entries(
+        lambda info: dataclasses.replace(info, cues=[dataclasses.replace(info.cues[0], name=title), *info.cues[1:]])
+    )
+    track.save()
+    return path
