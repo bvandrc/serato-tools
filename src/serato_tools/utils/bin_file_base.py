@@ -668,7 +668,7 @@ class SeratoBinFile:
         for _, value in self._entry_lists(SeratoBinFile.Fields.TRACK):
             yield self._get_track(value)
 
-    def get_track_paths(self) -> list[str]:
+    def get_track_relpaths(self) -> list[str]:
         """Each track's path as Serato stores it: with no drive, `/`-separated (see `get_abspath` for a file's)."""
         return [t.relpath for t in self.get_tracks()]
 

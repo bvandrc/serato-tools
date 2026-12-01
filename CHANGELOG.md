@@ -10,10 +10,10 @@ Each release groups its changes by the part of the package they're in. Within ea
   - The constants: `DEFAULT_SERATO_DIR` (see its rename below), `DatabaseV2.DEFAULT_DATABASE_FILE`, `Crate.DIR_PATH` and `SmartCrate.DIR_PATH`, and `Crate.SERATO_STEMS_CRATE_PATH`.
   - `DatabaseV2`, `Crate`, and `SmartCrate`: `filepath`, `get_crate_files()`, and `get_corrupt_tracks()`'s keys.
   - `Library`: `serato_dir`, `crate_files`, what `save()` and `rename_track_file()` return, and the `files_written`, `files_deleted`, and `library_files_changed` of its other methods' results.
-  - Track paths as Serato stores them, such as a track's `relpath` and `get_track_paths()`, are still `str`s.
+  - Track paths as Serato stores them, such as a track's `relpath` and `get_track_relpaths()`, are still `str`s.
   - **Upgrading:** Most uses work unchanged, such as `open()`, `os.path` functions, and f-strings. Compare a path with a `Path` rather than a `str`, since a `Path` never equals one, and wrap it in `str()` where you need a string, as for `+` or `.endswith()`.
 - **[BREAKING]** A track's `full_path` is renamed `abspath`, and `get_full_path()` is renamed `get_abspath()`, each giving a `pathlib.Path`.
-  - `get_track_paths(include_drive=True)` is replaced by `get_track_abspaths()`, so `get_track_paths()` always gives paths as Serato stores them.
+  - `get_track_paths()` is split in two: `get_track_relpaths()` gives the paths as Serato stores them, as `str`s, and `get_track_abspaths()` gives what `include_drive=True` gave, as `pathlib.Path`s.
   - **Upgrading:** Use the new names, comparing what they give with a `Path` as above, and `get_track_abspaths()` where you passed `include_drive=True`.
 - **Feature:** Every function and method that takes a file or folder path now also takes it as a `pathlib.Path`, or any other path object, where before it took only a `str`.
 - **[BREAKING]** The tag classes' (`TrackCuesV2`, `TrackBeatgrid`, ...) and `MissingTagError`'s `filename` is renamed `filepath`, as on the database and crates, since it holds the track file's whole path, and it's a `pathlib.Path`.

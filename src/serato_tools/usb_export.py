@@ -203,7 +203,7 @@ class _UsbExport:
         self.dest_crate_names: Final = frozenset(self._with_parent_crates(c.dest_name for c in self.crates))
         # where on the drive each track goes, relative to its root, by its path as Serato stores it
         self.dest_paths: Final[Mapping[str, str]] = self._dest_track_paths(
-            [os.path.normpath(p) for c in self.crates for p in c.crate.get_track_paths()], dest_tracks_relpath
+            [os.path.normpath(p) for c in self.crates for p in c.crate.get_track_relpaths()], dest_tracks_relpath
         )
 
         # checked before anything is written, so deleting what the export doesn't hold deletes only unused tracks

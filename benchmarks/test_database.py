@@ -42,7 +42,7 @@ def test_save_as(benchmark: BenchmarkFixture, database: DatabaseV2, tmp_path: Pa
 
 
 def test_get_track_paths(benchmark: BenchmarkFixture, database: DatabaseV2):
-    benchmark(database.get_track_paths)
+    benchmark(database.get_track_relpaths)
 
 
 def test_search_tracks(benchmark: BenchmarkFixture, database: DatabaseV2):

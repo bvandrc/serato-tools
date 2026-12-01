@@ -277,7 +277,7 @@ def test_modify_given_files():
 
 def test_modify_passes_later_rules_the_new_path():
     db = DatabaseV2(TEST_DATABASE)
-    old, new = db.get_track_paths()[:2]
+    old, new = db.get_track_relpaths()[:2]
     db.remove_tracks([new])  # so moving a track there doesn't duplicate one
     seen: list[str] = []
     with mock.patch("os.path.exists", return_value=True):
@@ -401,16 +401,16 @@ def test_modify_tracks_that_fails_changes_nothing(change, error: type[Exception]
 
 def test_remove_tracks():
     db = DatabaseV2(TEST_DATABASE)
-    paths = db.get_track_paths()
+    paths = db.get_track_relpaths()
     assert len(paths) > 2
 
     assert db.remove_tracks(paths[:2]) is True, "reports removal"
-    assert db.get_track_paths() == paths[2:], "removes exactly the given tracks, keeping order"
+    assert db.get_track_relpaths() == paths[2:], "removes exactly the given tracks, keeping order"
     assert db.remove_tracks(paths[:2]) is False, "reports no change when already gone"
 
     # a path in another case, as a case-insensitive drive allows, matches as modify's files do
     assert db.remove_tracks([paths[2].upper()]) is True
-    assert db.get_track_paths() == paths[3:]
+    assert db.get_track_relpaths() == paths[3:]
 
 
 def test_remove_duplicates():
@@ -423,11 +423,11 @@ def test_remove_duplicates():
 
 def test_remove_duplicates_removes_a_repeat_in_another_case():
     db = DatabaseV2(TEST_DATABASE)
-    paths = db.get_track_paths()
+    paths = db.get_track_relpaths()
     db._entries.append((DatabaseV2.Fields.TRACK, [(DatabaseV2.Fields.FILE_PATH, paths[0].upper())]))
 
     assert db.remove_duplicates() is True
-    assert db.get_track_paths() == paths, "the first kept"
+    assert db.get_track_relpaths() == paths, "the first kept"
 
 
 def test_get_entries_matching_tracks():
@@ -443,7 +443,7 @@ def test_get_entries_matching_tracks():
     def not_tracks(entries: Iterable[DatabaseV2.EntryFull]) -> list[DatabaseV2.EntryFull]:
         return [entry for entry in entries if entry[0] != DatabaseV2.Fields.TRACK]
 
-    assert track_paths(db.get_entries()) == db.get_track_paths(), "every track by default"
+    assert track_paths(db.get_entries()) == db.get_track_relpaths(), "every track by default"
     matched = track_paths(db.get_entries(track_matcher="d'EVILS"))
     assert matched == [f"{TRACKS_DIR}/{MP3_FILENAMES.SIR_DEVILS}"], "only the tracks the regex matches, ignoring case"
     assert not_tracks(db.get_entries("d'evils")) == not_tracks(db.get_entries()), "every other entry"
@@ -455,7 +455,7 @@ def test_change_track_path(new_crate: Crate, tmp_dir: str):
     new_crate.add_tracks([src, other])
 
     assert new_crate.change_track_path(src, dest) is True, "reports that the file had the track"
-    assert new_crate.get_track_paths() == list(map(SeratoBinFile.get_relative_path, [dest, other])), "in its place"
+    assert new_crate.get_track_relpaths() == list(map(SeratoBinFile.get_relative_path, [dest, other])), "in its place"
 
 
 def test_change_track_path_of_a_track_the_file_doesnt_have(crate_file: str, tmp_dir: str):
@@ -473,7 +473,7 @@ def test_change_track_path_to_a_file_that_doesnt_exist_raises(new_crate: Crate, 
     with pytest.raises(FileNotFoundError):
         new_crate.change_track_path(src, os.path.join(tmp_dir, "Missing.mp3"))
     assert not new_crate.has_changed
-    assert new_crate.get_track_paths() == [SeratoBinFile.get_relative_path(src)]
+    assert new_crate.get_track_relpaths() == [SeratoBinFile.get_relative_path(src)]
 
 
 # a track's fields
@@ -581,7 +581,7 @@ def test_save_writes_its_own_file_only_when_changed(tmp_dir: str, crate_file: st
     with mock.patch.object(Crate, "to_bytes", autospec=True, side_effect=Crate.to_bytes) as to_bytes:
         assert crate.save() is True
     assert to_bytes.call_count == 1, "serialized once, to check and to write"
-    assert Crate(crate_file).get_track_paths() == crate.get_track_paths(), "written"
+    assert Crate(crate_file).get_track_relpaths() == crate.get_track_relpaths(), "written"
     assert not crate.has_changed, "saved"
     assert crate.save() is False, "not written again"
 
@@ -611,7 +611,7 @@ def test_new_file_has_changed_until_saved(new_crate: Crate):
     new_crate.add_tracks(["/music/track1.mp3"])
     new_crate.save()
     assert not new_crate.has_changed
-    assert Crate(new_crate.filepath).get_track_paths() == new_crate.get_track_paths(), "created with its tracks"
+    assert Crate(new_crate.filepath).get_track_relpaths() == new_crate.get_track_relpaths(), "created with its tracks"
 
 
 def test_file_loaded_from_json_hasnt_changed(tmp_dir: str, crate_file: str):
@@ -739,7 +739,7 @@ def test_find_missing_relocates_tracks(new_crate: Crate, tmp_dir: str, file_writ
         new_crate.find_missing()
 
     assert answers.call_count == 2, "asked for A and Z only"
-    assert new_crate.get_track_paths() == [
+    assert new_crate.get_track_relpaths() == [
         *(SeratoBinFile.get_relative_path(os.path.join(new_dir, name)) for name in ["A.mp3", "B.mp3", "C.mp3"]),
         SeratoBinFile.get_relative_path(os.path.join(old_dir, "Z.mp3")),
     ]
@@ -768,14 +768,14 @@ def crate_of_missing_tracks(new_crate: Crate, tmp_dir: str, file_writes: list[st
 
 def test_find_missing_takes_a_files_new_path(crate_of_missing_tracks: Crate, tmp_dir: str):
     crate = crate_of_missing_tracks
-    b = crate.get_track_paths()[1]
+    b = crate.get_track_relpaths()[1]
     [renamed] = mock_files({tmp_dir: ["Renamed.mp3"]})
 
     # a file for A, rather than a folder; then "s" skips B
     with mock.patch("builtins.input", side_effect=[renamed, "s"]), mock.patch("builtins.print"):
         crate.find_missing()
 
-    assert Crate(crate.filepath).get_track_paths() == [SeratoBinFile.get_relative_path(renamed), b], "saved"
+    assert Crate(crate.filepath).get_track_relpaths() == [SeratoBinFile.get_relative_path(renamed), b], "saved"
 
 
 def test_find_missing_interrupted_changes_nothing(crate_of_missing_tracks: Crate, tmp_dir: str, file_writes: list[str]):

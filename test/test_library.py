@@ -44,7 +44,7 @@ def folders(tmp_dir: str) -> LibraryFolders:
 
 def track_paths(file: SeratoBinFile) -> list[str]:
     """The track paths in `file` as saved, read again from disk rather than from its entries in memory."""
-    return type(file)(file.filepath).get_track_paths()
+    return type(file)(file.filepath).get_track_relpaths()
 
 
 def set_genre(database: DatabaseV2, track: str):
@@ -285,7 +285,7 @@ def test_rename_track_file_in_a_given_database(folders: LibraryFolders, file_wri
 
     Library(folders.serato_dir, database=db).rename_track_file(src, dest)
 
-    assert relpath(dest) in db.get_track_paths(), "the given database updated"
+    assert relpath(dest) in db.get_track_relpaths(), "the given database updated"
     assert file_writes == [DatabaseV2.FILENAME], "and saved once"
     assert "Unsaved.mp3" in track_paths(db), "with its unsaved changes, rather than reparsed"
 

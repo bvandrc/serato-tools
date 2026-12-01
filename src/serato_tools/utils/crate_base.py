@@ -73,9 +73,9 @@ class CrateBase(SeratoBinFile):
         A track already in the crate in another case isn't added again, as `remove_tracks` matches paths whatever
         their case.
         """
-        # build the existing-path set once: checking get_track_paths() per added file costs a pass over
+        # build the existing-path set once: checking get_track_relpaths() per added file costs a pass over
         # the whole crate per file
-        existing = {path.upper() for path in self.get_track_paths()}
+        existing = {path.upper() for path in self.get_track_relpaths()}
         for filepath in filepaths:
             relpath = self.get_relative_path(filepath)
             if relpath.upper() not in existing:

@@ -46,7 +46,7 @@ def test_add_tracks():
 def test_add_tracks_skips_a_track_already_there_in_another_case(new_crate: Crate):
     new_crate.add_tracks(["/music/A.mp3"])
     new_crate.add_tracks(["/MUSIC/a.MP3", "/music/B.mp3", "/music/b.mp3"])
-    assert new_crate.get_track_paths() == ["music/A.mp3", "music/B.mp3"], "each as first added"
+    assert new_crate.get_track_relpaths() == ["music/A.mp3", "music/B.mp3"], "each as first added"
 
 
 def test_add_tracks_from_dir(new_crate: Crate, tmp_dir: str):
@@ -58,10 +58,12 @@ def test_add_tracks_from_dir(new_crate: Crate, tmp_dir: str):
 
     new_crate.add_tracks([elsewhere, a])
     new_crate.add_tracks_from_dir(music)
-    assert sorted(new_crate.get_track_paths()) == sorted([elsewhere, *in_music]), "the folder's files added, each once"
+    assert sorted(new_crate.get_track_relpaths()) == sorted([elsewhere, *in_music]), (
+        "the folder's files added, each once"
+    )
 
     new_crate.add_tracks_from_dir(music, replace=True)
-    assert sorted(new_crate.get_track_paths()) == sorted(in_music), "replace drops the tracks not in the folder"
+    assert sorted(new_crate.get_track_relpaths()) == sorted(in_music), "replace drops the tracks not in the folder"
 
 
 def test_add_tracks_from_dir_replacing_keeps_a_track_there_in_another_case(new_crate: Crate, tmp_dir: str):
@@ -72,7 +74,7 @@ def test_add_tracks_from_dir_replacing_keeps_a_track_there_in_another_case(new_c
 
     new_crate.add_tracks_from_dir(music, replace=True)
 
-    assert new_crate.get_track_paths() == [Crate.get_relative_path(in_crate)], "kept, not removed and added again"
+    assert new_crate.get_track_relpaths() == [Crate.get_relative_path(in_crate)], "kept, not removed and added again"
 
 
 def test_saving_needs_the_crate_extension(new_crate: Crate, tmp_dir: str):
@@ -106,7 +108,7 @@ def test_cli_lists_a_crates_tracks():
     crate = Crate(TEST_CRATE)
     assert run_cli(TEST_CRATE, "-l").splitlines() == list(map(str, crate.get_track_abspaths())), "absolute paths"
     assert run_cli(TEST_CRATE, "-f").splitlines() == [
-        os.path.splitext(os.path.basename(path))[0] for path in crate.get_track_paths()
+        os.path.splitext(os.path.basename(path))[0] for path in crate.get_track_relpaths()
     ], "filenames without their extension"
     assert os.path.splitext(MP3_FILENAMES.TRIPPST_ENLIGHTEN)[0] in run_cli(TEST_CRATE, "-f").splitlines()
 
