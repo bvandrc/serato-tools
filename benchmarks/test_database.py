@@ -38,7 +38,7 @@ def test_save_unchanged(benchmark: BenchmarkFixture, database: DatabaseV2):
 
 
 def test_save_as(benchmark: BenchmarkFixture, database: DatabaseV2, tmp_path: Path):
-    benchmark(database.save, tmp_path / DatabaseV2.FILENAME)
+    benchmark(database.save, tmp_path / DatabaseV2.LIB_FILE)
 
 
 def test_get_track_paths(benchmark: BenchmarkFixture, database: DatabaseV2):

@@ -117,7 +117,7 @@ class Library:
     def database(self) -> DatabaseV2:
         if self._database is not None:
             return self._database
-        return DatabaseV2(self.serato_dir / DatabaseV2.FILENAME)
+        return DatabaseV2(self.serato_dir / DatabaseV2.LIB_FILE)
 
     @cached_property
     def crates(self) -> list[Crate]:

@@ -41,11 +41,11 @@ class LibraryFolders:
 
     def __post_init__(self):
         mock_files({self.serato_dir: [], self.music_dir: []})
-        copy_into(self.serato_dir, TEST_DATABASE, DatabaseV2.FILENAME)
+        copy_into(self.serato_dir, TEST_DATABASE, DatabaseV2.LIB_FILE.name)
 
     @property
     def db_file(self) -> str:
-        return os.path.join(self.serato_dir, DatabaseV2.FILENAME)
+        return os.path.join(self.serato_dir, DatabaseV2.LIB_FILE)
 
     def music_path(self, name: str) -> str:
         """The path of `name` in the music folder, whether or not it exists."""

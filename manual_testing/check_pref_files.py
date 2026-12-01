@@ -65,7 +65,7 @@ def change_collapsed_crates() -> Change | str:
     """Collapses the first expanded crate with subcrates, or expands one if they're all collapsed; or why it can't."""
     # Serato writes it only once a crate is collapsed
     if not CollapsedCrates.DEFAULT_FILE.exists():
-        return f"Collapsed crates not checked: the library has no {CollapsedCrates.FILENAME}"
+        return f"Collapsed crates not checked: the library has no {CollapsedCrates.LIB_FILE}"
     collapsed = CollapsedCrates()
     parents = [group for group, names in groups_of(CrateOrder()).items() if len(names) > 1]
     if not parents:

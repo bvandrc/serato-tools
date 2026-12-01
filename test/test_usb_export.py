@@ -71,7 +71,7 @@ class Export(LibraryFolders):
         )
 
     def exported_database(self) -> DatabaseV2:
-        return DatabaseV2(self.on_drive("_Serato_", DatabaseV2.FILENAME))
+        return DatabaseV2(self.on_drive("_Serato_", DatabaseV2.LIB_FILE))
 
     def on_drive(self, *parts: StrPath) -> str:
         return os.path.join(self.drive, *parts)
@@ -338,7 +338,7 @@ def test_copy_crates_to_usb_needs_the_drive_to_exist(export: Export):
     [
         pytest.param(os.path.join(Crate.LIB_DIR, "Notes.txt"), True, "not a crate file", id="not a crate"),
         pytest.param(os.path.join(Crate.LIB_DIR, "Broken.crate"), True, "file ends partway", id="unreadable crate"),
-        pytest.param(DatabaseV2.FILENAME, False, "file ends partway", id="unreadable database"),
+        pytest.param(DatabaseV2.LIB_FILE, False, "file ends partway", id="unreadable database"),
         pytest.param(Library.STEMS_CRATE_RELPATH, False, "file ends partway", id="unreadable stems crate"),
     ],
 )

@@ -261,7 +261,7 @@ def test_rename_track_file(folders: LibraryFolders, file_writes: list[str]):
 
     assert os.path.exists(dest), "file at its new path"
     assert not os.path.exists(src), "file gone from its old path"
-    assert sorted(file_writes) == sorted([DatabaseV2.FILENAME, "With.crate", "Smart.scrate"]), "only those with it"
+    assert sorted(file_writes) == sorted([DatabaseV2.LIB_FILE.name, "With.crate", "Smart.scrate"]), "only those with it"
     assert sorted(changed) == file_paths_named(library, file_writes), "returns those files"
     old_path, new_path = relpath(src), relpath(dest)
     db_paths = track_paths(library.database)
@@ -286,7 +286,7 @@ def test_rename_track_file_in_a_given_database(folders: LibraryFolders, file_wri
     Library(folders.serato_dir, database=db).rename_track_file(src, dest)
 
     assert relpath(dest) in db.get_track_relpaths(), "the given database updated"
-    assert file_writes == [DatabaseV2.FILENAME], "and saved once"
+    assert file_writes == [DatabaseV2.LIB_FILE.name], "and saved once"
     assert "Unsaved.mp3" in track_paths(db), "with its unsaved changes, rather than reparsed"
 
 
@@ -344,7 +344,7 @@ def test_remove_track_files(folders: LibraryFolders, file_writes: list[str]):
     assert not os.path.exists(removed), "file deleted"
     assert os.path.exists(kept), "other file kept"
     assert result.files_deleted == [Path(removed)], "lists only the file that was there to delete"
-    assert sorted(file_writes) == sorted([DatabaseV2.FILENAME, "With.crate", "Smart.scrate"]), "only those with it"
+    assert sorted(file_writes) == sorted([DatabaseV2.LIB_FILE.name, "With.crate", "Smart.scrate"]), "only those with it"
     assert sorted(result.library_files_changed) == file_paths_named(library, file_writes)
     kept_path = relpath(kept)
     db_paths = track_paths(library.database)
@@ -369,7 +369,7 @@ def test_remove_track_files_from_the_library_only(folders: LibraryFolders, file_
     assert os.path.exists(stems), "stems file kept"
     assert result.files_deleted == [], "no file deleted"
     assert relpath(removed) not in track_paths(library.database), "removed from the db"
-    assert file_writes == [DatabaseV2.FILENAME]
+    assert file_writes == [DatabaseV2.LIB_FILE.name]
 
 
 def test_remove_track_files_deletes_their_stems_files(folders: LibraryFolders):
@@ -437,12 +437,12 @@ def test_batch_writes_each_changed_file_once(folders: LibraryFolders, file_write
         assert file_writes == [], "nothing written yet"
         # though they aren't written until the block ends
         assert sorted(removed_result.library_files_changed) == file_paths_named(
-            library, [DatabaseV2.FILENAME, "Without.crate"]
+            library, [DatabaseV2.LIB_FILE.name, "Without.crate"]
         ), "lists the files it changed"
         assert os.path.exists(new_first), "track file renamed right away"
         assert not os.path.exists(removed), "track file deleted right away"
 
-    assert sorted(file_writes) == sorted([DatabaseV2.FILENAME, "With.crate", "Without.crate"]), "each once"
+    assert sorted(file_writes) == sorted([DatabaseV2.LIB_FILE.name, "With.crate", "Without.crate"]), "each once"
     new_paths = list(map(relpath, [new_first, new_second]))
     db_paths = track_paths(library.database)
     for path in new_paths:
@@ -468,7 +468,7 @@ def test_batch_saves_when_the_block_raises(folders: LibraryFolders, file_writes:
     with pytest.raises(RuntimeError, match="stopped partway"):  # the exception still propagates
         rename_then_fail()
 
-    assert file_writes == [DatabaseV2.FILENAME]
+    assert file_writes == [DatabaseV2.LIB_FILE.name]
     assert relpath(dest) in track_paths(library.database), "points at renamed file"
 
 
@@ -484,7 +484,7 @@ def test_nested_batch_saves_when_the_outermost_ends(folders: LibraryFolders, fil
         assert file_writes == [], "inner batch doesn't save"
         library.rename_track_file(second, folders.music_path("New Second.mp3"))
 
-    assert file_writes == [DatabaseV2.FILENAME], "outer batch saves once"
+    assert file_writes == [DatabaseV2.LIB_FILE.name], "outer batch saves once"
 
 
 def test_save_writes_direct_changes_serializing_each_parsed_file_once(folders: LibraryFolders, file_writes: list[str]):
@@ -501,9 +501,9 @@ def test_save_writes_direct_changes_serializing_each_parsed_file_once(folders: L
 
     # the changed database and the unchanged crate, serialized once each
     assert sorted(os.path.basename(c.args[0].filepath) for c in to_bytes.call_args_list) == sorted(
-        [DatabaseV2.FILENAME, "Crate.crate"]
+        [DatabaseV2.LIB_FILE.name, "Crate.crate"]
     )
-    assert file_writes == [DatabaseV2.FILENAME], "only the changed database written"
+    assert file_writes == [DatabaseV2.LIB_FILE.name], "only the changed database written"
     assert folders.db_values(DatabaseV2.Fields.GENRE)[relpath(track)] == "House"
 
 
@@ -518,7 +518,7 @@ def test_save_writes_a_passed_database_before_it_is_read(folders: LibraryFolders
     assert library.save() == [database.filepath]
 
     assert "database" not in vars(library), "save doesn't read library.database"
-    assert file_writes == [DatabaseV2.FILENAME]
+    assert file_writes == [DatabaseV2.LIB_FILE.name]
     assert folders.db_values(DatabaseV2.Fields.GENRE)[relpath(track)] == "House"
 
 
@@ -544,7 +544,7 @@ def test_set_db_track_tags(folders: LibraryFolders, file_writes: list[str]):
 
     assert result.database_changed
     assert result.files_written == [Path(track)]
-    assert file_writes == [DatabaseV2.FILENAME], "database saved once"
+    assert file_writes == [DatabaseV2.LIB_FILE.name], "database saved once"
     tags = TrackCuesV2(track)
     assert tags.get_track_color() == Colors.PURPLE.value, "color set in tags"
     assert tags.is_beatgrid_locked() is True, "lock set in tags"
@@ -616,7 +616,7 @@ def test_set_db_track_tags_in_a_batch_saves_the_database_when_it_ends(folders: L
         assert file_writes == [], "database not written yet"
         assert TrackCuesV2(track).get_track_color() == Colors.PURPLE.value, "file tagged right away"
 
-    assert file_writes == [DatabaseV2.FILENAME]
+    assert file_writes == [DatabaseV2.LIB_FILE.name]
     assert folders.db_values(DatabaseV2.Fields.COLOR)[relpath(track)] == PURPLE_IN_DB
 
 
@@ -661,7 +661,7 @@ def test_set_db_tracks_tags_sets_each_its_own_values(folders: LibraryFolders, fi
     assert sorted(call.args[0] for call in opened.call_args_list) == sorted([Path(red), Path(blue)]), (
         "each file opened once"
     )
-    assert file_writes == [DatabaseV2.FILENAME], "database saved once for every track"
+    assert file_writes == [DatabaseV2.LIB_FILE.name], "database saved once for every track"
     colors = folders.db_values(DatabaseV2.Fields.COLOR)
     assert colors[relpath(red)] == RED_IN_DB
     assert colors[relpath(blue)] == BLUE1_IN_DB
@@ -835,7 +835,7 @@ def test_delete_analysis(folders: LibraryFolders, file_writes: list[str]):
 
     assert result.database_changed
     assert result.files_written == [Path(track)]
-    assert file_writes == [DatabaseV2.FILENAME], "database saved once"
+    assert file_writes == [DatabaseV2.LIB_FILE.name], "database saved once"
     assert not has_beatgrid(track), "analysis deleted from the file"
     assert folders.db_track(track).get_value(DatabaseV2.Fields.OVERVIEW_BUILT) is False, "marked in the database"
 
@@ -879,7 +879,7 @@ def test_delete_analysis_in_a_batch_saves_the_database_when_it_ends(folders: Lib
         library.delete_analysis([track])
         assert file_writes == [], "database not written yet"
 
-    assert file_writes == [DatabaseV2.FILENAME]
+    assert file_writes == [DatabaseV2.LIB_FILE.name]
 
 
 def test_methods_take_path_objects_and_return_paths(folders: LibraryFolders):
