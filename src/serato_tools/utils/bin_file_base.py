@@ -24,7 +24,7 @@ from typing import (
     overload,
 )
 
-from serato_tools.utils import DEFAULT_TRACK_PATH_ROOT, SERATO_DIR_NAME, StrPath, logger
+from serato_tools.utils import DEFAULT_TRACK_PATH_ROOT, StrPath, is_serato_dir, logger
 from serato_tools.utils.files import path_match_key
 
 
@@ -37,8 +37,7 @@ def get_track_path_root(file: StrPath) -> Path:
     """
     # abspath, since unlike Path.absolute it collapses "..", and unlike Path.resolve it doesn't follow symlinks
     path = Path(os.path.abspath(file))  # noqa: PTH100
-    # upper(), as NTFS, FAT32, and exFAT match names ignoring case
-    serato_dir = next((p for p in (path, *path.parents) if p.name.upper() == SERATO_DIR_NAME.upper()), None)
+    serato_dir = next((p for p in (path, *path.parents) if is_serato_dir(p)), None)
     if serato_dir is None:
         return DEFAULT_TRACK_PATH_ROOT
     # an external drive keeps its _Serato_ folder at the drive's root, while the home library keeps it in the user's
