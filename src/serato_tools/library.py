@@ -1,6 +1,7 @@
 """A Serato library folder as a whole, for changes that have to reach its database and every crate together."""
 
 import os
+import re
 from collections.abc import Callable, Collection, Generator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -18,6 +19,8 @@ from serato_tools.utils.files import path_match_key
 
 if TYPE_CHECKING:
     from serato_tools.db_track_props import DbTrackTags
+
+_SUBCRATE_SEPARATOR_RE = re.compile("|".join(map(re.escape, (Crate.SUBCRATE_SEPARATOR, SmartCrate.SUBCRATE_SEPARATOR))))
 
 
 @dataclass(frozen=True)
@@ -335,3 +338,13 @@ class Library:
         if changed:
             self._save_unless_batching(self.database)
         return DeleteAnalysisResult(database_changed=changed, files_written=files_written)
+
+
+def split_crate_name(name: str) -> list[str]:
+    """A crate's or smart crate's name split into its parents' names and its own, top-level first: `"Bass%%DnB"` (or
+    `"Bass≫≫DnB"`) gives `["Bass", "DnB"]`.
+
+    Splits on either kind's `SUBCRATE_SEPARATOR`, so it takes a name from a crate's filename or a pref file's list,
+    whichever kind of crate it names.
+    """
+    return _SUBCRATE_SEPARATOR_RE.split(name)

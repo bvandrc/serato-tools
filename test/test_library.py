@@ -10,7 +10,7 @@ import pytest
 
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
-from serato_tools.library import Library
+from serato_tools.library import Library, split_crate_name
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.track import Track
 from serato_tools.track_cues_v2 import TrackCuesV2
@@ -81,6 +81,18 @@ def test_crate_files(folders: LibraryFolders):
         os.path.join(smart_crate_dir, "Deep.scrate"),
     ], "crates made since the Library was, crates first, and only crate files"
     assert "crates" not in vars(library), "listing the files doesn't parse them"
+
+
+@pytest.mark.parametrize(
+    "name, parts",
+    [
+        ("House", ["House"]),
+        ("Bass%%DnB", ["Bass", "DnB"]),
+        ("Bass≫≫Riddim≫≫Wonky Monxxy Riddim", ["Bass", "Riddim", "Wonky Monxxy Riddim"]),
+    ],
+)
+def test_split_crate_name_splits_either_kinds_name(name: str, parts: list[str]):
+    assert split_crate_name(name) == parts
 
 
 def test_rename_track_file(folders: LibraryFolders, file_writes: list[str]):

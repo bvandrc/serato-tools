@@ -11,6 +11,13 @@ Each run of a manual check (see [README.md](README.md)): its date, Serato versio
 
 2026-12-01, on 6.0.3, Windows, editing a cue's color: `TrackCuesV2` matched every tag Serato rewrote. Content of 470 and 469 bytes in a 470-byte tag grown to 982 bytes, 468 and 464 kept at 470, and a 982-byte tag that lost a cue kept at 982.
 
+## `check_pref_files`
+
+2026-11-30, Serato DJ Pro 3.3.5, Windows 11:
+- `neworder.pref` with the last top-level crate moved first: listed first in the sidebar, below the Stems crate, which Serato always shows first.
+- `collapsed.pref` with an expanded crate added: shown collapsed.
+- Both files kept as written.
+
 ## `check_path_spellings`
 
 2026-11-30, Serato DJ Pro 3.3.5, Windows 11. Serato matches track paths exactly, where serato-tools ignores case and Unicode normalization:
