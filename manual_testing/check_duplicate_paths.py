@@ -65,7 +65,7 @@ def check():
     crate._entries.extend((Crate.Fields.TRACK, [(Crate.Fields.TRACK_PATH, path)]) for path in paths)
     crate.save()
 
-    written = {database.path: database.path.read_bytes(), CRATE_PATH: CRATE_PATH.read_bytes()}
+    written = {Path(f.filepath): Path(f.filepath).read_bytes() for f in (database, crate)}
     results = [f"Database before: {listed(database, track)}", f"Crate before: {listed(crate, track)}"]
 
     print(
@@ -82,7 +82,8 @@ def check():
 
     database, crate = DatabaseV2(), Crate(CRATE_PATH)
     for name, file in (("Database", database), ("Crate", crate)):
-        rewritten = "rewritten by Serato" if file.path.read_bytes() != written[file.path] else "not rewritten by Serato"
+        path = Path(file.filepath)
+        rewritten = "rewritten by Serato" if path.read_bytes() != written[path] else "not rewritten by Serato"
         results.append(f"{name} after ({rewritten}): {listed(file, track)}")
     print_summary(TITLE, results)
 

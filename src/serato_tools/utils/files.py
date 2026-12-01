@@ -55,7 +55,7 @@ def _stat_or_none(path: Path) -> os.stat_result | None:
         return None
 
 
-def drive_path_key(path: str | Path) -> str:
+def path_match_key(path: str | Path) -> str:
     """`path` as a drive compares paths, ignoring case and Unicode normalization.
 
     Some names a drive holds as two files match too (`ß` matches `ss`), as with any `upper()` match (#283).
@@ -71,13 +71,13 @@ def files_not_in(folder: Path, keep: Iterable[Path]) -> list[Path]:
     Paths are compared as a drive compares them, ignoring case and Unicode normalization, so a file in `keep` under a
     name differing only in those isn't listed.
     """
-    # drive_path_key errs toward a match, so a file is at worst kept when it isn't needed, never deleted when it is
-    keep_keys = set(map(drive_path_key, keep))
+    # path_match_key errs toward a match, so a file is at worst kept when it isn't needed, never deleted when it is
+    keep_keys = set(map(path_match_key, keep))
     return [
         path
         for dirpath, _, filenames in folder.walk()
         for filename in filenames
-        if drive_path_key(path := dirpath / filename) not in keep_keys
+        if path_match_key(path := dirpath / filename) not in keep_keys
     ]
 
 

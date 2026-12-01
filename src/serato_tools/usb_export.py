@@ -31,9 +31,9 @@ from serato_tools.utils.bin_file_base import SeratoBinFile
 from serato_tools.utils.cli import expand_drive_letter
 from serato_tools.utils.files import (
     copy_if_changed,
-    drive_path_key,
     files_not_in,
     is_inside_dir,
+    path_match_key,
     remove_empty_folders,
 )
 from serato_tools.utils.warn import warn_deprecated
@@ -171,7 +171,7 @@ class _UsbExport:
     ):
         self.library: Final = library
         # the root of the library's drive, which Serato stores its track paths relative to
-        self.local_drive_root: Final = Path(library.serato_path.drive, os.sep)
+        self.local_drive_root: Final = Path(Path(library.serato_dir).drive, os.sep)
 
         self.dest_drive_root: Final = Path(dest_drive_root)
         if not self.dest_drive_root.is_dir():
@@ -229,9 +229,9 @@ class _UsbExport:
         # parsed afresh rather than taken from library.database and library.crates: the export filters and re-points
         # the tracks of what it parses, which in the Library's own copies a later library.save() would write over its
         # files
-        if (stems_crate_path := self.library.serato_path / Crate.SERATO_STEMS_CRATE_PATH).exists():
+        if (stems_crate_path := Path(self.library.serato_dir) / Crate.SERATO_STEMS_CRATE_PATH).exists():
             dest_crates.append((Crate(stems_crate_path), Path(Crate.SERATO_STEMS_CRATE_PATH)))
-        database = DatabaseV2(self.library.serato_path / DatabaseV2.FILENAME)
+        database = DatabaseV2(Path(self.library.serato_dir) / DatabaseV2.FILENAME)
         crate_order = self._load_pref_file(CrateOrder, missing_level=logging.WARNING)
         # unlike the crate order, a library doesn't necessarily have one
         collapsed_crates = self._load_pref_file(CollapsedCrates, missing_level=logging.INFO)
@@ -293,7 +293,7 @@ class _UsbExport:
 
         The drive then gets no such file, and Serato lists its crates in its default order, or shows them all expanded.
         """
-        file = self.library.serato_path / cls.FILENAME
+        file = Path(self.library.serato_dir) / cls.FILENAME
         if not file.is_file():
             logger.log(missing_level, f"no {cls.FILENAME} to copy: {file}")
             return None
@@ -422,17 +422,17 @@ class _UsbExport:
         taken: set[str] = set()
         for path in track_paths:
             # a repeat of a path placed already, in any case
-            if (dest := placed.get(drive_path_key(path))) is not None:
+            if (dest := placed.get(path_match_key(path))) is not None:
                 dest_paths[path] = dest
                 continue
             basename = os.path.basename(path)  # noqa: PTH119
             dest = os.path.join(dest_tracks_relpath, basename)  # noqa: PTH118
             folder = os.path.basename(os.path.dirname(path)) or "_"  # noqa: PTH119, PTH120
             subfolders = itertools.chain([folder], (f"{folder} ({n})" for n in itertools.count(2)))
-            while drive_path_key(dest) in taken:
+            while path_match_key(dest) in taken:
                 dest = os.path.join(dest_tracks_relpath, next(subfolders), basename)  # noqa: PTH118
-            taken.add(drive_path_key(dest))
-            dest_paths[path] = placed[drive_path_key(path)] = dest
+            taken.add(path_match_key(dest))
+            dest_paths[path] = placed[path_match_key(path)] = dest
         return dest_paths
 
     @staticmethod

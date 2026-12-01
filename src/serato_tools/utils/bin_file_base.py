@@ -611,14 +611,8 @@ class SeratoBinFile:
         return hashlib.sha256(data).digest()
 
     @property
-    def path(self) -> Path:
-        """The file's absolute path, as a `Path`: `filepath`, which is a `str`."""
-        return Path(self._filepath)
-
-    # TODO(breaking): remove, once deprecated in favor of path
-    @property
     def filepath(self) -> str:
-        """The file's absolute path, as a `str`: `path`."""
+        """The file's absolute path."""
         return self._filepath
 
     @property
@@ -639,11 +633,11 @@ class SeratoBinFile:
     def _is_own_path(self, file: Path) -> bool:
         """Whether `file` is the file this was loaded from, by any path to it."""
         # abspath, as filepath was made with; Path equality ignores case only on Windows, as os.path.normcase does
-        if Path(os.path.abspath(file)) == self.path:  # noqa: PTH100
+        if Path(os.path.abspath(file)) == Path(self._filepath):  # noqa: PTH100
             return True
         # the same file by another name: a symlink or hard link, or another case on a case-insensitive filesystem
         try:
-            return file.samefile(self.path)
+            return file.samefile(self._filepath)
         except OSError:  # either doesn't exist, so they can't be the same file
             return False
 
@@ -743,7 +737,7 @@ class SeratoBinFile:
         """
         if not self._parsed:
             raise RuntimeError(f"cannot save a {type(self).__name__} before it has finished parsing")
-        path = self.path if file is None else Path(file)
+        path = Path(self._filepath if file is None else file)
         if path.suffix.lower() == ".json":
             raise ValueError("cannot save raw data to .json")
         # serialize before opening, since opening truncates and a serialization error would leave the file empty

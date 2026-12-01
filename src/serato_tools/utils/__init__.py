@@ -18,7 +18,7 @@ SERATO_DRIVE = Path(SERATO_DIR).drive
 type StrPath = str | os.PathLike[str]
 
 
-def str_path_keys[P: StrPath, V](mapping: Mapping[P, V]) -> dict[str, V]:
+def path_keys[P: StrPath, V](mapping: Mapping[P, V]) -> dict[str, V]:
     """`mapping` keyed by each path as a `str`.
 
     Raises ValueError if a path object and another key are the same path, however each is spelled (`"./a.mp3"` and

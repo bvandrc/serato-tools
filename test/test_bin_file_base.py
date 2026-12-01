@@ -630,7 +630,6 @@ def test_file_loaded_from_json_hasnt_changed(tmp_dir: str, crate_file: str):
 def test_loads_and_saves_path_objects(tmp_dir: str, cls: type[SeratoBinFile], fixture: str):
     file = cls(Path(fixture))
     assert file.filepath == os.path.abspath(fixture), "kept as a str path"
-    assert file.path == Path(os.path.abspath(fixture)), "and given as a Path"
     copy = Path(tmp_dir, os.path.basename(fixture))
     assert file.save(copy) is True
     assert read_bytes(str(copy)) == read_bytes(fixture), "saved"

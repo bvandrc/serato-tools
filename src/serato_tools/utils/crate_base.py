@@ -64,7 +64,7 @@ class CrateBase(SeratoBinFile):
 
     def save(self, file: StrPath | None = None, force: bool = False) -> bool:
         """As `SeratoBinFile.save`, but raises ValueError if `file` doesn't end with this class's `EXTENSION`."""
-        path = self.path if file is None else Path(file)
+        path = Path(self.filepath if file is None else file)
         if path.suffix != self.EXTENSION:
             raise ValueError(f"file should end with {self.EXTENSION}: {path}")
         return super().save(path, force)
@@ -111,8 +111,8 @@ class CrateBase(SeratoBinFile):
         return cls(file, _new=True)
 
     @classmethod
-    def get_crate_paths(cls, file_or_dir: StrPath | None = None) -> list[Path]:
-        """This class's crate files directly in `file_or_dir`, or just `file_or_dir` if it's a file.
+    def get_crate_files(cls, file_or_dir: StrPath | None = None) -> list[str]:
+        """This class's crate files directly in `file_or_dir`, or just `file_or_dir`, as given, if it's a file.
 
         Defaults to this class's folder in the default Serato folder (`DIR_PATH`). Raises FileNotFoundError if
         `file_or_dir` doesn't exist.
@@ -121,19 +121,11 @@ class CrateBase(SeratoBinFile):
         if path.is_dir():
             # normpath, which unlike Path collapses "..", for the same paths the crates were always listed by
             return [
-                crate
+                str(crate)
                 for crate in Path(os.path.normpath(path)).iterdir()
                 if crate.is_file() and crate.suffix == cls.EXTENSION
             ]
         if path.is_file():
-            return [path]
+            # its own path as the caller spelled it, which str(Path) would rewrite
+            return [os.fspath(path if file_or_dir is None else file_or_dir)]
         raise FileNotFoundError(f"does not exist: {path}")
-
-    # TODO(breaking): remove, once deprecated in favor of get_crate_paths
-    @classmethod
-    def get_crate_files(cls, file_or_dir: StrPath | None = None) -> list[str]:
-        """The paths `get_crate_paths` gives, as `str`s: just `file_or_dir`, as given, if it's a file."""
-        # a file's own path as the caller spelled it, which str(Path) would rewrite
-        if file_or_dir is not None and Path(file_or_dir).is_file():
-            return [os.fspath(file_or_dir)]
-        return list(map(str, cls.get_crate_paths(file_or_dir)))

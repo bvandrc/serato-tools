@@ -693,14 +693,14 @@ def test_cli_exports_to_the_drive(source_library: tuple[str, str], drive: str, s
 def test_cli_exports_from_the_source_library(source_library: tuple[str, str], source: Callable[[str, str], str]):
     drive, serato_dir = source_library
     exported = run_cli("--drive", "/Volumes/USB", "--source", source(drive, serato_dir))
-    assert exported["library"].serato_path == Path(serato_dir)
+    assert Path(exported["library"].serato_dir) == Path(serato_dir)
     assert exported["crate_files"] == [Path(serato_dir, Crate.DIR, "House.crate")], "crates found in it"
 
 
 def test_cli_source_defaults_to_the_home_library(source_library: tuple[str, str], monkeypatch: pytest.MonkeyPatch):
     _, serato_dir = source_library
     monkeypatch.setattr(usb_export, "LOCAL_SERATO_DIR", serato_dir)
-    assert run_cli("--drive", "/Volumes/USB")["library"].serato_path == Path(serato_dir)
+    assert Path(run_cli("--drive", "/Volumes/USB")["library"].serato_dir) == Path(serato_dir)
 
 
 def test_cli_source_folder_without_a_library_is_an_error(source_library: tuple[str, str]):

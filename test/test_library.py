@@ -11,7 +11,7 @@ import pytest
 
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
-from serato_tools.library import Library, find_serato_dir, open_crate_file, split_crate_name
+from serato_tools.library import Library, open_crate_file, split_crate_name
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.track import Track
 from serato_tools.track_cues_v2 import TrackCuesV2
@@ -150,27 +150,6 @@ def test_split_crate_name_splits_either_kinds_name(name: str, parts: list[str]):
 
 
 @pytest.mark.parametrize(
-    "name, given",
-    [
-        pytest.param("_Serato_", "_Serato_", id="the folder itself"),
-        pytest.param("_serato_", "_serato_", id="the folder itself, named in another case"),
-        pytest.param("_Serato_", "", id="the drive or folder it's in"),
-        pytest.param("Music/_Serato_", "Music/_Serato_", id="the folder itself, in a subfolder"),
-        pytest.param("Music/_Serato_", "Music", id="the subfolder it's in"),
-    ],
-)
-def test_find_serato_dir_finds_the_library_folder(tmp_dir: str, name: str, given: str):
-    mock_files({tmp_dir: [{name: []}]})
-    found = find_serato_dir(os.path.join(tmp_dir, given))
-    assert os.path.samefile(found, os.path.join(tmp_dir, name))
-
-
-def test_find_serato_dir_raises_with_no_library_there(tmp_dir: str):
-    with pytest.raises(FileNotFoundError, match="no Serato library folder"):
-        find_serato_dir(tmp_dir)
-
-
-@pytest.mark.parametrize(
     "given",
     [
         pytest.param("_Serato_", id="the library folder itself"),
@@ -180,8 +159,8 @@ def test_find_serato_dir_raises_with_no_library_there(tmp_dir: str):
 def test_library_takes_its_folder_or_the_drive_its_on(tmp_dir: str, folders: LibraryFolders, given: str):
     crate = folders.make_crate("House", [])
     library = Library(os.path.join(tmp_dir, given))
-    assert library.serato_path == Path(folders.serato_dir)
-    assert library.crate_paths == [Path(crate)], "and finds its crates there"
+    assert Path(library.serato_dir) == Path(folders.serato_dir)
+    assert library.crate_files == [crate], "and finds its crates there"
 
 
 def test_library_raises_with_no_library_there(tmp_dir: str):
@@ -894,7 +873,6 @@ def test_methods_take_path_objects_and_return_str_paths(folders: LibraryFolders)
     folders.add_to_database(track)
     library = Library(Path(folders.serato_dir))
     assert library.serato_dir == folders.serato_dir, "kept as a str path"
-    assert library.serato_path == Path(folders.serato_dir), "and given as a Path"
 
     assert library.set_db_track_tags(Path(track), title="A Title").files_written == [track]
     assert library.delete_analysis([Path(track)]).files_written == [track]

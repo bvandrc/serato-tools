@@ -43,17 +43,10 @@ class MissingTagError(ValueError):
 
     GEOB_KEY: ClassVar[GeobKeys]
 
-    # TODO(breaking): rename filename to path, as the attribute it sets is being renamed
     def __init__(self, filename: str | None = None):
         """`filename` is the track's path, or None for a tag read from bytes."""
-        # TODO(breaking): remove, once deprecated in favor of path
         self.filename = filename
         super().__init__(f"no {self.GEOB_KEY} tag" + (f": {filename}" if filename else ""))
-
-    @property
-    def path(self) -> Path | None:
-        """The track file's path, as a `Path`, or None for a tag read from bytes: `filename`, which is a `str`."""
-        return Path(self.filename) if self.filename is not None else None
 
 
 class NoCuesError(MissingTagError):
@@ -222,16 +215,10 @@ class SeratoGeobTag(ID3FileTag):
         """The open file the tag is read from and written to, which tags can share, or None for a tag read from bytes."""
         return self._tagfile
 
-    # TODO(breaking): remove, once deprecated in favor of path
     @property
     def filename(self) -> str | None:
         """The track file's path, or None for a tag read from bytes."""
         return self._tagfile.filename if self._tagfile is not None else None
-
-    @property
-    def path(self) -> Path | None:
-        """The track file's path, as a `Path`, or None for a tag read from bytes: `filename`, which is a `str`."""
-        return Path(self.filename) if self.filename is not None else None
 
     def _get_geob(self):
         return get_geob(self._require_tagfile(), self.GEOB_KEY)

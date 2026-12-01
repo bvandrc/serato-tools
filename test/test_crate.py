@@ -79,13 +79,12 @@ def test_saving_needs_the_crate_extension(new_crate: Crate, tmp_dir: str):
         new_crate.save(os.path.join(tmp_dir, "Test.txt"))
 
 
-def test_get_crate_paths_lists_a_folders_crates(tmp_dir: str):
+def test_get_crate_files_lists_a_folders_crates(tmp_dir: str):
     mock_files({tmp_dir: ["A.crate", "B.crate", "Smart.scrate", "Notes.txt", {"Sub.crate": []}]})
 
-    paths = Crate.get_crate_paths(tmp_dir)
+    files = Crate.get_crate_files(tmp_dir)
 
-    assert sorted(path.name for path in paths) == ["A.crate", "B.crate"], "only this class's crate files"
-    assert Crate.get_crate_files(tmp_dir) == list(map(str, paths)), "the same, as strs"
+    assert sorted(map(os.path.basename, files)) == ["A.crate", "B.crate"], "only this class's crate files"
 
 
 def test_get_crate_files_gives_a_file_as_it_was_given(tmp_dir: str):
