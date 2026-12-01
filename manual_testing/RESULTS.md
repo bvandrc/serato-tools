@@ -18,10 +18,18 @@ Each run of a manual check (see [README.md](README.md)): its date, Serato versio
 - An expanded crate with subcrates, added to `collapsed.pref`: shown collapsed.
 - `neworder.pref` and `collapsed.pref`: kept as written.
 
+## `check_path_spellings`
+
+2026-11-30, Serato DJ Pro 3.3.5, Windows 11: a file with no accents listed by its path twice, then with its filename in lower case; a file named composed (NFC) and one named decomposed (NFD), each listed in both forms; and another file named NFD that Serato added when the folder was dragged in. As in the two checks this one replaces, run the same day:
+- Shown in the crate: 6 rows. The repeat of the same path was dropped, and the lower-case spelling shown as its own row. Each entry in its file's own form loaded that file, and each in the other form showed as missing.
+- Saved in the database: the repeat of the same path dropped, and every other entry kept as written, including the file Serato added, stored NFD as it's named.
+- New this run:
+  - Each entry in the other form lost its artist and had its title replaced by its filename, so the library's search for the artist didn't show it. Dragging the folder in reread the tags of every entry it found, replacing their titles with the files'.
+  - The crate wasn't rewritten: it still lists all 7 entries, the repeat included. In `check_duplicate_paths`' run, Serato rewrote the crate, dropping the repeat, so it only saves a crate when something makes it.
+
 ## `check_duplicate_paths`
 
 Now part of `check_path_spellings`.
-
 
 2026-11-30, Serato DJ Pro 3.3.5, Windows 11: a track listed 3 times in the database and a crate, twice with the same path and once with its filename in lower case.
 - Shown: 2 rows in the library and the crate, one for each spelling.
@@ -30,7 +38,6 @@ Now part of `check_path_spellings`.
 ## `check_unicode_paths`
 
 Now part of `check_path_spellings`.
-
 
 2026-11-30, Serato DJ Pro 3.3.5, Windows 11: a file named composed (NFC) and one named decomposed (NFD), each listed in the database and a crate in both forms, and another file named NFD that Serato added when the folder was dragged in.
 - Shown: each entry in its file's own form loaded that file. Each entry in the other form showed as missing, in the library and the crate. Serato matches paths exactly, as NTFS does, where serato-tools matches the two forms as one.
