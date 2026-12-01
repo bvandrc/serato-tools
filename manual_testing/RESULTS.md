@@ -20,11 +20,17 @@ Each run of a manual check (see [README.md](README.md)): its date, Serato versio
 
 ## `check_duplicate_paths`
 
+Now part of `check_path_spellings`.
+
+
 2026-11-30, Serato DJ Pro 3.3.5, Windows 11: a track listed 3 times in the database and a crate, twice with the same path and once with its filename in lower case.
 - Shown: 2 rows in the library and the crate, one for each spelling.
 - Saved: 2 entries in the database and the crate, one for each spelling. Serato drops a repeat of the same path, but keeps a path that differs only in case as its own track, where serato-tools matches the two as one.
 
 ## `check_unicode_paths`
+
+Now part of `check_path_spellings`.
+
 
 2026-11-30, Serato DJ Pro 3.3.5, Windows 11: a file named composed (NFC) and one named decomposed (NFD), each listed in the database and a crate in both forms, and another file named NFD that Serato added when the folder was dragged in.
 - Shown: each entry in its file's own form loaded that file. Each entry in the other form showed as missing, in the library and the crate. Serato matches paths exactly, as NTFS does, where serato-tools matches the two forms as one.
