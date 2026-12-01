@@ -333,11 +333,11 @@ if not tags.save(delete_tags_v1=True):
 ```python
 from serato_tools.crate import Crate
 
-print("\n".join(Crate.get_crate_files()))
+print(*Crate.get_crate_files(), sep="\n")
 
 from serato_tools.smart_crate import SmartCrate
 
-print("\n".join(SmartCrate.get_crate_files()))
+print(*SmartCrate.get_crate_files(), sep="\n")
 ``` 
 
 ### Modifying a SmartCrate Rule

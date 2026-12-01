@@ -7,7 +7,7 @@ from enum import IntEnum, StrEnum, unique
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, cast, override
 
-from serato_tools.utils import SERATO_DIR, StrPath
+from serato_tools.utils import DEFAULT_SERATO_DIR, StrPath
 from serato_tools.utils.crate_base import CrateBase
 
 if TYPE_CHECKING:
@@ -19,10 +19,9 @@ class SmartCrate(CrateBase):
 
     TESTED_VERSIONS = frozenset({"1.0/Serato ScratchLive Smart Crate"})
     EXTENSION = ".scrate"
-    DIR = "SmartCrates"
     SUBCRATE_SEPARATOR = "≫≫"
-    # TODO(breaking): change to a Path
-    DIR_PATH = str(Path(SERATO_DIR, DIR))
+    LIB_DIR = Path("SmartCrates")
+    DEFAULT_DIR = DEFAULT_SERATO_DIR / LIB_DIR
 
     @unique
     class RuleFields(StrEnum):
@@ -352,14 +351,14 @@ def main():
             parser.error(f"{option} takes a comparison and a value, or DELETE")
 
     if args.all:
-        args.file_or_dir = Path(SmartCrate.DIR_PATH)
+        args.file_or_dir = SmartCrate.DEFAULT_DIR
 
     if args.file_or_dir is None:
-        print(f"must pass a file or dir, or --all!\nfiles in {SmartCrate.DIR_PATH}:")
-        print("\n".join(map(str, SmartCrate.get_crate_paths())))
+        print(f"must pass a file or dir, or --all!\nfiles in {SmartCrate.DEFAULT_DIR}:")
+        print(*SmartCrate.get_crate_files(), sep="\n")
         sys.exit()
 
-    for crate_path in SmartCrate.get_crate_paths(args.file_or_dir):
+    for crate_path in SmartCrate.get_crate_files(args.file_or_dir):
         crate = SmartCrate(crate_path)
 
         if rules:

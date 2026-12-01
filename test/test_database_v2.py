@@ -29,8 +29,8 @@ def test_get_corrupt_tracks():
         (fields.TRACK, [(fields.FILE_PATH, "Music/Fine.mp3"), (fields.CORRUPT, False)]),
     ]
     assert db.get_corrupt_tracks() == {
-        DatabaseV2.get_full_path("Music/Bad.mp3"): "why",
-        DatabaseV2.get_full_path("Music/No Reason.mp3"): "",
+        DatabaseV2.get_abspath("Music/Bad.mp3"): "why",
+        DatabaseV2.get_abspath("Music/No Reason.mp3"): "",
     }
 
 

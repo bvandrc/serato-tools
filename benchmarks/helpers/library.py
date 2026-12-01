@@ -30,7 +30,7 @@ class SyntheticLibrary:
     serato_dir: Path
     music_dir: Path
     track_paths: tuple[str, ...]
-    crate_files: tuple[str, ...]
+    crate_files: tuple[Path, ...]
 
     @property
     def database_file(self) -> Path:

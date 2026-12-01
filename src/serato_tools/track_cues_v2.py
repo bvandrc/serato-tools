@@ -595,9 +595,9 @@ class TrackCuesV2(SeratoGeobTag):
         moves nothing.
         """
         if not self.entries:
-            raise NoCuesError(self.filename)
+            raise NoCuesError(self.filepath)
         if not beatgrid.entries:
-            raise NoBeatgridError(beatgrid.filename)
+            raise NoBeatgridError(beatgrid.filepath)
         if min_ms_change < 2:
             warn_caller(
                 f"min_ms_change={min_ms_change} snaps cues that are 1 ms off the beat, which is most cues Serato placed"

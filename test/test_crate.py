@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 
 import pytest
 
@@ -45,7 +46,7 @@ def test_add_tracks():
 def test_add_tracks_skips_a_track_already_there_in_another_case(new_crate: Crate):
     new_crate.add_tracks(["/music/A.mp3"])
     new_crate.add_tracks(["/MUSIC/a.MP3", "/music/B.mp3", "/music/b.mp3"])
-    assert new_crate.get_track_paths() == ["music/A.mp3", "music/B.mp3"], "each as first added"
+    assert new_crate.get_track_relpaths() == ["music/A.mp3", "music/B.mp3"], "each as first added"
 
 
 def test_add_tracks_from_dir(new_crate: Crate, tmp_dir: str):
@@ -57,10 +58,12 @@ def test_add_tracks_from_dir(new_crate: Crate, tmp_dir: str):
 
     new_crate.add_tracks([elsewhere, a])
     new_crate.add_tracks_from_dir(music)
-    assert sorted(new_crate.get_track_paths()) == sorted([elsewhere, *in_music]), "the folder's files added, each once"
+    assert sorted(new_crate.get_track_relpaths()) == sorted([elsewhere, *in_music]), (
+        "the folder's files added, each once"
+    )
 
     new_crate.add_tracks_from_dir(music, replace=True)
-    assert sorted(new_crate.get_track_paths()) == sorted(in_music), "replace drops the tracks not in the folder"
+    assert sorted(new_crate.get_track_relpaths()) == sorted(in_music), "replace drops the tracks not in the folder"
 
 
 def test_add_tracks_from_dir_replacing_keeps_a_track_there_in_another_case(new_crate: Crate, tmp_dir: str):
@@ -71,7 +74,7 @@ def test_add_tracks_from_dir_replacing_keeps_a_track_there_in_another_case(new_c
 
     new_crate.add_tracks_from_dir(music, replace=True)
 
-    assert new_crate.get_track_paths() == [Crate.get_relative_path(in_crate)], "kept, not removed and added again"
+    assert new_crate.get_track_relpaths() == [Crate.get_relative_path(in_crate)], "kept, not removed and added again"
 
 
 def test_saving_needs_the_crate_extension(new_crate: Crate, tmp_dir: str):
@@ -79,21 +82,19 @@ def test_saving_needs_the_crate_extension(new_crate: Crate, tmp_dir: str):
         new_crate.save(os.path.join(tmp_dir, "Test.txt"))
 
 
-def test_get_crate_paths_lists_a_folders_crates(tmp_dir: str):
+def test_get_crate_files_lists_a_folders_crates(tmp_dir: str):
     mock_files({tmp_dir: ["A.crate", "B.crate", "Smart.scrate", "Notes.txt", {"Sub.crate": []}]})
 
-    paths = Crate.get_crate_paths(tmp_dir)
+    paths = Crate.get_crate_files(tmp_dir)
 
     assert sorted(path.name for path in paths) == ["A.crate", "B.crate"], "only this class's crate files"
-    assert Crate.get_crate_files(tmp_dir) == list(map(str, paths)), "the same, as strs"
 
 
-def test_get_crate_files_gives_a_file_as_it_was_given(tmp_dir: str):
-    mock_files({tmp_dir: ["A.crate"]})
-    # a spelling a Path would rewrite
-    given = os.path.join(tmp_dir, ".", "A.crate")
+def test_get_crate_files_of_a_file_is_just_it(tmp_dir: str):
+    mock_files({tmp_dir: ["A.crate", "B.crate"]})
+    file = os.path.join(tmp_dir, "A.crate")
 
-    assert Crate.get_crate_files(given) == [given]
+    assert Crate.get_crate_files(file) == [Path(file)]
 
 
 def run_cli(*args: str) -> str:
@@ -105,9 +106,9 @@ def run_cli(*args: str) -> str:
 
 def test_cli_lists_a_crates_tracks():
     crate = Crate(TEST_CRATE)
-    assert run_cli(TEST_CRATE, "-l").splitlines() == crate.get_track_paths(include_drive=True), "absolute paths"
+    assert run_cli(TEST_CRATE, "-l").splitlines() == list(map(str, crate.get_track_abspaths())), "absolute paths"
     assert run_cli(TEST_CRATE, "-f").splitlines() == [
-        os.path.splitext(os.path.basename(path))[0] for path in crate.get_track_paths()
+        os.path.splitext(os.path.basename(path))[0] for path in crate.get_track_relpaths()
     ], "filenames without their extension"
     assert os.path.splitext(MP3_FILENAMES.TRIPPST_ENLIGHTEN)[0] in run_cli(TEST_CRATE, "-f").splitlines()
 
@@ -121,7 +122,7 @@ def test_cli_prints_each_crate_in_a_folder(tmp_dir: str):
 
 
 def test_cli_without_a_crate_lists_the_crates_and_exits(tmp_dir: str, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr(Crate, "DIR_PATH", tmp_dir)
+    monkeypatch.setattr(Crate, "DEFAULT_DIR", tmp_dir)
     crate = copy_into(tmp_dir, TEST_CRATE)
     with cli_args("serato_crate") as stdout, pytest.raises(SystemExit):
         main()

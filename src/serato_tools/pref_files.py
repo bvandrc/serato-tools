@@ -4,7 +4,7 @@ collapsed crates, `collapsed.pref`."""
 from dataclasses import dataclass
 from pathlib import Path
 
-from serato_tools.utils import SERATO_DIR, StrPath
+from serato_tools.utils import DEFAULT_SERATO_DIR, StrPath
 
 
 class _SeratoPrefFile:
@@ -21,21 +21,26 @@ class _SeratoPrefFile:
 
     def __init_subclass__(cls, **kwargs: object):
         super().__init_subclass__(**kwargs)
-        cls.DEFAULT_FILE = Path(SERATO_DIR, cls.FILENAME)
+        cls.DEFAULT_FILE = DEFAULT_SERATO_DIR / cls.FILENAME
 
     def __init__(self, file: StrPath | None = None):
         """Loads the file at `file`, the default library's by default.
 
         Raises FileNotFoundError if it doesn't exist, and ValueError if it isn't UTF-16-BE text.
         """
-        self.path = Path(file) if file else self.DEFAULT_FILE
+        self._filepath = Path(file) if file else self.DEFAULT_FILE
         # read and written in binary, since Serato's \n line endings would be written as \r\n on Windows: one byte that
         # misaligns every UTF-16 character after it
-        self._parse(self.path.read_bytes().decode(self._ENCODING).split("\n"))
+        self._parse(self._filepath.read_bytes().decode(self._ENCODING).split("\n"))
+
+    @property
+    def filepath(self) -> Path:
+        """The path the file was loaded from."""
+        return self._filepath
 
     def save(self, file: StrPath | None = None):
         """Writes the file to `file`, or to the path it was loaded from."""
-        (Path(file) if file else self.path).write_bytes("\n".join(self._to_lines()).encode(self._ENCODING))
+        (Path(file) if file else self._filepath).write_bytes("\n".join(self._to_lines()).encode(self._ENCODING))
 
     def _parse(self, lines: list[str]):
         """Sets the subclass's fields from the file's lines."""
@@ -93,7 +98,7 @@ class CollapsedCrates(_SeratoPrefFile):
     def _parse(self, lines: list[str]):
         # each crate is a record of three lines, and the file ends with a \n
         if lines[-1:] != [""] or (len(lines) - 1) % 3:
-            raise ValueError(f"not a record per crate: {self.path}")
+            raise ValueError(f"not a record per crate: {self._filepath}")
         self.crates: list[str] = []
         # each crate's key, so an unchanged file is written back as it was
         self._keys: dict[str, str] = {}
@@ -101,7 +106,7 @@ class CollapsedCrates(_SeratoPrefFile):
             begin, line, end = lines[i : i + 3]
             key = next((k for k in self._CRATE_KEYS if line.startswith(k)), None)
             if (begin, end) != (self._BEGIN_RECORD, self._END_RECORD) or key is None:
-                raise ValueError(f"not a record per crate, at line {i + 1}: {self.path}")
+                raise ValueError(f"not a record per crate, at line {i + 1}: {self._filepath}")
             name = line.removeprefix(key)
             self.crates.append(name)
             self._keys[name] = key
@@ -141,14 +146,14 @@ def main():
     if args.file is not None:
         # the two files' records look alike, so the file's name says which it is
         is_collapsed = args.file.name.upper() == CollapsedCrates.FILENAME.upper()
-        print("\n".join((CollapsedCrates if is_collapsed else CrateOrder)(args.file).crates))
+        print(*(CollapsedCrates if is_collapsed else CrateOrder)(args.file).crates, sep="\n")
         return
     sections = [
         (heading, cls().crates)
         for heading, cls in (("Crate order", CrateOrder), ("Collapsed crates", CollapsedCrates))
         if cls.DEFAULT_FILE.is_file()
     ]
-    print("\n\n".join(f"{heading}:\n" + "\n".join(f"  {crate}" for crate in crates) for heading, crates in sections))
+    print(*(f"{heading}:\n" + "\n".join(f"  {crate}" for crate in crates) for heading, crates in sections), sep="\n\n")
     # ruff: enable[PLC0415, T201]
 
 

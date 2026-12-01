@@ -1,5 +1,6 @@
 import importlib
 import os
+import pickle
 import pkgutil
 import runpy
 from collections.abc import Iterator
@@ -16,7 +17,7 @@ from serato_tools.track_cues_v2 import TrackCuesV2
 from serato_tools.track_gain import TrackGain
 from serato_tools.track_tagdump import get_serato_tagdata
 from serato_tools.track_text_frames import TrackTextFrames
-from serato_tools.utils.track_tags import ID3FileTag, get_geob
+from serato_tools.utils.track_tags import ID3FileTag, NoCuesError, get_geob
 
 from test.helpers.cli import cli_args
 from test.helpers.files import read_bytes
@@ -80,10 +81,16 @@ def test_tagdump_reads_each_geob(tag_class):
     assert dumped[tag_class.GEOB_KEY] == tag_class(TEST_MP3)._raw_data
 
 
-def test_filename_is_the_path_as_given(mp3: str):
-    # a spelling a Path would rewrite
-    given = os.path.join(os.path.dirname(mp3), ".", os.path.basename(mp3))
-    assert TrackCuesV2(given).filename == given
+def test_filepath_is_the_track_files_or_none_read_from_bytes(mp3: str):
+    assert TrackCuesV2(mp3).filepath == Path(mp3)
+    assert TrackCuesV2(read_bytes(GEOB_DATA[TrackCuesV2])).filepath is None
+
+
+@pytest.mark.parametrize("filepath", ["/music/a.mp3", None], ids=["a track file", "read from bytes"])
+def test_missing_tag_error_survives_pickling(filepath: str | None):
+    error = NoCuesError(filepath)
+    unpickled = pickle.loads(pickle.dumps(error))  # noqa: S301
+    assert (type(unpickled), str(unpickled), unpickled.filepath) == (NoCuesError, str(error), error.filepath)
 
 
 def test_geob_tag_has_changed(mp3: str):

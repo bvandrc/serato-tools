@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from serato_tools.track_waveform import TrackWaveform
@@ -19,7 +21,7 @@ def test_without_a_waveform_has_no_data(tmp_dir: str):
     assert tags.data is None, "loads, with nothing in it"
     with pytest.raises(NoWaveformError) as caught:
         tags.draw_image()
-    assert caught.value.filename == path
+    assert caught.value.filepath == Path(path)
 
 
 def test_delete(mp3: str):

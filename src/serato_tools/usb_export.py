@@ -22,7 +22,7 @@ from serato_tools.library import Library, StemsFinder, open_crate_file, split_cr
 from serato_tools.pref_files import CollapsedCrates, CrateOrder
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.utils import (
-    SERATO_DIR as LOCAL_SERATO_DIR,
+    DEFAULT_SERATO_DIR,
     SERATO_DIR_NAME,
     StrPath,
     logger,
@@ -127,7 +127,7 @@ def copy_crates_to_usb(
     if dest_drive_root is None:
         raise TypeError("copy_crates_to_usb() missing required argument: 'dest_drive_root'")
     _UsbExport(
-        library=library or Library(LOCAL_SERATO_DIR),
+        library=library or Library(DEFAULT_SERATO_DIR),
         crate_files=crate_files,
         dest_drive_root=dest_drive_root,
         dest_tracks_relpath=DEFAULT_DEST_TRACKS_RELPATH if dest_tracks_relpath is None else dest_tracks_relpath,
@@ -147,7 +147,7 @@ class _ExportedCrate:
     @property
     def dest_path(self) -> Path:
         """Its path in the drive's `_Serato_` folder."""
-        return Path(Crate.DIR, self.dest_name + Crate.EXTENSION)
+        return Path(Crate.LIB_DIR, self.dest_name + Crate.EXTENSION)
 
 
 class _UsbExport:
@@ -171,7 +171,7 @@ class _UsbExport:
     ):
         self.library: Final = library
         # the root of the library's drive, which Serato stores its track paths relative to
-        self.local_drive_root: Final = Path(library.serato_path.drive, os.sep)
+        self.local_drive_root: Final = Path(library.serato_dir.drive, os.sep)
 
         self.dest_drive_root: Final = Path(dest_drive_root)
         if not self.dest_drive_root.is_dir():
@@ -203,7 +203,7 @@ class _UsbExport:
         self.dest_crate_names: Final = frozenset(self._with_parent_crates(c.dest_name for c in self.crates))
         # where on the drive each track goes, relative to its root, by its path as Serato stores it
         self.dest_paths: Final[Mapping[str, str]] = self._dest_track_paths(
-            [os.path.normpath(p) for c in self.crates for p in c.crate.get_track_paths()], dest_tracks_relpath
+            [os.path.normpath(p) for c in self.crates for p in c.crate.get_track_relpaths()], dest_tracks_relpath
         )
 
         # checked before anything is written, so deleting what the export doesn't hold deletes only unused tracks
@@ -229,9 +229,10 @@ class _UsbExport:
         # parsed afresh rather than taken from library.database and library.crates: the export filters and re-points
         # the tracks of what it parses, which in the Library's own copies a later library.save() would write over its
         # files
-        if (stems_crate_path := self.library.serato_path / Crate.SERATO_STEMS_CRATE_PATH).exists():
-            dest_crates.append((Crate(stems_crate_path), Path(Crate.SERATO_STEMS_CRATE_PATH)))
-        database = DatabaseV2(self.library.serato_path / DatabaseV2.FILENAME)
+        if (stems_crate_file := self.library.stems_crate_file).exists():
+            # at the same place in the drive's library as in this one
+            dest_crates.append((Crate(stems_crate_file), stems_crate_file.relative_to(self.library.serato_dir)))
+        database = DatabaseV2(self.library.serato_dir / DatabaseV2.FILENAME)
         crate_order = self._load_pref_file(CrateOrder, missing_level=logging.WARNING)
         # unlike the crate order, a library doesn't necessarily have one
         collapsed_crates = self._load_pref_file(CollapsedCrates, missing_level=logging.INFO)
@@ -239,7 +240,7 @@ class _UsbExport:
         self._remove_drive_library()
 
         # create the crates' folders: `Subcrates` even with no crates, and the stems crate's own
-        for folder in {Path(Crate.DIR), *(path.parent for _, path in dest_crates)}:
+        for folder in {Path(Crate.LIB_DIR), *(path.parent for _, path in dest_crates)}:
             (self.dest_serato_dir / folder).mkdir(parents=True, exist_ok=True)
 
         # copy crate files over
@@ -269,7 +270,7 @@ class _UsbExport:
     def _remove_drive_library(self):
         """Removes the files the export writes from the drive's `_Serato_` folder, keeping the rest, such as its
         History."""
-        for folder in (Crate.DIR, SmartCrate.DIR):
+        for folder in (Crate.LIB_DIR, SmartCrate.LIB_DIR):
             if (path := self.dest_serato_dir / folder).is_dir():
                 shutil.rmtree(path)
         for filename in (DatabaseV2.FILENAME, CrateOrder.FILENAME, CollapsedCrates.FILENAME):
@@ -293,7 +294,7 @@ class _UsbExport:
 
         The drive then gets no such file, and Serato lists its crates in its default order, or shows them all expanded.
         """
-        file = self.library.serato_path / cls.FILENAME
+        file = self.library.serato_dir / cls.FILENAME
         if not file.is_file():
             logger.log(missing_level, f"no {cls.FILENAME} to copy: {file}")
             return None
@@ -456,7 +457,7 @@ def get_crate_files(pattern: str) -> list[str]:
     warn_deprecated(
         "usb_export.get_crate_files is deprecated and will be removed in a future major version, call Library().find_crate_files instead"
     )
-    return list(map(str, Library(LOCAL_SERATO_DIR).find_crate_files(pattern)))
+    return list(map(str, Library(DEFAULT_SERATO_DIR).find_crate_files(pattern)))
 
 
 def main():
@@ -489,7 +490,7 @@ def main():
         dest="source_dir",
         type=Path,
         required=False,
-        default=Path(LOCAL_SERATO_DIR),
+        default=DEFAULT_SERATO_DIR,
         help='The library to export from: its _Serato_ folder, or the drive it\'s on (e.g. "D" on Windows, "/Volumes/Music" on macOS). Defaults to the home library, ~/Music/_Serato_',
     )
     parser.add_argument(

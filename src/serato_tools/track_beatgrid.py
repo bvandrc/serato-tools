@@ -138,7 +138,7 @@ class TrackBeatgrid(SeratoGeobTag):
             entries = cast("TrackBeatgrid._EntryList[T]", self.entries)
 
         if not entries:
-            raise NoBeatgridError(self.filename)
+            raise NoBeatgridError(self.filepath)
 
         if not isinstance(entries[-1], TrackBeatgrid.Footer):
             raise ValueError("a beatgrid's last entry must be its footer")
@@ -295,7 +295,7 @@ class TrackBeatgrid(SeratoGeobTag):
         Raises NoBeatgridError for a track without a beatgrid.
         """
         if not self.entries:
-            raise NoBeatgridError(self.filename)
+            raise NoBeatgridError(self.filepath)
         position_s = position_ms / 1000.0
 
         nearest_beat: TrackBeatgrid.BeatPoint | None = None
@@ -398,7 +398,7 @@ def main():
         tags.analyze_and_write()
     else:
         if not tags.entries:
-            sys.exit(str(NoBeatgridError(tags.filename)))
+            sys.exit(str(NoBeatgridError(tags.filepath)))
         for entry in tags.entries:
             print(entry)
     # ruff: enable[PLC0415, T201]

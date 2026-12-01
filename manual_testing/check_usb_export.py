@@ -92,7 +92,7 @@ def write_pref_file(path: Path, lines: list[str]):
     path.write_bytes("".join(f"{line}\n" for line in lines).encode("utf-16-be"))
 
 
-def build_library(library_folders: LibraryFolders) -> list[str]:
+def build_library(library_folders: LibraryFolders) -> list[Path]:
     """Builds the library's tracks, database, crates, and pref files; returns the crate files to export."""
     paths = {title: library_folders.music_path(relpath) for title, relpath in {**TRACKS, **TWO_SPELLINGS}.items()}
     for title in TRACKS:
@@ -109,7 +109,7 @@ def build_library(library_folders: LibraryFolders) -> list[str]:
             ],
         )
 
-    crate_files: list[str] = []
+    crate_files: list[Path] = []
     for name, (crate_class, titles) in CRATES.items():
         crate_file = library_folders.make_crate(name, [paths[t] for t in titles], crate_class)
         if name == "Parent%%Two spellings":

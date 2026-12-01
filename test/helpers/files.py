@@ -3,6 +3,8 @@
 import os
 import shutil
 
+from serato_tools.utils import StrPath
+
 
 def copy_into(folder: str, src: str, name: str | None = None) -> str:
     """A copy of `src` in `folder`, as `name` (its own name by default)."""
@@ -37,11 +39,11 @@ def mock_files(tree: dict[str, MockTree]) -> list[str]:
     return paths
 
 
-def read_bytes(path: str) -> bytes:
+def read_bytes(path: StrPath) -> bytes:
     with open(path, "rb") as f:
         return f.read()
 
 
-def read_text(path: str) -> str:
+def read_text(path: StrPath) -> str:
     with open(path, encoding="utf-8") as f:
         return f.read()

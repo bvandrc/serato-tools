@@ -4,6 +4,7 @@ import re
 import struct
 import warnings
 from collections.abc import Callable
+from pathlib import Path
 
 import pytest
 
@@ -289,7 +290,7 @@ def test_snap_cues_to_beats_without_a_cues_tag_raises(no_cues_mp3: str):
     tags = TrackCuesV2(no_cues_mp3)
     with pytest.raises(NoCuesError) as caught:
         tags.snap_cues_to_beats(TrackBeatgrid(TEST_MP3), 1 / 8)
-    assert caught.value.filename == no_cues_mp3
+    assert caught.value.filepath == Path(no_cues_mp3)
     assert str(caught.value) == f"no Serato Markers2 tag: {no_cues_mp3}"
     assert not tags.has_changed
 
@@ -305,7 +306,7 @@ def test_snap_cues_to_beats_without_a_beatgrid_raises(no_beatgrid_mp3: str):
     positions = cue_positions(tags)
     with pytest.raises(NoBeatgridError) as caught:
         tags.snap_cues_to_beats(TrackBeatgrid(no_beatgrid_mp3), 1 / 8)
-    assert caught.value.filename == no_beatgrid_mp3
+    assert caught.value.filepath == Path(no_beatgrid_mp3)
     assert cue_positions(tags) == positions
     assert not tags.has_changed
 
