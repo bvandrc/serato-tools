@@ -23,8 +23,6 @@ from serato_tools.utils.warn import warn_deprecated
 if TYPE_CHECKING:
     from serato_tools.db_track_props import DbTrackTags
 
-# the Stems crate's file, relative to the library folder
-_STEMS_CRATE_RELPATH = Path(Crate.DIR, "Serato Stems", "Stems.crate")
 # the extension of the file Serato keeps a track's stems in, beside the track
 STEMS_EXTENSION = ".serato-stems"
 
@@ -92,6 +90,8 @@ class Library:
     STEMS_CRATE_NAME = "Stems"
     """The name Serato's pref files list the Stems crate (`stems_crate_file`) by, which Serato shows above
     the other crates wherever the crate order lists it."""
+    STEMS_CRATE_RELPATH = Path(Crate.DIR, "Serato Stems", "Stems.crate")
+    """The Stems crate's file, relative to a library folder: `stems_crate_file` in each library."""
 
     def __init__(self, serato_dir: StrPath = DEFAULT_SERATO_DIR, database: DatabaseV2 | None = None):
         """The library in `serato_dir`: its library folder (`_Serato_`), or a drive or folder that holds one.
@@ -112,7 +112,7 @@ class Library:
     @property
     def stems_crate_file(self) -> Path:
         """The library's Stems crate file, which Serato lists above its other crates, whether or not it exists yet."""
-        return self._serato_dir / _STEMS_CRATE_RELPATH
+        return self._serato_dir / self.STEMS_CRATE_RELPATH
 
     @cached_property
     def database(self) -> DatabaseV2:

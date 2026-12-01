@@ -14,7 +14,7 @@ import pytest
 from serato_tools import usb_export
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
-from serato_tools.library import _STEMS_CRATE_RELPATH, Library
+from serato_tools.library import Library
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.utils import StrPath, cli, files
 
@@ -339,7 +339,7 @@ def test_copy_crates_to_usb_needs_the_drive_to_exist(export: Export):
         pytest.param(os.path.join(Crate.DIR, "Notes.txt"), True, "not a crate file", id="not a crate"),
         pytest.param(os.path.join(Crate.DIR, "Broken.crate"), True, "file ends partway", id="unreadable crate"),
         pytest.param(DatabaseV2.FILENAME, False, "file ends partway", id="unreadable database"),
-        pytest.param(_STEMS_CRATE_RELPATH, False, "file ends partway", id="unreadable stems crate"),
+        pytest.param(Library.STEMS_CRATE_RELPATH, False, "file ends partway", id="unreadable stems crate"),
     ],
 )
 def test_copy_crates_to_usb_writes_nothing_to_the_drive_for_a_file_it_cant_read(
