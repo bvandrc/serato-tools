@@ -32,17 +32,17 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **[BREAKING]** `copy_crates_to_usb`'s arguments after `crate_files` are keyword-only, and three are renamed to say where each is on the drive:
   - `dest_drive_dir` → `dest_drive_root`: the drive's top-level folder.
   - `dest_tracks_dir` → `dest_tracks_relpath`: a folder relative to it, which now defaults to `Tracks`, as the CLI uses.
-  - `root_crate` → `dest_root_crate`: the crate on the drive that every exported crate goes in (optional). `serato_usb_export`'s `--root_crate` is unchanged.
+  - `root_crate` → `dest_root_crate`: the crate on the drive that every exported crate goes in (optional). The `serato_usb_export` CLI's `--root_crate` is unchanged.
   - **Upgrading:** Pass them by name, under the new names.
 - **[BREAKING] Removed:** `usb_export.get_crate_files(pattern)`.
   - **Upgrading:** Use `Library().find_crate_files(pattern)`.
-- **[BREAKING] Removed (CLI):** `serato_usb_export`'s `--drive_dir` and `--crate_matcher`, the other names of `--drive` and `--crates`.
+- **[BREAKING] Removed (CLI):** The `serato_usb_export` CLI's `--drive_dir` and `--crate_matcher`, the other names of `--drive` and `--crates`.
   - **Upgrading:** Use `--drive` (or `-d`) and `--crates` (or `-c`).
 - **Fix:** The export keeps the drive's History and the rest of its `_Serato_` folder, replacing only the database, crates, and pref files.
 - **Fix:** Tracks that share a filename are all exported, rather than only the first (a later one goes in a subfolder named after its own folder).
-- **Feature (CLI):** Export a library other than the home one: `copy_crates_to_usb` takes a `library`, and `serato_usb_export` takes `--source`, the library's `_Serato_` folder or the drive it's on (e.g. `D` or `/Volumes/Music`).
+- **Feature:** Export a library other than the home one: `copy_crates_to_usb` takes an optional `library`, and the `serato_usb_export` CLI takes `--source`, the library's `_Serato_` folder or the drive it's on (e.g. `D` or `/Volumes/Music`).
   - It exports the files saved in the library's folder, so call `library.save()` first to include unsaved changes.
-- **Feature (CLI):** `delete_unused_tracks` on `copy_crates_to_usb`, and `--delete_unused_tracks` in the CLI, delete the other files in the drive's tracks folder, such as tracks no exported crate uses.
+- **Feature:** `delete_unused_tracks` on `copy_crates_to_usb`, and `--delete_unused_tracks` in the CLI, delete the other files in the drive's tracks folder, such as tracks no exported crate uses.
 - **Fix:** The drive keeps your crate order, with a root crate or smart crates, listing only the exported crates, with the root crate first.
   - Before, Serato couldn't use the order file the export wrote, and on Windows it was garbled.
   - The drive now also keeps which crates are collapsed.
@@ -88,7 +88,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** Add `CrateOrder` and `CollapsedCrates` (`serato_tools.pref_files`), which read and write Serato's crate order (`neworder.pref`) and which crates its sidebar shows collapsed (`collapsed.pref`).
   - With `CrateOrder`, you can reorder, add, or remove crates.
-- **Feature (CLI):** Add `serato_pref_files`, which prints a library's crate order and collapsed crates, or those of a given file.
+- **Feature (CLI):** Add the `serato_pref_files` CLI, which prints a library's crate order and collapsed crates, or those of a given file.
 
 ### Utils
 
