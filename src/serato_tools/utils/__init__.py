@@ -1,4 +1,4 @@
-"""The default Serato folder, the package's logger, and its path type, shared by every module."""
+"""The package's logger and its path type, shared by every module."""
 
 import logging
 import os
@@ -7,10 +7,6 @@ from collections.abc import Mapping
 from pathlib import Path
 
 logger = logging.getLogger("serato-tools")
-
-SERATO_DIR_NAME = "_Serato_"
-# expanduser rather than Path.home, which raises when there's no home directory to find, failing every import
-DEFAULT_SERATO_DIR = Path(os.path.expanduser("~"), "Music", SERATO_DIR_NAME)  # noqa: PTH111
 
 # a file or folder's path, as a str or a path object such as pathlib.Path; functions taking one return Paths
 type StrPath = str | os.PathLike[str]

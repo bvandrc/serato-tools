@@ -13,7 +13,7 @@ Each release groups its changes by the part of the package they're in. Within ea
     - `DatabaseV2`: `get_corrupt_tracks()`'s keys.
     - `Library`: `serato_dir`, `crate_files`, what `save()` and `rename_track_file()` return, and its results' `files_written`, `files_deleted`, and `library_files_changed`.
   - Renamed:
-    - `SERATO_DIR` → `DEFAULT_SERATO_DIR`.
+    - `SERATO_DIR` (`serato_tools.utils`) → `DEFAULT_SERATO_DIR` (`serato_tools.utils.serato_dir`).
     - `Crate.DIR_PATH` and `SmartCrate.DIR_PATH` → `DEFAULT_DIR`.
     - `Crate.DIR` and `SmartCrate.DIR` → `LIB_DIR`.
     - `DatabaseV2.DEFAULT_DATABASE_FILE` → `DEFAULT_FILE`.
@@ -28,6 +28,9 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Feature:** Every function and method that takes a file or folder path now also takes it as a `pathlib.Path`, or any other path object, where before it took only a `str`.
 - **[BREAKING] Removed:** `SERATO_DRIVE` (`serato_tools.utils`), the drive of `DEFAULT_SERATO_DIR`.
   - **Upgrading:** Use `DEFAULT_SERATO_DIR.drive`.
+- **[BREAKING]** `SERATO_DIR_NAME` moved from `serato_tools.utils` to `serato_tools.utils.serato_dir`, beside `DEFAULT_SERATO_DIR`.
+  - **Upgrading:** Import it from `serato_tools.utils.serato_dir`.
+- **Feature:** Add `find_serato_dir(path)` (`serato_tools.utils.serato_dir`), which finds a library's `_Serato_` folder given it or the drive or folder it's in.
 - **Feature:** `serato_tools.utils.serato_process.serato_is_running()` says whether Serato DJ is open, so a script can check before saving the library, which Serato overwrites when it closes.
 
 ### USB Export
@@ -80,7 +83,6 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Feature:** Add `open_crate_file(file)` (`serato_tools.library`), which opens a crate or smart crate file as a `Crate` or `SmartCrate`, by its extension.
 - **Feature:** `Library` also takes the drive or folder its `_Serato_` folder is in (e.g. `Library("/Volumes/Music")`).
   - Given a folder with no library, it raises `FileNotFoundError`, rather than failing when first used.
-- **Feature:** Add `find_serato_dir(path)` (`serato_tools.library`), which finds a library's `_Serato_` folder given it or the drive or folder it's in.
 - **Feature:** Add `Library.STEMS_CRATE_NAME`, the name Serato's crate order lists the Stems crate by (`Stems`).
 
 ### Database / Crates

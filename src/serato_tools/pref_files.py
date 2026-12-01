@@ -4,7 +4,8 @@ collapsed crates, `collapsed.pref`."""
 from dataclasses import dataclass
 from pathlib import Path
 
-from serato_tools.utils import DEFAULT_SERATO_DIR, StrPath
+from serato_tools.utils import StrPath
+from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR
 
 
 class _SeratoPrefFile:
