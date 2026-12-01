@@ -52,7 +52,7 @@ def test_add_tracks_from_dir(new_crate: Crate, tmp_dir: str):
     music = os.path.join(tmp_dir, "Music")
     # a hidden file, which isn't a track any more than the subfolder is
     a, b, _ = mock_files({music: ["A.mp3", "B.mp3", ".DS_Store", {"Subfolder": []}]})
-    in_music = [Crate.get_relative_path(path) for path in [a, b]]
+    in_music = list(map(Crate.get_relative_path, [a, b]))
     elsewhere = Crate.get_relative_path(os.path.join(tmp_dir, "Elsewhere.mp3"))
 
     new_crate.add_tracks([elsewhere, a])
@@ -77,6 +77,23 @@ def test_add_tracks_from_dir_replacing_keeps_a_track_there_in_another_case(new_c
 def test_saving_needs_the_crate_extension(new_crate: Crate, tmp_dir: str):
     with pytest.raises(ValueError, match=r"should end with \.crate"):
         new_crate.save(os.path.join(tmp_dir, "Test.txt"))
+
+
+def test_get_crate_paths_lists_a_folders_crates(tmp_dir: str):
+    mock_files({tmp_dir: ["A.crate", "B.crate", "Smart.scrate", "Notes.txt", {"Sub.crate": []}]})
+
+    paths = Crate.get_crate_paths(tmp_dir)
+
+    assert sorted(path.name for path in paths) == ["A.crate", "B.crate"], "only this class's crate files"
+    assert Crate.get_crate_files(tmp_dir) == list(map(str, paths)), "the same, as strs"
+
+
+def test_get_crate_files_gives_a_file_as_it_was_given(tmp_dir: str):
+    mock_files({tmp_dir: ["A.crate"]})
+    # a spelling a Path would rewrite
+    given = os.path.join(tmp_dir, ".", "A.crate")
+
+    assert Crate.get_crate_files(given) == [given]
 
 
 def run_cli(*args: str) -> str:

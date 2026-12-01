@@ -3,6 +3,7 @@ import os
 import pkgutil
 import runpy
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from mutagen.mp3 import MP3
@@ -62,6 +63,11 @@ def test_every_tag_class_is_tested():
     assert tag_classes == set(TAG_CLASSES), "a tag class missing from TAG_CLASSES skips the tests run over it"
 
 
+@pytest.mark.parametrize("tag_class", TAG_CLASSES, ids=lambda cls: cls.__name__)
+def test_opens_a_path_object(mp3: str, tag_class):
+    assert tag_class(Path(mp3)).tagfile.filename == mp3
+
+
 @pytest.mark.parametrize("tag_class", GEOB_TAG_CLASSES, ids=lambda cls: cls.__name__)
 def test_untested_version_raises_at_construction(tag_class):
     with pytest.raises(ValueError, match="Untested Serato tag version"):
@@ -72,6 +78,12 @@ def test_untested_version_raises_at_construction(tag_class):
 def test_tagdump_reads_each_geob(tag_class):
     dumped = dict(get_serato_tagdata(MP3(TEST_MP3)))
     assert dumped[tag_class.GEOB_KEY] == tag_class(TEST_MP3)._raw_data
+
+
+def test_filename_is_the_path_as_given(mp3: str):
+    # a spelling a Path would rewrite
+    given = os.path.join(os.path.dirname(mp3), ".", os.path.basename(mp3))
+    assert TrackCuesV2(given).filename == given
 
 
 def test_geob_tag_has_changed(mp3: str):

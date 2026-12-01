@@ -5,6 +5,7 @@ import io
 import struct
 import sys
 from dataclasses import dataclass
+from pathlib import Path
 from typing import ClassVar
 
 from mutagen.mp3 import HeaderNotFoundError
@@ -151,10 +152,10 @@ class TrackCuesV1(SeratoGeobTag):
             if len(entry_data) != 0x16:
                 raise ValueError(f"tag ends partway through an entry: {len(entry_data)} of its 22 bytes")
 
-            entry = TrackCuesV1.Entry._parse(entry_data)  # noqa: SLF001
+            entry = TrackCuesV1.Entry._parse(entry_data)  # noqa: SLF001  # pyright: ignore[reportPrivateUsage]
             yield entry
 
-        yield TrackCuesV1.Color._parse(fp.read())  # noqa: SLF001
+        yield TrackCuesV1.Color._parse(fp.read())  # noqa: SLF001  # pyright: ignore[reportPrivateUsage]
 
     def delete(self):
         """Deletes the tag in memory, returning whether the file had it; call `save()` to write the deletion."""
@@ -175,7 +176,7 @@ class TrackCuesV1(SeratoGeobTag):
         num_entries = len(entries) - 1
         data += struct.pack(">I", num_entries)
         for entry_data in entries:
-            data += entry_data._serialize()  # noqa: SLF001
+            data += entry_data._serialize()  # noqa: SLF001  # pyright: ignore[reportPrivateUsage]
         self._raw_data = data
 
 
@@ -186,18 +187,16 @@ if __name__ == "__main__":
 
     @dataclass
     class Args:
-        file: str
+        file: Path
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("file")
+    parser.add_argument("file", type=Path)
     args = Args(**vars(parser.parse_args()))
 
     try:
         tags = TrackCuesV1(args.file)
     except HeaderNotFoundError:
-        with open(args.file, mode="rb") as fp:
-            data = fp.read()
-        tags = TrackCuesV1(data)
+        tags = TrackCuesV1(args.file.read_bytes())
 
     entries = tags.entries
     if not entries:
