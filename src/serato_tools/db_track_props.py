@@ -110,7 +110,7 @@ def _check_db_track_tags(tags: DbTrackTags):
         raise ValueError(f"unknown track tags: {sorted(unknown)}, expected some of {sorted(_DB_TRACK_PROPS)}")
 
 
-def write_db_track_tags_to_files(tracks: Mapping[str, DbTrackTags], delete_tags_v1: bool = True) -> list[Path]:
+def write_db_track_tags_to_files(tracks: Mapping[Path, DbTrackTags], delete_tags_v1: bool = True) -> list[Path]:
     """Sets each track's values in its file's own tags, saving each file that changed, and returns those files' paths.
 
     `tracks` maps each file's path to its values. Every file is read and every value set before any file is saved, so
@@ -119,7 +119,7 @@ def write_db_track_tags_to_files(tracks: Mapping[str, DbTrackTags], delete_tags_
     """
     for tags in tracks.values():
         _check_db_track_tags(tags)
-    changed_tracks: list[tuple[str, Track]] = []
+    changed_tracks: list[tuple[Path, Track]] = []
     for filepath, tags in tracks.items():
         if not tags:
             continue
@@ -128,7 +128,7 @@ def write_db_track_tags_to_files(tracks: Mapping[str, DbTrackTags], delete_tags_
         for key, value in tags.items():
             _DB_TRACK_PROPS[key].write(track, value)
         changed_tracks.append((filepath, track))
-    return [Path(filepath) for filepath, track in changed_tracks if track.save(delete_tags_v1)]
+    return [filepath for filepath, track in changed_tracks if track.save(delete_tags_v1)]
 
 
 def to_db_values(tags: DbTrackTags) -> dict[DatabaseV2.Fields, SeratoBinFile.BasicValue]:

@@ -75,6 +75,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Feature:** Add `Library.STEMS_CRATE_NAME`, the name Serato's crate order lists the Stems crate by (`Stems`).
 - **[BREAKING]** `Crate.SERATO_STEMS_CRATE_PATH`, the Stems crate's file relative to a library folder, is replaced by `Library.stems_crate_file`, its file in that library's folder.
   - **Upgrading:** Use `Library(folder).stems_crate_file` where you joined the library folder with `Crate.SERATO_STEMS_CRATE_PATH`.
+- **Fix:** `Library.set_db_tracks_tags` raises `ValueError` for a track given twice, under paths spelled differently (`./a.mp3` and `a.mp3`), rather than setting only the later one's values.
 
 ### Crates
 

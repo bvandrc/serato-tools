@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Unpack
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.smart_crate import SmartCrate
-from serato_tools.utils import DEFAULT_SERATO_DIR, SERATO_DIR_NAME, StrPath, logger, str_path_keys
+from serato_tools.utils import DEFAULT_SERATO_DIR, SERATO_DIR_NAME, StrPath, logger, path_keys
 from serato_tools.utils.bin_file_base import SeratoBinFile
 from serato_tools.utils.crate_base import CrateBase
 from serato_tools.utils.files import drive_path_key
@@ -332,24 +332,24 @@ class Library:
         - Only ID3 files (.mp3, .aiff, .aif) are currently supported.
         - A track whose tags don't have a value yet, since Serato hasn't analyzed it, gets it added as Serato writes it.
         - A bad key or value, or a file that can't be read, raises before any file or the database is changed.
-        - A track given twice, as a path object and as another key for the same path, raises ValueError, changing nothing.
+        - A track given twice, under keys that are the same path however each is spelled, raises ValueError, changing
+          nothing.
         - Every file is written before the database, which is saved once: here, or, inside `batch()`, when it ends.
         - A track that isn't in the database only has its file's tags set, with a warning.
         - See TrackCuesV2.save for `delete_tags_v1`.
         """
         with _needs_track_tags_extra():
             from serato_tools import db_track_props as props  # noqa: PLC0415
-        # keyed by str paths, as modify_tracks matches its `files`
-        str_tracks = str_path_keys(tracks)
+        tracks_by_path = path_keys(tracks)
         # converted and checked before any file is written, so a value the database can't hold changes nothing
         db_values = {
             DatabaseV2.get_relative_path(filepath).upper(): props.to_db_values(tags)
-            for filepath, tags in str_tracks.items()
+            for filepath, tags in tracks_by_path.items()
         }
         for values in db_values.values():
             for field, value in values.items():
                 SeratoBinFile.check_value(field, value)
-        files_written = props.write_db_track_tags_to_files(str_tracks, delete_tags_v1)
+        files_written = props.write_db_track_tags_to_files(tracks_by_path, delete_tags_v1)
 
         found: set[str] = set()
 
@@ -361,8 +361,8 @@ class Library:
                 track.set_value(field, value)
             return track
 
-        changed = self.database.modify_tracks(set_values, files=str_tracks)
-        for filepath in str_tracks:
+        changed = self.database.modify_tracks(set_values, files=tracks_by_path)
+        for filepath in tracks_by_path:
             if DatabaseV2.get_relative_path(filepath).upper() not in found:
                 logger.warning(f"track isn't in the database, so only its file's tags were set: {filepath}")
         if changed:

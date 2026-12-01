@@ -16,22 +16,20 @@ DEFAULT_SERATO_DIR = Path(os.path.expanduser("~"), "Music", SERATO_DIR_NAME)  # 
 type StrPath = str | os.PathLike[str]
 
 
-def str_path_keys[P: StrPath, V](mapping: Mapping[P, V]) -> dict[str, V]:
-    """`mapping` keyed by each path as a `str`.
+def path_keys[P: StrPath, V](mapping: Mapping[P, V]) -> dict[Path, V]:
+    """`mapping` keyed by each path as a `Path`.
 
-    Raises ValueError if a path object and another key are the same path, however each is spelled (`"./a.mp3"` and
-    `Path("a.mp3")`). Makes a `Path` of each key, unless every key is a `str`.
+    Raises ValueError if two keys are the same path, however each is spelled (`"./a.mp3"` and `Path("a.mp3")`), since
+    as `Path`s they'd be one key, keeping only the later one's value.
     """
-    by_str = {os.fspath(path): value for path, value in mapping.items()}
-    if all(isinstance(path, str) for path in mapping):
-        return by_str
-    # a str and a path object for the same path are two keys of `mapping`, since they don't hash alike, but one track,
-    # which would keep only the later one's values. Compared as Paths, since a path object's spelling may differ from
-    # the str's (Path drops `./` and doubled separators). Two strs are left as they were before path objects were taken
+    # keys that don't hash alike (a str and a path object, or two spellings) can still be one path, so each is made a Path
+    by_path: dict[Path, V] = {}
     keys_by_path: dict[Path, list[P]] = defaultdict(list)
-    for path in mapping:
-        keys_by_path[Path(path)].append(path)
-    if twice := [keys for keys in keys_by_path.values() if len(keys) > 1 and not all(isinstance(k, str) for k in keys)]:
+    for key, value in mapping.items():
+        path = Path(key)
+        keys_by_path[path].append(key)
+        by_path[path] = value
+    if twice := [keys for keys in keys_by_path.values() if len(keys) > 1]:
         given = [[os.fspath(key) for key in keys] for keys in twice]
-        raise ValueError(f"paths given more than once, as a path object and as another key: {given}")
-    return by_str
+        raise ValueError(f"paths given more than once: {given}")
+    return by_path

@@ -620,16 +620,21 @@ def test_set_db_track_tags_in_a_batch_saves_the_database_when_it_ends(folders: L
     assert folders.db_values(DatabaseV2.Fields.COLOR)[relpath(track)] == PURPLE_IN_DB
 
 
-@pytest.mark.parametrize("spelling", [[], ["."]], ids=["the same spelling", "a spelling Path rewrites"])
+@pytest.mark.parametrize(
+    "spelling, second_as_path",
+    [([], True), (["."], True), (["."], False)],
+    ids=["a str and a Path", "a str and a Path spelled otherwise", "two strs spelled otherwise"],
+)
 def test_set_db_tracks_tags_refuses_a_track_given_twice(
-    folders: LibraryFolders, file_writes: list[str], spelling: list[str]
+    folders: LibraryFolders, file_writes: list[str], spelling: list[str], second_as_path: bool
 ):
     track = copy_mp3(folders.music_dir, "Twice.mp3")
     folders.add_to_database(track)
     file_writes.clear()
-    # two keys, since a str and a Path don't hash alike, but one track; Path drops a `.` folder from its spelling
+    # two keys, since they don't hash alike, but one track; Path drops a `.` folder from its spelling
     as_str = os.path.join(folders.music_dir, *spelling, "Twice.mp3")
-    tracks: dict[StrPath, DbTrackTags] = {as_str: {"title": "One"}, Path(track): {"title": "Two"}}
+    second: StrPath = Path(track) if second_as_path else track
+    tracks: dict[StrPath, DbTrackTags] = {as_str: {"title": "One"}, second: {"title": "Two"}}
 
     before = read_bytes(track)
 
@@ -653,7 +658,9 @@ def test_set_db_tracks_tags_sets_each_its_own_values(folders: LibraryFolders, fi
     with mock.patch("serato_tools.db_track_props.Track", wraps=Track) as opened:
         Library(folders.serato_dir).set_db_tracks_tags(tracks)
 
-    assert sorted(call.args[0] for call in opened.call_args_list) == sorted([red, blue]), "each file opened once"
+    assert sorted(call.args[0] for call in opened.call_args_list) == sorted([Path(red), Path(blue)]), (
+        "each file opened once"
+    )
     assert file_writes == [DatabaseV2.FILENAME], "database saved once for every track"
     colors = folders.db_values(DatabaseV2.Fields.COLOR)
     assert colors[relpath(red)] == RED_IN_DB
