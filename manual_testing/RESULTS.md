@@ -28,6 +28,8 @@ Each run of a manual check (see [README.md](README.md)): its date, Serato versio
 
 The same day, the two checks this one replaced found the same: `check_duplicate_paths` (the same path twice, and in lower case) and `check_unicode_paths` (NFC and NFD).
 
+2026-12-01 (6.x's `check_path_normalization`, which checks serato-tools' own matching of the two forms rather than Serato's), on 6.0.4, Serato DJ Pro 3.3.5, Windows: passed. serato-tools found each track by its path with the accents decomposed, where Serato stored them composed, and Serato showed the comment it set, the track it removed gone, and the crate listing the track it added twice once.
+
 ## `check_stems_rename`
 
 2026-12-01, Serato DJ Pro 3.3.5, Windows 11:
