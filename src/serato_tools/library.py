@@ -294,13 +294,11 @@ class Library:
         """
         src_path, dest_path = Path(src), Path(dest)
         # listed afresh, rather than with the cached finder, which may not have seen a stems file Serato added since
-        renames = [(src_path, dest_path)] + [
-            (stems, _renamed_stems_file(stems, src_path, dest_path)) for stems in StemsFinder().find(src)
-        ]
+        stems_renames = [(stems, _renamed_stems_file(stems, src_path, dest_path)) for stems in StemsFinder().find(src)]
         # rename only raises FileExistsError on Windows; on POSIX it silently overwrites, so check every file first. A
         # case-only rename is fine: on case-insensitive filesystems the new name is then the same file. If src is
         # missing, samefile raises FileNotFoundError, just as the rename itself would.
-        for old, new in renames:
+        for old, new in [(src_path, dest_path), *stems_renames]:
             if new.exists() and not old.samefile(new):
                 raise FileExistsError(f"can't rename {old}: a different file already exists at {new}")
         # where exists misses a clash, e.g. a case change on some filesystems, rename raises FileExistsError itself on
@@ -310,13 +308,15 @@ class Library:
         changed = self._change_bin_files(lambda file: file.change_track_path(src, dest))
         # after the track and the library, so a stems file that fails to rename only loses its stems, which Serato
         # separates again, rather than leaving the track missing
-        for old, new in renames[1:]:
+        for old, new in stems_renames:
             old.rename(new)
             logger.info(f"renamed {old} to {new}")
-        if len(renames) > 1:
+        if stems_renames:
             # its listings hold the stems files' old names, so it's dropped, as remove_track_files drops it
             vars(self).pop("_stems", None)
-        return RenameTrackFileResult(files_renamed=dict(renames), library_files_changed=changed)
+        return RenameTrackFileResult(
+            files_renamed={src_path: dest_path, **dict(stems_renames)}, library_files_changed=changed
+        )
 
     def remove_track_files(
         self, filepaths: Collection[StrPath], *, delete_files: bool, missing_ok: bool = True
