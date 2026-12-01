@@ -26,6 +26,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Feature:** Support libraries on an external drive (e.g. `E:\_Serato_` or `/Volumes/USB/_Serato_`), whose track paths Serato stores relative to that drive's root rather than the home library's drive.
   - Each database and crate finds that root from where its file is, as `track_root`, and so does a `Library`.
   - `Library`'s methods, and `copy_crates_to_usb` given such a library, find and change its tracks there.
+  - Adding a track from another drive to such a library's database or crates raises `ValueError`, rather than storing a path that points at nothing.
 
 ### USB Export
 
@@ -39,7 +40,8 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **[BREAKING] Removed (CLI):** The CLI's `--drive_dir` and `--crate_matcher`, the other names of `--drive` and `--crates`.
   - **Upgrading:** Use `--drive` (or `-d`) and `--crates` (or `-c`).
 - **Fix:** The export keeps the drive's History and the rest of its `_Serato_` folder, replacing only the database, crates, and pref files.
-- **Fix:** Tracks that share a filename are all exported, rather than only the first (a later one goes in a subfolder named after its own folder).
+- **Fix:** Tracks that share a filename are all exported, rather than only the first, which their crates played in place of the others.
+  - A later one goes in a subfolder named after its own folder.
 - **Feature:** Export a library other than the home one: `copy_crates_to_usb` takes an optional `library`, and the CLI takes `--source`, the library's `_Serato_` folder or the drive it's on (e.g. `D` or `/Volumes/Music`).
   - Call `library.save()` first to include its unsaved changes.
 - **Feature:** `delete_unused_tracks` on `copy_crates_to_usb`, and `--delete_unused_tracks` in the CLI, delete the other files in the drive's tracks folder, such as tracks no exported crate uses.
@@ -50,7 +52,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Fix:** A tracks folder given as an absolute path on the drive has its tracks' paths stored relative to the drive.
   - Before, on macOS, `/Volumes/USB/Tracks` was stored as `Volumes/USB/Tracks/...`.
   - A tracks folder that isn't on the drive raises `ValueError` before anything is written.
-- **Performance:** Exporting again to a FAT32 or exFAT drive is much faster when few tracks have changed, since unchanged tracks are no longer read in full.
+- **Performance:** Exports are faster, and exporting again to a FAT32 or exFAT drive is much faster when few tracks have changed, since unchanged tracks are no longer read in full.
 
 ### Library
 
@@ -96,6 +98,7 @@ Each release groups its changes by the part of the package they're in. Within ea
   - `SERATO_DRIVE` is removed.
   - **Upgrading:** Import them from `serato_tools.utils.serato_dir`, under the new names. For `SERATO_DRIVE`, use `DEFAULT_SERATO_DIR.drive`.
 - **Feature:** Add `serato_is_running()` (`serato_tools.utils.serato_process`), which says whether Serato DJ is open, so a script can check before saving the library, which Serato overwrites when it closes.
+- **Feature:** Add `is_serato_dir(path)`, whether a folder is a library's `_Serato_` folder, and `containing_serato_dir(path)`, the one a path is in (`serato_tools.utils.serato_dir`).
 
 ## [6.0.2] - 2026-11-24
 
