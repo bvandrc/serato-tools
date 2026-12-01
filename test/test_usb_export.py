@@ -124,7 +124,7 @@ def test_copy_crates_to_usb(export: Export):
 
 
 @pytest.fixture
-def fixture_crates(export: Export) -> list[str]:
+def fixture_crates(export: Export) -> list[Path]:
     """Crates named as in the order and collapsed fixtures: a regular one, a smart subcrate, and a regular subcrate."""
     a = export.make_track("A.mp3")
     copy_into(export.serato_dir, ORDER_FILE)

@@ -2,6 +2,7 @@
 
 import os
 from dataclasses import dataclass
+from pathlib import Path
 
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
@@ -58,14 +59,14 @@ class LibraryFolders:
             f.write(content)
         return path
 
-    def make_crate(self, name: str, tracks: list[str], crate_class: type[Crate] | type[SmartCrate] = Crate) -> str:
+    def make_crate(self, name: str, tracks: list[str], crate_class: type[Crate] | type[SmartCrate] = Crate) -> Path:
         """A crate, or a smart crate, of `tracks` in the library folder, named as Serato names its file."""
-        path = os.path.join(self.serato_dir, crate_class.DIR, name + crate_class.EXTENSION)
-        os.makedirs(os.path.dirname(path), exist_ok=True)
+        path = Path(self.serato_dir, crate_class.DIR, name + crate_class.EXTENSION)
+        path.parent.mkdir(parents=True, exist_ok=True)
         crate = crate_class.new(path)
         crate.add_tracks(tracks)
         crate.save()
-        return str(crate.filepath)
+        return crate.filepath
 
     def add_to_database(self, *tracks: str, fields: SeratoBinFile.EntryList | None = None):
         """Adds `tracks` to the database, in order, each with `fields` beside its path."""
