@@ -26,9 +26,11 @@ from typing import (
 
 from serato_tools.utils import StrPath, logger
 from serato_tools.utils.files import path_match_key
-from serato_tools.utils.serato_dir import DEFAULT_TRACK_ROOT
+from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR
 
-# the folder track paths are relative to, as the str the conversions take: read once, as they run per track
+# the folder the default library's track paths are relative to, as Serato stores them: the root of the drive it's on
+DEFAULT_TRACK_ROOT = Path(DEFAULT_SERATO_DIR.drive, os.sep)
+# the same, as the str the conversions take: read once, as they run per track
 _DEFAULT_TRACK_ROOT = os.fspath(DEFAULT_TRACK_ROOT)
 
 
