@@ -464,6 +464,17 @@ def test_copy_crates_to_usb_puts_a_track_named_as_another_but_for_its_normalizat
     assert export.on_drive(DEST_TRACKS, "M2", decomposed).read_bytes() == b"m2"
 
 
+def test_copy_crates_to_usb_puts_tracks_that_only_match_when_a_letter_becomes_several_side_by_side(export: Export):
+    # upper() makes ß SS, but filesystems keep Straße and STRASSE as two files
+    sharp_s = "Stra\N{LATIN SMALL LETTER SHARP S}e.mp3"
+    tracks = [export.make_track(f"M1/{sharp_s}", b"sharp s"), export.make_track("M2/STRASSE.mp3", b"double s")]
+
+    export.copy_to_drive([export.make_crate("House", tracks)])
+
+    assert export.on_drive(DEST_TRACKS, sharp_s).read_bytes() == b"sharp s"
+    assert export.on_drive(DEST_TRACKS, "STRASSE.mp3").read_bytes() == b"double s"
+
+
 def test_copy_crates_to_usb_keeps_a_track_the_drive_kept_under_its_old_case(export: Export):
     # a FAT32 or exFAT drive keeps a file's name when it's overwritten under one in another case
     track = export.make_track("TRACK.mp3", b"a")

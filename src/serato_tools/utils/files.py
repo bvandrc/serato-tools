@@ -56,13 +56,16 @@ def _stat_or_none(path: Path) -> os.stat_result | None:
 
 
 def path_match_key(path: str | Path) -> str:
-    """`path` as filesystems compare paths, ignoring case and Unicode normalization, for matching it against others.
-
-    Some names a filesystem holds as two files match too (`ß` matches `ss`), as with any `upper()` match (#283).
-    """
-    # a FAT32 or exFAT drive keeps a file's old name when it's overwritten under one differing in case, and macOS lists
-    # an HFS+ drive's filenames decomposed (NFD), while paths from elsewhere are usually composed
-    return unicodedata.normalize("NFC", str(path)).upper()
+    """`path` as filesystems compare paths, ignoring case and Unicode normalization, for matching it against others."""
+    # macOS lists an HFS+ drive's filenames decomposed (NFD), while paths from elsewhere are usually composed
+    path = unicodedata.normalize("NFC", str(path))
+    upper = path.upper()
+    # upper() never shortens a string, so the same length means no letter became several, as `ß` becomes `SS`: the
+    # common case, kept fast
+    if len(upper) == len(path):
+        return upper
+    # filesystems uppercase a letter only to one letter, so `Straße` and `STRASSE` are two files
+    return "".join(u if len(u := c.upper()) == 1 else c for c in path)
 
 
 def files_not_in(folder: Path, keep: Iterable[Path]) -> list[Path]:

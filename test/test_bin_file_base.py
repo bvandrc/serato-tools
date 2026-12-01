@@ -425,6 +425,19 @@ def test_remove_tracks_matches_a_path_in_another_unicode_normalization():
     assert db.get_track_relpaths() == paths
 
 
+def test_remove_tracks_keeps_a_path_that_only_matches_when_a_letter_becomes_several():
+    # upper() makes ß SS, but filesystems keep Straße and STRASSE as two files
+    db = DatabaseV2(TEST_DATABASE)
+    paths = db.get_track_relpaths()
+    db._entries.append(
+        (DatabaseV2.Fields.TRACK, [(DatabaseV2.Fields.FILE_PATH, "Music/Stra\N{LATIN SMALL LETTER SHARP S}e.mp3")])
+    )
+
+    assert db.remove_tracks(["Music/STRASSE.mp3"]) is False
+    assert db.remove_tracks(["Music/STRA\N{LATIN SMALL LETTER SHARP S}E.mp3"]) is True, "the rest of it in another case"
+    assert db.get_track_relpaths() == paths
+
+
 def test_remove_duplicates():
     db = DatabaseV2("test/data/database_v2_duplicates.bin")
     assert db.__str__() == Path("test/data/database_v2_duplicates_output.txt").read_text(encoding="utf-8"), "original"

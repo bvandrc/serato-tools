@@ -46,9 +46,16 @@ def test_add_tracks():
 
 def test_add_tracks_skips_a_track_already_there_in_another_case_or_normalization(new_crate: Crate):
     composed, decomposed = "Caf\N{LATIN SMALL LETTER E WITH ACUTE}.mp3", "Cafe\N{COMBINING ACUTE ACCENT}.mp3"
-    new_crate.add_tracks(["/music/A.mp3", f"/music/{composed}"])
-    new_crate.add_tracks(["/MUSIC/a.MP3", "/music/B.mp3", "/music/b.mp3", f"/music/{decomposed}"])
-    assert new_crate.get_track_relpaths() == ["music/A.mp3", f"music/{composed}", "music/B.mp3"], "each as first added"
+    sharp_s = "Stra\N{LATIN SMALL LETTER SHARP S}e.mp3"
+    new_crate.add_tracks(["/music/A.mp3", f"/music/{composed}", f"/music/{sharp_s}"])
+    new_crate.add_tracks(["/MUSIC/a.MP3", "/music/B.mp3", "/music/b.mp3", f"/music/{decomposed}", "/music/STRASSE.mp3"])
+    assert new_crate.get_track_relpaths() == [
+        "music/A.mp3",
+        f"music/{composed}",
+        f"music/{sharp_s}",
+        "music/B.mp3",
+        "music/STRASSE.mp3",
+    ], "each as first added, and STRASSE added, as filesystems keep it apart from Straße"
 
 
 def test_add_tracks_from_dir(new_crate: Crate, tmp_path: Path):

@@ -5,8 +5,8 @@ export, inside a root crate, covers:
 - Crates and subcrates, a smart crate, and a smart subcrate, which the export writes as regular crates.
 - The library's crate order, which isn't alphabetical, and its collapsed crates: one parent collapsed, one expanded.
 - Tracks that share a filename, in the same case and in others, which the export puts in subfolders. Among them are
-  names with accents composed (NFC) and decomposed (NFD), and `Straße` beside `STRASSE`, which the export matches as
-  one name (#283), though NTFS, FAT32, and exFAT keep them apart.
+  names with accents composed (NFC) and decomposed (NFD). `Straße` beside `STRASSE` isn't one: every filesystem keeps
+  them apart, so both go at the top (#283).
 - One file listed under two spellings, which Serato keeps as two tracks, but the export copies and lists once (#300).
 
 Run from the repo root: `python -m manual_testing.check_usb_export`. It asks for the drive's top-level folder, such as
@@ -78,7 +78,7 @@ class TrackFixture:
 
 BASIC = TrackFixture("Basic", Folder.BASIC, "Basic.mp3", "top")
 CASE_A = TrackFixture("Case (folder A)", Folder.A, CASE_NAME, "top")
-# tracks whose filenames match another's, ignoring case, normalization, or ß, each copied once
+# tracks whose filenames match another's, ignoring case or normalization, each copied once, and two that don't
 SHARED_NAMES = [
     TrackFixture("Same name (folder A)", Folder.A, SAME_NAME, "top"),
     TrackFixture("Same name (folder B)", Folder.B, SAME_NAME, "subfolder"),
@@ -87,7 +87,7 @@ SHARED_NAMES = [
     TrackFixture("Accents, named NFC (folder A)", Folder.A, unicodedata.normalize("NFC", CAFE), "top"),
     TrackFixture("Accents, named NFD (folder D)", Folder.D, unicodedata.normalize("NFD", CAFE), "subfolder"),
     TrackFixture("Sharp s (folder A)", Folder.A, "Straße.mp3", "top"),
-    TrackFixture("Double s (folder E)", Folder.E, "STRASSE.mp3", "subfolder"),
+    TrackFixture("Double s (folder E)", Folder.E, "STRASSE.mp3", "top"),
 ]
 # one file, listed under its path and then with its filename in lower case, each with its own title
 SPELLED_FIRST = TrackFixture("Spelled twice, first spelling", Folder.TWO_SPELLINGS, "Spelled Twice.mp3", "top")
