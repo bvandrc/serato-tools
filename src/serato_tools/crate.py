@@ -53,7 +53,7 @@ def main():
 
     if args.file_or_dir is None:
         print(f"must pass a file or dir, or --all!\nfiles in {Crate.DEFAULT_DIR}:")
-        print("\n".join(map(str, Crate.get_crate_files())))
+        print(*Crate.get_crate_files(), sep="\n")
         sys.exit()
 
     for crate_path in Crate.get_crate_files(args.file_or_dir):

@@ -146,14 +146,14 @@ def main():
     if args.file is not None:
         # the two files' records look alike, so the file's name says which it is
         is_collapsed = args.file.name.upper() == CollapsedCrates.FILENAME.upper()
-        print("\n".join((CollapsedCrates if is_collapsed else CrateOrder)(args.file).crates))
+        print(*(CollapsedCrates if is_collapsed else CrateOrder)(args.file).crates, sep="\n")
         return
     sections = [
         (heading, cls().crates)
         for heading, cls in (("Crate order", CrateOrder), ("Collapsed crates", CollapsedCrates))
         if cls.DEFAULT_FILE.is_file()
     ]
-    print("\n\n".join(f"{heading}:\n" + "\n".join(f"  {crate}" for crate in crates) for heading, crates in sections))
+    print(*(f"{heading}:\n" + "\n".join(f"  {crate}" for crate in crates) for heading, crates in sections), sep="\n\n")
     # ruff: enable[PLC0415, T201]
 
 
