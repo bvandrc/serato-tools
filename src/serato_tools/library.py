@@ -295,10 +295,11 @@ class Library:
         src_path, dest_path = Path(src), Path(dest)
         # listed afresh, rather than with the cached finder, which may not have seen a stems file Serato added since
         stems_renames = [(stems, _renamed_stems_file(stems, src_path, dest_path)) for stems in StemsFinder().find(src)]
+        all_renames = [(src_path, dest_path), *stems_renames]
         # rename only raises FileExistsError on Windows; on POSIX it silently overwrites, so check every file first. A
         # case-only rename is fine: on case-insensitive filesystems the new name is then the same file. If src is
         # missing, samefile raises FileNotFoundError, just as the rename itself would.
-        for old, new in [(src_path, dest_path), *stems_renames]:
+        for old, new in all_renames:
             if new.exists() and not old.samefile(new):
                 raise FileExistsError(f"can't rename {old}: a different file already exists at {new}")
         # where exists misses a clash, e.g. a case change on some filesystems, rename raises FileExistsError itself on
@@ -315,9 +316,7 @@ class Library:
             # the StemsFinder that find_stems_files(use_cached=True) keeps (the _stems cached_property) has listed the
             # stems files' old names, so it's dropped, as remove_track_files drops it, and the next cached call lists afresh
             vars(self).pop("_stems", None)
-        return RenameTrackFileResult(
-            files_renamed={src_path: dest_path, **dict(stems_renames)}, library_files_changed=changed
-        )
+        return RenameTrackFileResult(files_renamed=dict(all_renames), library_files_changed=changed)
 
     def remove_track_files(
         self, filepaths: Collection[StrPath], *, delete_files: bool, missing_ok: bool = True
