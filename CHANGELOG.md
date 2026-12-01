@@ -71,8 +71,6 @@ Each release groups its changes by the part of the package they're in. Within ea
   - **Upgrading:** Call them on the database or crate the path is for (`database.get_abspath(path)`), rather than on its class (`DatabaseV2.get_full_path(path)`).
 - **[BREAKING]** Renamed to say they name a field: a track's `path_key` → `path_field` (and `Track`'s argument of that name), and `TRACK_PATH_KEY` → `TRACK_PATH_FIELD`.
   - **Upgrading:** Use the new names.
-- **Fix:** Track paths match whatever their Unicode normalization, as they already did whatever their case.
-  - On macOS, a path whose accents are spelled the other way now finds its track in `modify_tracks`, `modify`, `remove_tracks`, and `remove_duplicates`, and a crate's `add_tracks` doesn't add it again.
 
 ### Crates
 
@@ -95,6 +93,13 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Feature:** Add `is_serato_dir(path)` and `containing_serato_dir(path)` (`serato_tools.utils.serato_dir`).
   - `is_serato_dir` says whether a folder is a library's `_Serato_` folder.
   - `containing_serato_dir` finds the `_Serato_` folder that a file or folder is inside, if any.
+
+## [6.0.4] - 2026-12-01
+
+### Database / Crates
+
+- **Fix:** Track paths match whatever their Unicode normalization, as they already did whatever their case.
+  - On macOS, a path whose accents are spelled the other way now finds its track in `modify_tracks`, `modify`, `remove_tracks`, and `remove_duplicates`, and a crate's `add_tracks` doesn't add it again.
 
 ## [6.0.3] - 2026-12-01
 
@@ -800,7 +805,8 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** First release on PyPI, for changing Serato's library database and track metadata.
 
-[Unreleased]: https://github.com/bvandrc/serato-tools/compare/v6.0.3...HEAD
+[Unreleased]: https://github.com/bvandrc/serato-tools/compare/v6.0.4...HEAD
+[6.0.4]: https://github.com/bvandrc/serato-tools/compare/v6.0.3...v6.0.4
 [6.0.3]: https://github.com/bvandrc/serato-tools/compare/v6.0.2...v6.0.3
 [6.0.2]: https://github.com/bvandrc/serato-tools/compare/v6.0.1...v6.0.2
 [6.0.1]: https://github.com/bvandrc/serato-tools/compare/v6.0.0...v6.0.1
