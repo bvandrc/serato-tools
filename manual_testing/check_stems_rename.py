@@ -27,6 +27,7 @@ from pathlib import Path
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.library import Library
+from serato_tools.utils.bin_file_base import SeratoBinFile
 from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR
 
 from manual_testing.helpers.library import reverting_library
@@ -109,7 +110,13 @@ def rename(library: Library, title: str, *, stems: bool, stems_crate: bool):
             new.rename(old)
     if not stems_crate:
         assert library.stems_crate is not None
-        library.stems_crate.change_track_path(renamed_file(title), track_file(title))
+
+        # through set_path, since change_track_path refuses a path whose file is gone, as the old path's is
+        def to_old_path(track: SeratoBinFile.Track) -> SeratoBinFile.Track:
+            track.set_path(track_file(title))
+            return track
+
+        library.stems_crate.modify_tracks(to_old_path, files=[renamed_file(title)])
 
 
 def check():
