@@ -14,10 +14,11 @@ from typing import TYPE_CHECKING, Unpack
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.smart_crate import SmartCrate
-from serato_tools.utils import DEFAULT_SERATO_DIR, SERATO_DIR_NAME, StrPath, logger, path_keys
-from serato_tools.utils.bin_file_base import SeratoBinFile
+from serato_tools.utils import StrPath, logger, path_keys
+from serato_tools.utils.bin_file_base import SeratoBinFile, get_track_root
 from serato_tools.utils.crate_base import CrateBase
 from serato_tools.utils.files import path_match_key
+from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR, find_serato_dir
 
 if TYPE_CHECKING:
     from serato_tools.db_track_props import DbTrackTags
@@ -99,6 +100,7 @@ class Library:
         unsaved changes it has, instead of parsing it.
         """
         self._serato_dir = find_serato_dir(serato_dir)
+        self._track_root = get_track_root(self._serato_dir)
         self._database = database
         # how many batch() blocks are open; while any is, this class's methods leave saving to the outermost one
         self._batch_depth = 0
@@ -107,6 +109,15 @@ class Library:
     def serato_dir(self) -> Path:
         """The library folder (`_Serato_`)."""
         return self._serato_dir
+
+    @property
+    def track_root(self) -> Path:
+        """The folder the library's track paths are relative to, which each of its files shares as its `track_root`.
+
+        That's the drive's mount point for a library on an external drive (`E:\\`, `/Volumes/USB`), otherwise the root
+        of the system drive, the home library's. Found from the library folder, without parsing any file.
+        """
+        return self._track_root
 
     @property
     def stems_crate_file(self) -> Path:
@@ -332,7 +343,7 @@ class Library:
         tracks_by_path = path_keys(tracks)
         # converted and checked before any file is written, so a value the database can't hold changes nothing
         db_values = {
-            path_match_key(DatabaseV2.get_relative_path(filepath)): props.to_db_values(tags)
+            path_match_key(self.database.get_relative_path(filepath)): props.to_db_values(tags)
             for filepath, tags in tracks_by_path.items()
         }
         for values in db_values.values():
@@ -352,7 +363,7 @@ class Library:
 
         changed = self.database.modify_tracks(set_values, files=tracks_by_path)
         for filepath in tracks_by_path:
-            if path_match_key(DatabaseV2.get_relative_path(filepath)) not in found:
+            if path_match_key(self.database.get_relative_path(filepath)) not in found:
                 logger.warning(f"track isn't in the database, so only its file's tags were set: {filepath}")
         if changed:
             self._save_unless_batching(self.database)
@@ -428,20 +439,6 @@ def split_crate_name(name: str) -> list[str]:
     whichever kind of crate it names.
     """
     return _SUBCRATE_SEPARATOR_RE.split(name)
-
-
-def find_serato_dir(path: StrPath) -> Path:
-    """The library folder, `_Serato_`, that `path` names: either that folder itself, or the drive or folder it's in.
-
-    Raises FileNotFoundError if there's no such folder.
-    """
-    serato_dir = Path(path)
-    # upper(), as NTFS, FAT32, and exFAT match names ignoring case
-    if serato_dir.name.upper() != SERATO_DIR_NAME.upper():
-        serato_dir /= SERATO_DIR_NAME
-    if not serato_dir.is_dir():
-        raise FileNotFoundError(f"no Serato library folder: {serato_dir}")
-    return serato_dir
 
 
 class StemsFinder:

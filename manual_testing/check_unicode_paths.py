@@ -54,7 +54,7 @@ def form(text: str) -> str:
 
 def listed(file: SeratoBinFile) -> list[str]:
     """Each of `file`'s entries in the check's folder: its filename, its form, and its title, if any."""
-    folder = SeratoBinFile.get_relative_path(FOLDER).upper()
+    folder = file.get_relative_path(FOLDER).upper()
     return [
         f"{t.relpath.rsplit('/', 1)[-1]} ({form(t.relpath)})"
         + (f': "{t.get_value(DatabaseV2.Fields.TITLE, str)}"' if DatabaseV2.Fields.TITLE in t.fields else "")
@@ -69,11 +69,11 @@ def check():
         make_track(FOLDER / name, title)
     results = [f"Files in the folder: {', '.join(f'{p.name} ({form(p.name)})' for p in sorted(FOLDER.iterdir()))}"]
 
+    database = DatabaseV2()
     paths = [
-        unicodedata.normalize(path_form, SeratoBinFile.get_relative_path(FOLDER / FILES[title]))
+        unicodedata.normalize(path_form, database.get_relative_path(FOLDER / FILES[title]))
         for title, path_form in ENTRIES
     ]
-    database = DatabaseV2()
     for (title, path_form), path in zip(ENTRIES, paths, strict=True):
         # the database has no method that adds a track, and the crate's add_tracks skips a path it already lists
         database._entries.append(

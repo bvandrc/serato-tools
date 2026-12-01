@@ -8,7 +8,7 @@ from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.utils import StrPath
-from serato_tools.utils.bin_file_base import SeratoBinFile
+from serato_tools.utils.bin_file_base import DEFAULT_TRACK_ROOT, SeratoBinFile, _abspath_str, _relpath_str
 
 from test.helpers.files import copy_into, mock_files
 
@@ -17,6 +17,16 @@ TEST_CRATE = Path("test/data/TestCrate.crate")
 TEST_SMART_CRATE = Path("test/data/TestSmartCrate.scrate")
 # the folder the fixtures' tracks are in, as Serato stores it: from the drive's root, with no drive or leading separator
 TRACKS_DIR = "Users/bvand/Music/DJ Tracks"
+
+
+def home_relpath(path: StrPath) -> str:
+    """`path` as a file in the home library stores it (`get_relative_path`): relative to its drive's root."""
+    return _relpath_str(path, DEFAULT_TRACK_ROOT)
+
+
+def home_abspath(path: StrPath) -> Path:
+    """A track path stored in a file in the home library, resolved as that file resolves it (`get_abspath`)."""
+    return Path(_abspath_str(path, DEFAULT_TRACK_ROOT))
 
 
 class MP3_FILENAMES:
@@ -74,15 +84,16 @@ class LibraryFolders:
         """Adds `tracks` to the database, in order, each with `fields` beside its path."""
         db = DatabaseV2(self.db_file)
         for track in tracks:
-            entries = [(DatabaseV2.Fields.FILE_PATH, DatabaseV2.get_relative_path(track)), *(fields or [])]
+            entries = [(DatabaseV2.Fields.FILE_PATH, db.get_relative_path(track)), *(fields or [])]
             # the database has no method that adds a track
             db._entries.append((DatabaseV2.Fields.TRACK, entries))
         db.save()
 
     def db_track(self, track: StrPath) -> SeratoBinFile.Track:
         """`track`'s entry in the saved database."""
-        path = DatabaseV2.get_relative_path(track)
-        saved = next((t for t in DatabaseV2(self.db_file).get_tracks() if t.relpath == path), None)
+        db = DatabaseV2(self.db_file)
+        path = db.get_relative_path(track)
+        saved = next((t for t in db.get_tracks() if t.relpath == path), None)
         assert saved is not None, f"{path} isn't in the saved database"
         return saved
 

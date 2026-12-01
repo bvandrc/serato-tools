@@ -29,7 +29,7 @@ CRATE_PATH = Crate.DEFAULT_DIR / (CRATE_NAME + Crate.EXTENSION)
 
 def listed(file: SeratoBinFile, track: Path) -> str:
     """How often `file` lists `track`, in any case, with each path as stored and its title, if any."""
-    relpath = SeratoBinFile.get_relative_path(track).upper()
+    relpath = file.get_relative_path(track).upper()
     tracks = [t for t in file.get_tracks() if t.relpath.upper() == relpath]
     return f"{len(tracks)}: " + "; ".join(
         f"{t.relpath}"
@@ -41,11 +41,11 @@ def listed(file: SeratoBinFile, track: Path) -> str:
 def check():
     empty_dir(FOLDER)
     track = make_track(FOLDER / "Duplicate path.mp3", "Duplicate path")
-    relpath = SeratoBinFile.get_relative_path(track)
+    database = DatabaseV2()
+    relpath = database.get_relative_path(track)
     # the same path twice, then with the file's name in another case
     paths = [relpath, relpath, f"{relpath.rsplit('/', 1)[0]}/{track.name.lower()}"]
 
-    database = DatabaseV2()
     for i, path in enumerate(paths, 1):
         # the database has no method that adds a track, and the crate's add_tracks skips a path it already lists
         database._entries.append(

@@ -14,7 +14,15 @@ from serato_tools.database_v2 import DatabaseV2
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.utils.bin_file_base import DataTypeError, DeeplyNestedListError, SeratoBinFile
 
-from test.helpers.bin_files import MP3_FILENAMES, TEST_CRATE, TEST_DATABASE, TEST_SMART_CRATE, TRACKS_DIR
+from test.helpers.bin_files import (
+    MP3_FILENAMES,
+    TEST_CRATE,
+    TEST_DATABASE,
+    TEST_SMART_CRATE,
+    TRACKS_DIR,
+    home_abspath,
+    home_relpath,
+)
 from test.helpers.files import copy_into, mock_files
 from test.helpers.platforms import POSIX_ONLY, WINDOWS_ONLY
 
@@ -54,25 +62,25 @@ def db_file(tmp_path: Path) -> Path:
         ),
     ],
 )
-def test_relative_path(path: str, expected: str):
-    assert SeratoBinFile.get_relative_path(path) == expected
+def test_relative_path(new_crate: Crate, path: str, expected: str):
+    assert new_crate.get_relative_path(path) == expected
 
 
 @WINDOWS_ONLY
-def test_abspath_keeps_given_drive():
+def test_abspath_keeps_given_drive(new_crate: Crate):
     path = f"D:/{TRACKS_DIR}/{MP3_FILENAMES.TRIPPST_ENLIGHTEN}"
-    assert SeratoBinFile.get_abspath(path) == Path(os.path.normpath(path))
+    assert new_crate.get_abspath(path) == Path(os.path.normpath(path))
 
 
 @POSIX_ONLY
-def test_abspath_keeps_absolute_posix_path():
+def test_abspath_keeps_absolute_posix_path(new_crate: Crate):
     path = f"/Volumes/USB/{TRACKS_DIR}/{MP3_FILENAMES.TRIPPST_ENLIGHTEN}"
-    assert SeratoBinFile.get_abspath(path) == Path(path)
+    assert new_crate.get_abspath(path) == Path(path)
 
 
-def test_abspath_without_drive_is_absolute():
+def test_abspath_without_drive_is_absolute(new_crate: Crate):
     # Serato stores track paths with no drive or leading separator
-    abspath = SeratoBinFile.get_abspath(f"{TRACKS_DIR}/{MP3_FILENAMES.TRIPPST_ENLIGHTEN}")
+    abspath = new_crate.get_abspath(f"{TRACKS_DIR}/{MP3_FILENAMES.TRIPPST_ENLIGHTEN}")
     assert abspath.is_absolute()
     stored = Path(TRACKS_DIR, MP3_FILENAMES.TRIPPST_ENLIGHTEN).parts
     assert abspath.parts[-len(stored) :] == stored
@@ -331,14 +339,12 @@ def test_modify_tracks_given_files():
         return track
 
     db.modify_tracks(func, files=[target])
-    assert seen == [DatabaseV2.get_relative_path(target)], (
-        "only the given track is passed to func, not one without a path"
-    )
+    assert seen == [home_relpath(target)], "only the given track is passed to func, not one without a path"
 
 
 def test_modify_tracks_checks_only_the_tracks_it_changed():
     db = DatabaseV2(TEST_DATABASE)
-    target = DatabaseV2.get_relative_path(f"{TRACKS_DIR}/{MP3_FILENAMES.TRIPPST_ENLIGHTEN}")
+    target = home_relpath(f"{TRACKS_DIR}/{MP3_FILENAMES.TRIPPST_ENLIGHTEN}")
 
     def retitle(track: DatabaseV2.Track):
         if track.relpath == target:
@@ -469,7 +475,7 @@ def test_change_track_path(new_crate: Crate, tmp_path: Path):
     new_crate.add_tracks([src, other])
 
     assert new_crate.change_track_path(src, dest) is True, "reports that the file had the track"
-    assert new_crate.get_track_relpaths() == list(map(SeratoBinFile.get_relative_path, [dest, other])), "in its place"
+    assert new_crate.get_track_relpaths() == list(map(home_relpath, [dest, other])), "in its place"
 
 
 def test_change_track_path_of_a_track_the_file_doesnt_have(crate_file: Path, tmp_path: Path):
@@ -487,7 +493,7 @@ def test_change_track_path_to_a_file_that_doesnt_exist_raises(new_crate: Crate, 
     with pytest.raises(FileNotFoundError):
         new_crate.change_track_path(src, tmp_path / "Missing.mp3")
     assert not new_crate.has_changed
-    assert new_crate.get_track_relpaths() == [SeratoBinFile.get_relative_path(src)]
+    assert new_crate.get_track_relpaths() == [home_relpath(src)]
 
 
 # a track's fields
@@ -523,9 +529,9 @@ def test_paths_follow_the_path_however_its_set():
     track = SeratoBinFile.Track([(path, "Music/a.mp3")], path_key=path)
 
     track.set_value(path, "Music/b.mp3")
-    assert (track.relpath, track.abspath) == ("Music/b.mp3", SeratoBinFile.get_abspath("Music/b.mp3")), "set_value"
+    assert (track.relpath, track.abspath) == ("Music/b.mp3", home_abspath("Music/b.mp3")), "set_value"
     track.set_path("Music/c.mp3")
-    assert (track.relpath, track.abspath) == ("Music/c.mp3", SeratoBinFile.get_abspath("Music/c.mp3")), "set_path"
+    assert (track.relpath, track.abspath) == ("Music/c.mp3", home_abspath("Music/c.mp3")), "set_path"
 
 
 def test_set_value_refuses_a_value_its_field_cant_hold():
@@ -754,8 +760,8 @@ def test_find_missing_relocates_tracks(new_crate: Crate, tmp_path: Path, file_wr
 
     assert answers.call_count == 2, "asked for A and Z only"
     assert new_crate.get_track_relpaths() == [
-        *(SeratoBinFile.get_relative_path(new_dir / name) for name in ["A.mp3", "B.mp3", "C.mp3"]),
-        SeratoBinFile.get_relative_path(old_dir / "Z.mp3"),
+        *(home_relpath(new_dir / name) for name in ["A.mp3", "B.mp3", "C.mp3"]),
+        home_relpath(old_dir / "Z.mp3"),
     ]
     assert file_writes == ["Test.crate"], "saved once"
     assert not new_crate.has_changed
@@ -789,7 +795,7 @@ def test_find_missing_takes_a_files_new_path(crate_of_missing_tracks: Crate, tmp
     with mock.patch("builtins.input", side_effect=[str(renamed), "s"]), mock.patch("builtins.print"):
         crate.find_missing()
 
-    assert Crate(crate.filepath).get_track_relpaths() == [SeratoBinFile.get_relative_path(renamed), b], "saved"
+    assert Crate(crate.filepath).get_track_relpaths() == [home_relpath(renamed), b], "saved"
 
 
 def test_find_missing_interrupted_changes_nothing(

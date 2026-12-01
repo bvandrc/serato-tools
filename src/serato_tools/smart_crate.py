@@ -7,8 +7,9 @@ from enum import IntEnum, StrEnum, unique
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, cast, override
 
-from serato_tools.utils import DEFAULT_SERATO_DIR, StrPath
+from serato_tools.utils import StrPath
 from serato_tools.utils.crate_base import CrateBase
+from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR
 
 if TYPE_CHECKING:
     from serato_tools.crate import Crate

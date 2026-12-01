@@ -11,7 +11,7 @@ import unicodedata
 from collections.abc import Iterable
 from pathlib import Path
 
-from serato_tools.utils import logger
+from serato_tools.utils import StrPath, logger
 
 # how far apart, in seconds, a file's and its copy's modification times can be: FAT32 stores them to 2 seconds
 _COPY_MTIME_TOLERANCE = 2
@@ -62,7 +62,24 @@ def path_match_key(path: str | Path) -> str:
     """
     # a FAT32 or exFAT drive keeps a file's old name when it's overwritten under one differing in case, and macOS lists
     # an HFS+ drive's filenames decomposed (NFD), while paths from elsewhere are usually composed
-    return unicodedata.normalize("NFC", str(path)).upper()
+    path = str(path)
+    # normalizing can't change an ASCII path, which most are, and skipping it made this a third faster
+    return (path if path.isascii() else unicodedata.normalize("NFC", path)).upper()
+
+
+def dir_prefix(folder: StrPath) -> str:
+    """`folder` as the start of each path inside it, for `startswith` to match a path against.
+
+    It's normalized and `normcase`d (on Windows, lowercased with `\\` separators), so match it against a path made the
+    same way. Its trailing separator keeps `/Volumes/USB` from matching `/Volumes/USB2/...`.
+    """
+    return os.path.normcase(os.path.join(os.path.normpath(folder), ""))  # noqa: PTH118
+
+
+def is_definite_abspath(path: str) -> bool:
+    """Whether `path` is absolute wherever it's used: on Windows, only with a drive or UNC share, since `\\Music\\...`
+    is on whichever drive is current."""
+    return bool(os.path.splitdrive(path)[0]) if os.name == "nt" else os.path.isabs(path)  # noqa: PTH117
 
 
 def files_not_in(folder: Path, keep: Iterable[Path]) -> list[Path]:
