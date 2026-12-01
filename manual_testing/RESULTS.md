@@ -9,6 +9,8 @@ Each run of a manual check (see [README.md](README.md)): its date, Serato versio
 - A 470-byte tag with 468, 466, 465, 464, or 460 bytes of content: kept at 470 bytes. So Serato keeps at least 2 null bytes after the content.
 - A 982-byte tag whose content shrank to 494 bytes, by deleting a cue: kept at 982 bytes, as `TrackCuesV2` keeps it.
 
+2026-12-01, on 6.0.3, Windows, editing a cue's color: `TrackCuesV2` matched every tag Serato rewrote. Content of 470 and 469 bytes in a 470-byte tag grown to 982 bytes, 468 and 464 kept at 470, and a 982-byte tag that lost a cue kept at 982.
+
 ## `check_pref_files`
 
 2026-11-30, Serato DJ Pro 3.3.5, Windows 11:
@@ -25,8 +27,6 @@ Each run of a manual check (see [README.md](README.md)): its date, Serato versio
 - **A file Serato adds itself:** stored as it's named (NFD), not normalized.
 
 The same day, the two checks this one replaced found the same: `check_duplicate_paths` (the same path twice, and in lower case) and `check_unicode_paths` (NFC and NFD).
-
-2026-12-01, on 6.0.3, Windows, editing a cue's color: `TrackCuesV2` matched every tag Serato rewrote. Content of 470 and 469 bytes in a 470-byte tag grown to 982 bytes, 468 and 464 kept at 470, and a 982-byte tag that lost a cue kept at 982.
 
 ## `check_usb_export`
 
