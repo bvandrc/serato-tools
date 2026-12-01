@@ -6,22 +6,23 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### General
 
-- **[BREAKING]** Every file or folder path the package gives is now a `pathlib.Path`, rather than a `str`, under the same name:
-  - The constants: `DEFAULT_SERATO_DIR` and `Crate.DEFAULT_DIR` / `SmartCrate.DEFAULT_DIR` (see their renames below), and `DatabaseV2.DEFAULT_DATABASE_FILE`.
-  - `DatabaseV2`, `Crate`, and `SmartCrate`: `filepath`, `get_crate_files()`, and `get_corrupt_tracks()`'s keys.
-  - `Library`: `serato_dir`, `crate_files`, what `save()` and `rename_track_file()` return, and the `files_written`, `files_deleted`, and `library_files_changed` of its other methods' results.
-  - Track paths as Serato stores them, such as a track's `relpath` and `get_track_relpaths()`, are still `str`s.
-  - **Upgrading:** Most uses work unchanged, such as `open()`, `os.path` functions, and f-strings. Compare a path with a `Path` rather than a `str`, since a `Path` never equals one, and wrap it in `str()` where you need a string, as for `+` or `.endswith()`.
-- **[BREAKING]** A track's `full_path` is renamed `abspath`, and `get_full_path()` is renamed `get_abspath()`, each giving a `pathlib.Path`.
-  - `get_track_paths()` is split in two: `get_track_relpaths()` gives the paths as Serato stores them, as `str`s, and `get_track_abspaths()` gives what `include_drive=True` gave, as `pathlib.Path`s.
-  - **Upgrading:** Use the new names, comparing what they give with a `Path` as above, and `get_track_abspaths()` where you passed `include_drive=True`.
+- **[BREAKING]** Every file or folder path the package gives is now a `pathlib.Path`, rather than a `str`.
+  - Under the same name:
+    - `DatabaseV2.DEFAULT_DATABASE_FILE`.
+    - `DatabaseV2`, `Crate`, and `SmartCrate`: `filepath`, `get_crate_files()`, and `get_corrupt_tracks()`'s keys.
+    - `Library`: `serato_dir`, `crate_files`, what `save()` and `rename_track_file()` return, and its results' `files_written`, `files_deleted`, and `library_files_changed`.
+  - Renamed:
+    - `SERATO_DIR` → `DEFAULT_SERATO_DIR`.
+    - `Crate.DIR_PATH` and `SmartCrate.DIR_PATH` → `DEFAULT_DIR`.
+    - `Crate.DIR` and `SmartCrate.DIR` → `LIB_DIR`.
+    - A track's `full_path` → `abspath`.
+    - `get_full_path()` → `get_abspath()`.
+    - `get_track_paths(include_drive=True)` → `get_track_abspaths()`.
+    - The tag classes' (`TrackCuesV2`, ...) and `MissingTagError`'s `filename` → `filepath`.
+  - Track paths as Serato stores them are still `str`s, such as a track's `relpath`:
+    - `get_track_paths()` → `get_track_relpaths()`.
+  - **Upgrading:** Use the new names. Most uses of a path work unchanged, such as `open()`, `os.path` functions, and f-strings. Compare a path with a `Path` rather than a `str`, since a `Path` never equals one, and wrap it in `str()` where you need a string, as for `+` or `.endswith()`.
 - **Feature:** Every function and method that takes a file or folder path now also takes it as a `pathlib.Path`, or any other path object, where before it took only a `str`.
-- **[BREAKING]** The tag classes' (`TrackCuesV2`, `TrackBeatgrid`, ...) and `MissingTagError`'s `filename` is renamed `filepath`, as on the database and crates, since it holds the track file's whole path, and it's a `pathlib.Path`.
-  - **Upgrading:** Read `filepath` where you read `filename`, comparing it with a `Path` as above.
-- **[BREAKING]** `SERATO_DIR` (`serato_tools.utils`) is renamed `DEFAULT_SERATO_DIR`, since it's the library everything defaults to rather than any library's folder.
-  - `Crate.DIR_PATH` and `SmartCrate.DIR_PATH`, their folders in it, are renamed `DEFAULT_DIR` to match.
-  - `Crate.DIR` and `SmartCrate.DIR`, each one's folder within any library, are renamed `LIB_DIR`, and are `pathlib.Path`s.
-  - **Upgrading:** Use the new names.
 - **[BREAKING] Removed:** `SERATO_DRIVE` (`serato_tools.utils`), the drive of `DEFAULT_SERATO_DIR`.
   - **Upgrading:** Use `DEFAULT_SERATO_DIR.drive`.
 - **Feature:** `serato_tools.utils.serato_process.serato_is_running()` says whether Serato DJ is open, so a script can check before saving the library, which Serato overwrites when it closes.
@@ -74,9 +75,10 @@ Each release groups its changes by the part of the package they're in. Within ea
   - Given a folder with no library, it raises `FileNotFoundError`, rather than failing when first used.
 - **Feature:** Add `find_serato_dir(path)` (`serato_tools.library`), which finds a library's `_Serato_` folder given it or the drive or folder it's in.
 - **Feature:** Add `Library.STEMS_CRATE_NAME`, the name Serato's crate order lists the Stems crate by (`Stems`).
-- **[BREAKING]** `Crate.SERATO_STEMS_CRATE_PATH`, the Stems crate's file relative to a library folder, moves to `Library.STEMS_CRATE_RELPATH`, a `pathlib.Path`.
-  - `Library.stems_crate_file` gives the file in that library's folder.
-  - **Upgrading:** Use `Library(folder).stems_crate_file` where you joined the library folder with `Crate.SERATO_STEMS_CRATE_PATH`, or `Library.STEMS_CRATE_RELPATH` for the relative path.
+- **[BREAKING]** The Stems crate's path moves from `Crate` to `Library`, as a `pathlib.Path`:
+  - `Crate.SERATO_STEMS_CRATE_PATH` → `Library.STEMS_CRATE_RELPATH`, relative to any library folder.
+  - New: `Library.stems_crate_file`, the file in that library's folder.
+  - **Upgrading:** Use `Library(folder).stems_crate_file` where you joined a library folder with `Crate.SERATO_STEMS_CRATE_PATH`.
 - **Fix:** `Library.set_db_tracks_tags` raises `ValueError` for a track given twice, under paths spelled differently (`./a.mp3` and `a.mp3`), rather than setting only the later one's values.
 
 ### Crates
