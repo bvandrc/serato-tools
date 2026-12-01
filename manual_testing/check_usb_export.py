@@ -193,7 +193,9 @@ def check():
     try:
         library_folders = LibraryFolders(str(folder / "_Serato_"), str(folder / "Music"))
         crate_files = build_library(library_folders)
-        copy_crates_to_usb(crate_files, drive, dest_root_crate=ROOT_CRATE, library=Library(library_folders.serato_dir))
+        copy_crates_to_usb(
+            crate_files, dest_drive_root=drive, dest_root_crate=ROOT_CRATE, library=Library(library_folders.serato_dir)
+        )
     finally:
         # the drive holds all it needs
         shutil.rmtree(folder)
