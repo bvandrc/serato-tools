@@ -26,7 +26,7 @@ from typing import (
 )
 
 from serato_tools.utils import StrPath, logger
-from serato_tools.utils.files import path_match_key
+from serato_tools.utils.files import is_definite_abspath, path_match_key
 from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR, containing_serato_dir
 
 # the folder the default library's track paths are relative to, as Serato stores them: the root of the drive it's on
@@ -66,13 +66,19 @@ def _root_prefix(root: str) -> str:
 def _relpath_str(filepath: StrPath, root: StrPath) -> str:
     """`filepath` as Serato stores a track path: relative to `root`, and `/`-separated.
 
-    A path outside `root` just has its drive dropped.
+    A relative path is taken as already relative to `root`. Raises ValueError for an absolute path outside `root` when
+    it's an external drive's, since that library can only point at tracks on its own drive. For the home library's
+    root, a path on another drive just has its drive dropped.
     """
     # strings rather than Path, which costs far more per track and doesn't collapse ".." as normpath does
     path = os.path.normpath(filepath)
-    # the root's prefix is cached, since a file converts every track's path with the same root
-    if (prefix := _root_prefix(os.fspath(root))) and os.path.normcase(path).startswith(prefix):
-        path = path[len(prefix) :]
+    # the root's prefix is cached, since a file converts every track's path with the same root. The home library's
+    # root has none, so only an external drive's is checked
+    if prefix := _root_prefix(os.fspath(root)):
+        if os.path.normcase(path).startswith(prefix):
+            path = path[len(prefix) :]
+        elif is_definite_abspath(path):
+            raise ValueError(f"track isn't on the library's drive ({os.fspath(root)}): {path}")
     return os.path.splitdrive(path)[1].replace(os.path.sep, "/").lstrip("/")
 
 
@@ -844,7 +850,9 @@ class SeratoBinFile:
     def get_relative_path(self, filepath: StrPath) -> str:
         """`filepath` as this file stores a track path: relative to its `track_root`, and `/`-separated.
 
-        A path outside `track_root` (on another drive) just has its drive dropped.
+        A relative path is taken as already relative to it. Raises ValueError for an absolute path that isn't on the
+        drive of a library on an external drive, since that library can only point at tracks on its own drive. In the
+        home library, a path on another drive just has its drive dropped.
         """
         return _relpath_str(filepath, self._track_root)
 

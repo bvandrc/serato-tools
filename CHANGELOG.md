@@ -38,6 +38,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Feature:** Support libraries on an external drive (e.g. `E:\_Serato_` or `/Volumes/USB/_Serato_`), whose track paths Serato stores relative to that drive's root rather than the home library's drive.
   - Each database and crate finds that root from where its file is, as `track_root`, and so does a `Library`.
   - `Library`'s methods, and `copy_crates_to_usb` given such a library as `library`, find and change its tracks there.
+  - Adding a track that isn't on an external library's drive raises `ValueError`, rather than storing a path that points at nothing.
 
 ### USB Export
 
