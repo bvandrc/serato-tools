@@ -38,6 +38,8 @@ Each release groups its changes by the part of the package they're in. Within ea
   - `dest_tracks_dir` → `dest_tracks_relpath`: a folder relative to it.
   - `root_crate` → `dest_root_crate`: root crate on the drive, of which all synced crates become children. `serato_usb_export`'s `--root_crate` is unchanged.
   - **Upgrading:** Pass them by name, under the new names.
+- **[BREAKING] Removed (CLI):** `serato_usb_export`'s `--drive_dir` and `--crate_matcher`, the other names of `--drive` and `--crates`.
+  - **Upgrading:** Use `--drive` (or `-d`) and `--crates` (or `-c`).
 - **Fix:** The export now keeps the drive's History and the rest of its `_Serato_` folder, replacing only the database, crates, and pref files.
 - **Fix:** Tracks that share a filename are all exported, rather than only the first (a later one goes in a subfolder named after its own folder).
 - **Fix:** The drive keeps your crate order, with a root crate or smart crates.

@@ -409,7 +409,6 @@ def main():
     parser.add_argument(
         "-d",
         "--drive",
-        "--drive_dir",
         dest="dest_dir",
         type=Path,
         required=True,
@@ -418,7 +417,6 @@ def main():
     parser.add_argument(
         "-s",
         "--source",
-        "--source_dir",
         dest="source_dir",
         type=Path,
         required=False,
@@ -428,7 +426,6 @@ def main():
     parser.add_argument(
         "-c",
         "--crates",
-        "--crate_matcher",
         dest="crate_matcher",
         nargs="+",
         type=str,
