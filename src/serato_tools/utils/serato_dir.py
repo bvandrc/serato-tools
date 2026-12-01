@@ -1,4 +1,4 @@
-"""Where Serato keeps its library: the folder's name, the default library's, and finding one given its drive."""
+"""Where Serato keeps a library, and finding one."""
 
 import os
 from pathlib import Path

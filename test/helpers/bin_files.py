@@ -8,7 +8,7 @@ from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.utils import StrPath
-from serato_tools.utils.bin_file_base import SeratoBinFile, _abspath_str, _relpath_str
+from serato_tools.utils.bin_file_base import DEFAULT_TRACK_ROOT, SeratoBinFile, _abspath_str, _relpath_str
 
 from test.helpers.files import copy_into, mock_files
 
@@ -21,12 +21,12 @@ TRACKS_DIR = "Users/bvand/Music/DJ Tracks"
 
 def home_relpath(path: StrPath) -> str:
     """`path` as a file in the home library stores it (`get_relative_path`): relative to its drive's root."""
-    return _relpath_str(path)
+    return _relpath_str(path, DEFAULT_TRACK_ROOT)
 
 
 def home_abspath(path: StrPath) -> Path:
     """A track path stored in a file in the home library, resolved as that file resolves it (`get_abspath`)."""
-    return Path(_abspath_str(path))
+    return Path(_abspath_str(path, DEFAULT_TRACK_ROOT))
 
 
 class MP3_FILENAMES:
