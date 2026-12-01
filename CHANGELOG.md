@@ -84,6 +84,10 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Fix:** `Library.remove_track_files` with `delete_files=True` deletes the tracks' stems files too, and lists them in `files_deleted`.
 - **Fix:** `Library.rename_track_file` and `remove_track_files` update Serato's Stems crate too, so Serato no longer adds the old or removed track back to the library.
   - The Stems crate is the new `Library.stems_crate`, kept apart from `crates`.
+- **Fix:** `Library.rename_track_file` renames the track's stems files with it, so Serato keeps its stems rather than separating them again.
+  - It raises `FileExistsError`, changing nothing, if a different file is already at a stems file's new name.
+- **[BREAKING]** `Library.rename_track_file` returns a `RenameTrackFileResult` rather than a list: the list as `library_files_changed`, and the files it renamed as `files_renamed`.
+  - **Upgrading:** Read `.library_files_changed` where you used the list.
 - **Feature:** `Library.remove_track_files` takes `missing_ok`, and with `delete_files=True, missing_ok=False` raises `FileNotFoundError` for track files that don't exist, before changing anything.
 - **Feature:** Add `Library.find_stems_files(track_path)`, which finds the stems files Serato keeps beside a track.
   - For many tracks, pass `use_cached=True`, or keep one `StemsFinder`, to list each folder only once.

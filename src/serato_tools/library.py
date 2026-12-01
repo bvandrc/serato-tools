@@ -25,6 +25,9 @@ if TYPE_CHECKING:
 
 # the extension of the file Serato keeps a track's stems in, beside the track
 STEMS_EXTENSION = ".serato-stems"
+# a stems file's name without its extension, as the track's name and the separation's version after it. The version is
+# two numbers, so another track's never matches: A.1.mp3's A.1.1.2.serato-stems has three after "A".
+_VERSIONED_STEMS_NAME = re.compile(r"(.*)(\.\d+\.\d+)")
 
 _SUBCRATE_SEPARATOR_RE = re.compile("|".join(map(re.escape, (Crate.SUBCRATE_SEPARATOR, SmartCrate.SUBCRATE_SEPARATOR))))
 
@@ -37,6 +40,20 @@ class DbTrackTagsResult:
     """Whether the database changed. Inside `batch()`, it's saved when the block ends."""
     files_written: list[Path]
     """The track files whose tags changed, so were written, in the order given."""
+
+
+@dataclass(frozen=True)
+class RenameTrackFileResult:
+    """What `Library.rename_track_file` changed."""
+
+    files_renamed: dict[Path, Path]
+    """Each file renamed, by its old path, to its new one: the track's file, then its stems files."""
+    library_files_changed: list[Path]
+    """The paths of the database, crates, smart crates, and Stems crate that held the track, so were changed: none for
+    a file Serato hasn't imported.
+
+    Inside `batch()`, they're saved when the block ends.
+    """
 
 
 @dataclass(frozen=True)
@@ -261,25 +278,41 @@ class Library:
                 changed.append(file.filepath)
         return changed
 
-    def rename_track_file(self, src: StrPath, dest: StrPath) -> list[Path]:
-        """Renames the file, and points the database and crates at the new path, so the track isn't missing in Serato.
+    def rename_track_file(self, src: StrPath, dest: StrPath) -> RenameTrackFileResult:
+        """Renames the file and its stems files, and points the database and crates at the new path, so the track isn't
+        missing in Serato, and keeps its stems.
 
-        Returns the paths of the database, crates, smart crates, and Stems crate that held the track, so were changed:
-        empty when none did, e.g. for a file Serato hasn't imported. Only those are saved, or, inside `batch()`, left
-        for it to save once. Raises FileExistsError, changing nothing, if a different file already exists at `dest`.
+        Each stems file (see `find_stems_files`) is renamed for `dest`, keeping its version: `A.1.2.serato-stems` becomes
+        `B.1.2.serato-stems` beside `B.mp3`, since Serato finds a track's stems only by name, and otherwise separates
+        them again. Returns the files renamed, and the library files that held the track, so were changed (see
+        RenameTrackFileResult). Only those are saved, or, inside `batch()`, left for it to save once. Raises
+        FileExistsError, changing nothing, if a different file already exists at `dest` or at a stems file's new name.
         """
-        # rename only raises FileExistsError on Windows; on POSIX it silently overwrites, so check
-        # first. A case-only rename is fine: on case-insensitive filesystems dest is then the same file.
-        # If src is missing, samefile raises FileNotFoundError, just as the rename itself would.
         src_path, dest_path = Path(src), Path(dest)
-        if dest_path.exists() and not src_path.samefile(dest_path):
-            raise FileExistsError(f"can't rename {src}: a different file already exists at {dest}")
+        # listed afresh, rather than with the cached finder, which may not have seen a stems file Serato added since
+        renames = [(src_path, dest_path)] + [
+            (stems, _renamed_stems_file(stems, src_path, dest_path)) for stems in StemsFinder().find(src)
+        ]
+        # rename only raises FileExistsError on Windows; on POSIX it silently overwrites, so check every file first. A
+        # case-only rename is fine: on case-insensitive filesystems the new name is then the same file. If src is
+        # missing, samefile raises FileNotFoundError, just as the rename itself would.
+        for old, new in renames:
+            if new.exists() and not old.samefile(new):
+                raise FileExistsError(f"can't rename {old}: a different file already exists at {new}")
         # where exists misses a clash, e.g. a case change on some filesystems, rename raises FileExistsError itself on
         # Windows
         src_path.rename(dest_path)
         logger.info(f"renamed {src} to {dest}")
-
-        return self._change_bin_files(lambda file: file.change_track_path(src, dest))
+        changed = self._change_bin_files(lambda file: file.change_track_path(src, dest))
+        # after the track and the library, so a stems file that fails to rename only loses its stems, which Serato
+        # separates again, rather than leaving the track missing
+        for old, new in renames[1:]:
+            old.rename(new)
+            logger.info(f"renamed {old} to {new}")
+        if len(renames) > 1:
+            # its listings hold the stems files' old names, so it's dropped, as remove_track_files drops it
+            vars(self).pop("_stems", None)
+        return RenameTrackFileResult(files_renamed=dict(renames), library_files_changed=changed)
 
     def remove_track_files(
         self, filepaths: Collection[StrPath], *, delete_files: bool, missing_ok: bool = True
@@ -447,16 +480,23 @@ def split_crate_name(name: str) -> list[str]:
     return _SUBCRATE_SEPARATOR_RE.split(name)
 
 
+def _renamed_stems_file(stems_file: Path, track: Path, dest: Path) -> Path:
+    """Where the stems file of the track at `track` goes when the track is renamed to `dest`: beside it, named for it,
+    with the same version and extension."""
+    name = stems_file.name[: -len(STEMS_EXTENSION)]
+    # its version, unless it's named without one, as the track: A.1.2.serato-stems belongs to A.mp3 by its version,
+    # but to A.1.2.mp3 without one
+    versioned = _VERSIONED_STEMS_NAME.fullmatch(name)
+    version = versioned[2] if versioned and path_match_key(versioned[1]) == path_match_key(track.stem) else ""
+    return dest.with_name(dest.stem + version + stems_file.name[-len(STEMS_EXTENSION) :])
+
+
 class StemsFinder:
     """Finds tracks' stems files, listing each folder once, the first time one of its tracks is looked up.
 
     Keep one for a pass over many tracks, which otherwise lists each track's folder once for every track in it. A
     folder's files are read only once, so a stems file added to it later isn't found.
     """
-
-    # a stems file's name without its extension, as the track's name and the separation's version after it. The
-    # version is two numbers, so another track's never matches: A.1.mp3's A.1.1.2.serato-stems has three after "A".
-    _VERSIONED_NAME = re.compile(r"(.*)\.\d+\.\d+")
 
     def __init__(self):
         # each folder's stems files, by the path_match_key of the name of each track they can belong to
@@ -493,6 +533,6 @@ class StemsFinder:
             by_name[path_match_key(name)].append(path)
             # Serato names it with the separation's version, `A.1.2.serato-stems` for `A.mp3`, so it's also the stems
             # of the track named without the version
-            if versioned := StemsFinder._VERSIONED_NAME.fullmatch(name):
+            if versioned := _VERSIONED_STEMS_NAME.fullmatch(name):
                 by_name[path_match_key(versioned[1])].append(path)
         return by_name
