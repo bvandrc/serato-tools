@@ -62,7 +62,9 @@ def path_match_key(path: str | Path) -> str:
     """
     # a FAT32 or exFAT drive keeps a file's old name when it's overwritten under one differing in case, and macOS lists
     # an HFS+ drive's filenames decomposed (NFD), while paths from elsewhere are usually composed
-    return unicodedata.normalize("NFC", str(path)).upper()
+    path = str(path)
+    # normalizing can't change an ASCII path, which most are, and skipping it made this a third faster
+    return (path if path.isascii() else unicodedata.normalize("NFC", path)).upper()
 
 
 def files_not_in(folder: Path, keep: Iterable[Path]) -> list[Path]:
