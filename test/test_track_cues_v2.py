@@ -2,6 +2,7 @@ import base64
 import dataclasses
 import re
 import struct
+import warnings
 from collections.abc import Callable
 from pathlib import Path
 
@@ -78,12 +79,28 @@ def edit_and_save(tags: TrackCuesV2, **save_kwargs: bool):
     tags.save(**save_kwargs)
 
 
+def deprecated_keep(tags: TrackCuesV2):
+    with warnings.catch_warnings(action="ignore", category=DeprecationWarning):
+        tags.set_track_color(Colors.RED, delete_tags_v1=False)
+    tags.save()
+
+
+def deprecated_keep_after_another_edit(tags: TrackCuesV2):
+    tags.set_beatgrid_locked(True)
+    with warnings.catch_warnings(action="ignore", category=DeprecationWarning):
+        tags.set_track_color(Colors.RED, delete_tags_v1=False)
+    tags.save()
+
+
 @pytest.mark.parametrize(
     "edit, kept",
     [
         pytest.param(edit_and_save, False, id="saving deletes it by default"),
         pytest.param(lambda tags: edit_and_save(tags, delete_tags_v1=False), True, id="delete_tags_v1=False keeps it"),
         pytest.param(lambda tags: tags.save(force=True), False, id="a forced save deletes it too"),
+        pytest.param(deprecated_keep, True, id="the deprecated False on an edit still keeps it"),
+        # as when the earlier edit asked to delete it
+        pytest.param(deprecated_keep_after_another_edit, False, id="the deprecated False loses to another edit"),
     ],
 )
 def test_saving_deletes_tags_v1_unless_kept(mp3: str, edit: Callable[[TrackCuesV2], object], kept: bool):

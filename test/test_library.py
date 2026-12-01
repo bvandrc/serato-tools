@@ -669,6 +669,8 @@ def test_set_db_tracks_tags_sets_each_its_own_values(folders: LibraryFolders, fi
     assert TrackCuesV2(blue).get_track_color() == Colors.BLUE1.value
 
 
+# passed to each file's save, not to the deprecated parameter on its edits
+@pytest.mark.filterwarnings("error::DeprecationWarning")
 @pytest.mark.parametrize(
     "delete_tags_v1", [pytest.param(True, id="delete_tags_v1=True"), pytest.param(False, id="delete_tags_v1=False")]
 )

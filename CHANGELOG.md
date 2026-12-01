@@ -85,11 +85,6 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** Add `Crate.SUBCRATE_SEPARATOR` (`%%`) and `SmartCrate.SUBCRATE_SEPARATOR` (`≫≫`), which join a subcrate's name to its parents' in its filename and Serato's crate lists, and `split_crate_name` (`serato_tools.library`), which splits either kind's name into its parts.
 
-### Track Cues
-
-- **[BREAKING] Removed:** `delete_tags_v1` on the edit methods (`modify_entries`, `set_track_color`, and `set_beatgrid_locked`, on `TrackCuesV2` and `Track`), deprecated in favor of `save()`'s.
-  - **Upgrading:** Pass `delete_tags_v1=False` to `save()` where you passed it to an edit.
-
 ## [6.0.2] - 2026-11-24
 
 ### Smart Crates
