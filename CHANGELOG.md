@@ -86,7 +86,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 ### Database / Crates
 
 - **Fix:** Track paths match whatever their Unicode normalization, as they already did whatever their case.
-  - So a path macOS gives with its accents decomposed finds its track in `modify_tracks`, `modify`, `remove_tracks`, and `remove_duplicates`, and a crate's `add_tracks` doesn't add it again.
+  - On macOS, a path whose accents are spelled the other way now finds its track in `modify_tracks`, `modify`, `remove_tracks`, and `remove_duplicates`, and a crate's `add_tracks` doesn't add it again.
   - Serato itself, tested in Serato DJ Pro 3.3.5 on Windows, keeps a path in each form as its own track, as it does a path in each case.
 
 ### Crates
