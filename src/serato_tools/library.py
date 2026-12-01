@@ -312,7 +312,8 @@ class Library:
             old.rename(new)
             logger.info(f"renamed {old} to {new}")
         if stems_renames:
-            # its listings hold the stems files' old names, so it's dropped, as remove_track_files drops it
+            # the StemsFinder that find_stems_files(use_cached=True) keeps (the _stems cached_property) has listed the
+            # stems files' old names, so it's dropped, as remove_track_files drops it, and the next cached call lists afresh
             vars(self).pop("_stems", None)
         return RenameTrackFileResult(
             files_renamed={src_path: dest_path, **dict(stems_renames)}, library_files_changed=changed
