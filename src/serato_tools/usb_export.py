@@ -60,6 +60,7 @@ def copy_crates_to_usb(
       as a missing one is, and Serato lists the drive's crates in its default order.
     """
     # as str paths, which the export works in
+    # a comprehension, since pyright can't pick os.fspath's overload when it's passed to map
     crate_file_strs: list[str] = [os.fspath(f) for f in crate_files]
     dest_drive_dir, dest_tracks_dir = os.fspath(dest_drive_dir), os.fspath(dest_tracks_dir)
 

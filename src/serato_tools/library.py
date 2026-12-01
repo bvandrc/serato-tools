@@ -222,6 +222,7 @@ class Library:
         contain one of the tracks are saved, or, inside `batch()`, left for it to save once.
         """
         # as the caller spelled them, which each file deleted is reported as, and a Path would rewrite
+        # a comprehension, since pyright can't pick os.fspath's overload when it's passed to map
         given = [os.fspath(p) for p in filepaths]
         changed = self._change_bin_files(lambda file: file.remove_tracks(filepaths))
         deleted: list[str] = []
@@ -307,6 +308,7 @@ class Library:
         with _needs_track_tags_extra():
             from serato_tools.track import Track  # noqa: PLC0415
         # as str paths, the type files_written lists them as
+        # a comprehension, since pyright can't pick os.fspath's overload when it's passed to map
         filepaths = [os.fspath(p) for p in filepaths]
         # every file is read and checked before any is written, so a locked or unreadable one changes nothing
         tracks = {filepath: Track(filepath, cues_v1=False, text_frames=False) for filepath in filepaths}
