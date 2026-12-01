@@ -25,6 +25,7 @@ from typing import (
 )
 
 from serato_tools.utils import DEFAULT_SERATO_DIR, StrPath, logger
+from serato_tools.utils.files import path_match_key
 
 # the default library's drive, which track paths without one are on: read once, as _abspath_str runs per track
 _SERATO_DRIVE = DEFAULT_SERATO_DIR.drive
@@ -681,17 +682,18 @@ class SeratoBinFile:
         Replaces each track with what `func` returns for it, and returns whether any track changed.
 
         Given `files`, only those tracks are passed to `func`, and the rest are skipped after reading just their path,
-        which is much faster on a large library. Raises as `check_value` does for a value a changed track's field can't
-        hold. If this or `func` raises for any track, no track is changed.
+        which is much faster on a large library. A path in `files` matches its track whatever its case or Unicode
+        normalization. Raises as `check_value` does for a value a changed track's field can't hold. If this or `func`
+        raises for any track, no track is changed.
         """
-        # upper(), as NTFS, FAT32, and exFAT match names ignoring case
-        relpaths = None if files is None else {SeratoBinFile.get_relative_path(f).upper() for f in files}
+        # case, as NTFS, FAT32, and exFAT ignore it, and normalization, as macOS gives names decomposed
+        relpaths = None if files is None else {path_match_key(SeratoBinFile.get_relative_path(f)) for f in files}
         replaced: list[tuple[int, SeratoBinFile.EntryList]] = []
         for i, value in self._entry_lists(SeratoBinFile.Fields.TRACK):
             if relpaths is not None:
                 # check the path first: building a Track, running func, and comparing the result costs far more
                 relpath = self._get_entry_value(value, self.TRACK_PATH_KEY)
-                if not isinstance(relpath, str) or relpath.upper() not in relpaths:
+                if not isinstance(relpath, str) or path_match_key(relpath) not in relpaths:
                     continue
             track = self._get_track(value)
             # Track copies the values out of `value`, so this compares against the untouched original
@@ -714,20 +716,20 @@ class SeratoBinFile:
     def remove_tracks(self, filepaths: Iterable[StrPath]) -> bool:
         """Removes every track whose path is in `filepaths`, in one pass, and returns whether any was removed.
 
-        Paths match whatever their case, as `modify_tracks` matches its `files`.
+        Paths match whatever their case or Unicode normalization, as `modify_tracks` matches its `files`.
         """
-        relpaths = {SeratoBinFile.get_relative_path(f).upper() for f in filepaths}
-        return self.filter_tracks(lambda track: track.relpath.upper() not in relpaths)
+        relpaths = {path_match_key(SeratoBinFile.get_relative_path(f)) for f in filepaths}
+        return self.filter_tracks(lambda track: path_match_key(track.relpath) not in relpaths)
 
     def remove_duplicates(self) -> bool:
         """Removes every repeat of an earlier track's path, and returns whether any were removed.
 
-        A path repeats one in another case too, as `remove_tracks` matches paths whatever their case.
+        A path repeats one in another case or Unicode normalization too, as `remove_tracks` matches paths.
         """
         seen_track_paths: set[str] = set()
 
         def filter_track(track: "SeratoBinFile.Track") -> bool:
-            relpath = track.relpath.upper()
+            relpath = path_match_key(track.relpath)
             is_new = relpath not in seen_track_paths
             seen_track_paths.add(relpath)
             return is_new
@@ -841,7 +843,7 @@ class SeratoBinFile:
         rules = [cast("SeratoBinFile.ModifyRule", dict(rule)) for rule in rules]
         for rule in rules:
             if "files" in rule:
-                rule["files"] = [SeratoBinFile.get_relative_path(file).upper() for file in rule["files"]]
+                rule["files"] = [path_match_key(SeratoBinFile.get_relative_path(file)) for file in rule["files"]]
 
         # if every rule is limited to certain files, no other track can change, so skip them entirely
         every_rule_limited = all("files" in rule for rule in rules)
@@ -852,7 +854,7 @@ class SeratoBinFile:
 
         def modify_track(track: SeratoBinFile.Track) -> SeratoBinFile.Track:
             # loop over the rules rather than the track's fields, since a track has far more fields than there are rules
-            relpath_key = track.relpath.upper()
+            relpath_key = path_match_key(track.relpath)
             for rule, files in zip(rules, rule_files, strict=True):
                 if files is not None and relpath_key not in files:
                     continue
