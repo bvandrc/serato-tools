@@ -14,10 +14,10 @@ class CrateBase(SeratoBinFile):
     """A crate or smart crate file: a list of track paths, which subclasses give an `EXTENSION` and a `LIB_DIR`."""
 
     EXTENSION: str
-    LIB_DIR: Path
-    DEFAULT_DIR: Path
     SUBCRATE_SEPARATOR: str
     """What joins a subcrate's name to its parents' before it, in its filename and Serato's pref files."""
+    LIB_DIR: Path
+    DEFAULT_DIR: Path
     TRACK_PATH_KEY = SeratoBinFile.Fields.TRACK_PATH
 
     # the sort and columns Serato gives a new crate or smart crate, which follow the version (and a smart crate's

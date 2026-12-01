@@ -19,8 +19,8 @@ class SmartCrate(CrateBase):
 
     TESTED_VERSIONS = frozenset({"1.0/Serato ScratchLive Smart Crate"})
     EXTENSION = ".scrate"
-    LIB_DIR = Path("SmartCrates")
     SUBCRATE_SEPARATOR = "≫≫"
+    LIB_DIR = Path("SmartCrates")
     DEFAULT_DIR = DEFAULT_SERATO_DIR / LIB_DIR
 
     @unique
