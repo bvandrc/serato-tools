@@ -13,6 +13,7 @@ import re
 import struct
 from collections.abc import Callable, Collection, Generator, Iterable, Mapping
 from enum import StrEnum, unique
+from functools import cache
 from pathlib import Path
 from re import Pattern
 from typing import (
@@ -25,11 +26,13 @@ from typing import (
 )
 
 from serato_tools.utils import StrPath, logger
-from serato_tools.utils.files import path_match_key
+from serato_tools.utils.files import dir_prefix, path_match_key
 from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR, containing_serato_dir
 
 # the folder the default library's track paths are relative to, as Serato stores them: the root of the drive it's on
 DEFAULT_TRACK_ROOT = Path(DEFAULT_SERATO_DIR.drive, os.sep)
+# the home library's root's prefix, which _root_prefix leaves empty
+_DEFAULT_TRACK_ROOT_PREFIX = dir_prefix(DEFAULT_TRACK_ROOT)
 
 
 def get_track_root(file: StrPath) -> Path:
@@ -49,6 +52,16 @@ def get_track_root(file: StrPath) -> Path:
     return Path(serato_dir.drive, os.sep)
 
 
+@cache
+def _root_prefix(root: str) -> str:
+    """`root` as `_relpath_str` matches the start of a path with it: normalized, `normcase`d, and with a trailing
+    separator, or empty for the home library's root, whose paths need only their drive dropped."""
+    prefix = dir_prefix(root)
+    # stripping the root of a drive from a path leaves what dropping its drive and leading separators does, which
+    # _relpath_str does to every path anyway
+    return "" if prefix == _DEFAULT_TRACK_ROOT_PREFIX else prefix
+
+
 def _relpath_str(filepath: StrPath, root: StrPath) -> str:
     """`filepath` as Serato stores a track path: relative to `root`, and `/`-separated.
 
@@ -56,10 +69,9 @@ def _relpath_str(filepath: StrPath, root: StrPath) -> str:
     """
     # strings rather than Path, which costs far more per track and doesn't collapse ".." as normpath does
     path = os.path.normpath(filepath)
-    # with a trailing separator, so "/Volumes/USB" doesn't match "/Volumes/USB2/..."
-    root_prefix = os.path.join(os.path.normpath(root), "")  # noqa: PTH118
-    if os.path.normcase(path).startswith(os.path.normcase(root_prefix)):
-        path = path[len(root_prefix) :]
+    # the root's prefix is cached, since a file converts every track's path with the same root
+    if (prefix := _root_prefix(os.fspath(root))) and os.path.normcase(path).startswith(prefix):
+        path = path[len(prefix) :]
     return os.path.splitdrive(path)[1].replace(os.path.sep, "/").lstrip("/")
 
 
