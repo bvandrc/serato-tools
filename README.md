@@ -88,7 +88,7 @@ That alone covers crates, smart crates, the library database, and USB export. Th
 
 `Library` changes a track file and every place Serato points to it: the database, crates, smart crates, and Stems crate, so the track isn't left missing in Serato.
 
-It's also the fastest way for an app to work with the library, since each file is parsed only the first time it's needed, then kept, instead of re-parsing the whole library per change. Use `library.database` for other database changes too (like [modifying the database file](#modifying-the-database-file)), and keep one `Library` per library folder, since another copy's save would overwrite this one's changes.
+It's also the fastest way for an app to work with the library, since each file is parsed only the first time it's needed, then kept, instead of re-parsing the whole library per change. Use `library.database` for other database changes too (like [modifying the database file](#modifying-the-database-file)), and keep one `Library` and reuse it, since another copy's save would overwrite this one's changes.
 
 _NOTE: Close Serato first. It keeps the library in memory, and saves it over any changes made while it's open. A script can check with `serato_is_running()`, from `serato_tools.utils.serato_process`._
 
