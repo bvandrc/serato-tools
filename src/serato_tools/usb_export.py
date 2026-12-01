@@ -22,7 +22,7 @@ from serato_tools.library import Library, StemsFinder, open_crate_file, split_cr
 from serato_tools.pref_files import CollapsedCrates, CrateOrder
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.utils import StrPath, logger
-from serato_tools.utils.bin_file_base import SeratoBinFile, get_track_path_root
+from serato_tools.utils.bin_file_base import SeratoBinFile, get_track_root
 from serato_tools.utils.cli import expand_drive_letter
 from serato_tools.utils.files import (
     copy_if_changed,
@@ -115,7 +115,7 @@ class _UsbExport:
         self.library: Final = library
         # the folder the library's track paths are relative to, the root of the drive it's on, which every file of one
         # library shares, so the export matches tracks by their stored paths and finds their files from it
-        self.local_track_path_root: Final = get_track_path_root(library.serato_dir)
+        self.local_track_root: Final = get_track_root(library.serato_dir)
 
         self.dest_drive_root: Final = Path(dest_drive_root)
         if not self.dest_drive_root.is_dir():
@@ -311,7 +311,7 @@ class _UsbExport:
             dest_sources.setdefault(dest_relpath, track_path)
 
         for dest_relpath, track_path in tqdm(dest_sources.items(), desc="Copying tracks", unit="track"):
-            src_path = self.local_track_path_root / track_path
+            src_path = self.local_track_root / track_path
             dest_path = self.dest_drive_root / dest_relpath
             # kept whether or not it's copied now, as a track missing from the library still is
             meant_to_hold.add(dest_path)
@@ -331,7 +331,7 @@ class _UsbExport:
                 meant_to_hold.update(dest_stems.find(dest_path))
 
         if dest_sources and len(not_found) == len(dest_sources):
-            uniq_dirs = sorted({str((self.local_track_path_root / d).parent) for d in self.dest_paths})
+            uniq_dirs = sorted({str((self.local_track_root / d).parent) for d in self.dest_paths})
             raise FileNotFoundError("none of the tracks were found, in these folders:\n    " + "\n    ".join(uniq_dirs))
 
         for n in not_found:

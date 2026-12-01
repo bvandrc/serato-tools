@@ -7,8 +7,8 @@ import pytest
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.library import Library
-from serato_tools.utils.bin_file_base import get_track_path_root
-from serato_tools.utils.serato_dir import DEFAULT_TRACK_PATH_ROOT
+from serato_tools.utils.bin_file_base import get_track_root
+from serato_tools.utils.serato_dir import DEFAULT_TRACK_ROOT
 
 from test.helpers.bin_files import TEST_DATABASE, home_relpath
 from test.helpers.files import copy_into, mock_files
@@ -48,18 +48,18 @@ def as_mount(monkeypatch: pytest.MonkeyPatch) -> AsMount:
 )
 def test_root_of_external_drive_library(drive: Path, as_mount: AsMount, parts: list[str]):
     as_mount(drive)
-    assert get_track_path_root(drive.joinpath("_Serato_", *parts)) == drive
+    assert get_track_root(drive.joinpath("_Serato_", *parts)) == drive
 
 
 def test_root_of_home_library_is_its_drive_root(drive: Path, as_mount: AsMount):
     as_mount()
     serato_dir = drive / "_Serato_"
-    assert get_track_path_root(serato_dir / DatabaseV2.FILENAME) == Path(serato_dir.drive, os.sep)
+    assert get_track_root(serato_dir / DatabaseV2.FILENAME) == Path(serato_dir.drive, os.sep)
 
 
 def test_root_of_file_outside_a_serato_folder_is_home_library_root(drive: Path, as_mount: AsMount):
     as_mount(drive)
-    assert get_track_path_root(drive / "Music" / "Exported.crate") == DEFAULT_TRACK_PATH_ROOT
+    assert get_track_root(drive / "Music" / "Exported.crate") == DEFAULT_TRACK_ROOT
 
 
 def drive_crate(serato_dir: Path) -> Crate:
@@ -71,7 +71,7 @@ def test_paths_relative_to_the_files_drive(drive: Path, as_mount: AsMount):
     as_mount(drive)
     crate = drive_crate(drive / "_Serato_")
     track = drive / "Music" / "Track.mp3"
-    assert crate.track_path_root == drive
+    assert crate.track_root == drive
     assert crate.get_relative_path(track) == "Music/Track.mp3"
     assert crate.get_abspath("Music/Track.mp3") == track
 
@@ -103,7 +103,7 @@ def test_path_in_a_sibling_of_the_drive_is_outside_it(drive: Path, as_mount: AsM
 )
 def test_external_drive_paths(as_mount: AsMount, drive_root: str, track: str, serato_file: str):
     as_mount(Path(drive_root))
-    assert get_track_path_root(serato_file) == Path(drive_root)
+    assert get_track_root(serato_file) == Path(drive_root)
     crate = drive_crate(Path(serato_file).parent)
     assert crate.get_relative_path(track) == "Music/Track.mp3"
     assert crate.get_abspath("Music/Track.mp3") == Path(track)
@@ -120,7 +120,7 @@ def test_external_drive_library_tracks(drive: Path, as_mount: AsMount):
     crate.add_tracks([old, kept])
     assert crate.get_track_relpaths() == ["Music/Old.mp3", "Music/Kept.mp3"], "stored relative to the drive"
     assert crate.get_track_abspaths() == [old, kept], "resolved from the drive"
-    assert [t.track_path_root for t in crate.get_tracks()] == [drive, drive], "each track keeps its file's root"
+    assert [t.track_root for t in crate.get_tracks()] == [drive, drive], "each track keeps its file's root"
     crate.save()
 
     library = Library(serato_dir)
