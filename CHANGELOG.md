@@ -98,7 +98,9 @@ Each release groups its changes by the part of the package they're in. Within ea
   - `SERATO_DRIVE` is removed.
   - **Upgrading:** Import them from `serato_tools.utils.serato_dir`, under the new names. For `SERATO_DRIVE`, use `DEFAULT_SERATO_DIR.drive`.
 - **Feature:** Add `serato_is_running()` (`serato_tools.utils.serato_process`), which says whether Serato DJ is open, so a script can check before saving the library, which Serato overwrites when it closes.
-- **Feature:** Add `is_serato_dir(path)`, whether a folder is a library's `_Serato_` folder, and `containing_serato_dir(path)`, the one a path is in (`serato_tools.utils.serato_dir`).
+- **Feature:** Add `is_serato_dir(path)` and `containing_serato_dir(path)` (`serato_tools.utils.serato_dir`).
+  - `is_serato_dir` says whether a folder is a library's `_Serato_` folder.
+  - `containing_serato_dir` finds the `_Serato_` folder that a file or folder is inside, if any.
 
 ## [6.0.2] - 2026-11-24
 
