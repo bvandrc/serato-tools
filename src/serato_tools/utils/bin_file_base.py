@@ -48,11 +48,12 @@ def get_track_root(file: StrPath) -> Path:
     serato_dir = containing_serato_dir(file)
     if serato_dir is None:
         return DEFAULT_TRACK_ROOT
-    # an external drive keeps its _Serato_ folder at the drive's root, so the folder holding it is a mount point. The
-    # home library's Music folder can be one too, so the home library is ruled out by its path, ignoring case as
-    # is_serato_dir does
-    is_home_library = path_match_key(os.fspath(serato_dir)) == _DEFAULT_SERATO_DIR_KEY
-    if serato_dir.parent.is_mount() and not is_home_library:
+    # the home library's Music folder can be a mount point, so it's ruled out by its path first, ignoring case as
+    # is_serato_dir does, which also spares the most common library is_mount's system call
+    if path_match_key(os.fspath(serato_dir)) == _DEFAULT_SERATO_DIR_KEY:
+        return DEFAULT_TRACK_ROOT
+    # an external drive keeps its _Serato_ folder at the drive's root, so the folder holding it is a mount point
+    if serato_dir.parent.is_mount():
         return serato_dir.parent
     return Path(serato_dir.drive, os.sep)
 

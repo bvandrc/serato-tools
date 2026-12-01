@@ -1,6 +1,7 @@
 import os
 from collections.abc import Callable
 from pathlib import Path
+from unittest import mock
 
 import pytest
 
@@ -67,7 +68,9 @@ def test_root_of_home_library_is_its_drive_root(drive: Path, as_mount: AsMount):
 def test_root_of_home_library_whose_music_folder_is_a_mount_point(as_mount: AsMount, serato_dir: Path):
     # a partition or network share mounted at ~/Music: only the path is looked at, so no real library is touched
     as_mount(DEFAULT_SERATO_DIR.parent)
-    assert get_track_root(serato_dir / DatabaseV2.FILENAME) == DEFAULT_TRACK_ROOT
+    with mock.patch("os.path.ismount", wraps=os.path.ismount) as ismount:
+        assert get_track_root(serato_dir / DatabaseV2.FILENAME) == DEFAULT_TRACK_ROOT
+    assert ismount.call_count == 0, "the home library, the most common, is known by its path, without a system call"
 
 
 def test_root_of_file_outside_a_serato_folder_is_home_library_root(drive: Path, as_mount: AsMount):
