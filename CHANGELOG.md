@@ -29,7 +29,6 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **[BREAKING] Removed:** `SERATO_DRIVE` (`serato_tools.utils`), the drive of `DEFAULT_SERATO_DIR`.
   - **Upgrading:** Use `DEFAULT_SERATO_DIR.drive`.
 - **Feature:** `serato_tools.utils.serato_process.serato_is_running()` says whether Serato DJ is open, so a script can check before saving the library, which Serato overwrites when it closes.
-- **Feature:** `serato_tools.utils.is_serato_dir(path)` says whether a path is named as a library folder is, `_Serato_`, in any case.
 
 ### USB Export
 
