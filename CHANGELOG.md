@@ -14,11 +14,12 @@ Each release groups its changes by the part of the package they're in. Within ea
   - Renamed:
     - `Crate.DIR_PATH` and `SmartCrate.DIR_PATH` → `DEFAULT_DIR`, and their `DIR` → `LIB_DIR`.
     - `DatabaseV2.DEFAULT_DATABASE_FILE` → `DEFAULT_FILE`.
-    - A track's `full_path` → `abspath`, and `get_track_paths(include_drive=True)` → `get_track_abspaths()`.
+    - `get_track_paths(include_drive=True)` → `get_track_abspaths()`.
     - The tag classes' (`TrackCuesV2`, ...) and `MissingTagError`'s `filename` → `filepath`.
     - `Crate.SERATO_STEMS_CRATE_PATH` → `Library.STEMS_CRATE_RELPATH`, relative to any library folder, beside a new `Library.stems_crate_file`, the file in that library's folder.
   - Track paths as Serato stores them are still `str`s, such as a track's `relpath`, but `get_track_paths()` is renamed `get_track_relpaths()`.
-  - **Upgrading:** Use the new names. Most uses of a path work unchanged, such as `open()`, `os.path` functions, and f-strings. Compare a path with a `Path`, since a `Path` never equals a `str`, and wrap it in `str()` where you need a string, as for `+` or `.endswith()`.
+  - Removed: a track's `full_path`, the `str` form of its `abspath`, added in 6.1.0.
+  - **Upgrading:** Use the new names, and `abspath` for `full_path`. Most uses of a path work unchanged, such as `open()`, `os.path` functions, and f-strings. Compare a path with a `Path`, since a `Path` never equals a `str`, and wrap it in `str()` where you need a string, as for `+` or `.endswith()`.
 
 ### Library / Database / Crates / USB Export
 
