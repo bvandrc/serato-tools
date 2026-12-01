@@ -26,13 +26,13 @@ from typing import (
 )
 
 from serato_tools.utils import StrPath, logger
-from serato_tools.utils.files import is_definite_abspath, path_match_key
+from serato_tools.utils.files import dir_prefix, is_definite_abspath, path_match_key
 from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR, containing_serato_dir
 
 # the folder the default library's track paths are relative to, as Serato stores them: the root of the drive it's on
 DEFAULT_TRACK_ROOT = Path(DEFAULT_SERATO_DIR.drive, os.sep)
-# the home library's root as _root_prefix makes a root's prefix, which it leaves empty
-_DEFAULT_TRACK_ROOT_PREFIX = os.path.normcase(os.path.join(os.path.normpath(DEFAULT_TRACK_ROOT), ""))  # noqa: PTH118
+# the home library's root's prefix, which _root_prefix leaves empty
+_DEFAULT_TRACK_ROOT_PREFIX = dir_prefix(DEFAULT_TRACK_ROOT)
 
 
 def get_track_root(file: StrPath) -> Path:
@@ -56,8 +56,7 @@ def get_track_root(file: StrPath) -> Path:
 def _root_prefix(root: str) -> str:
     """`root` as `_relpath_str` matches the start of a path with it: normalized, `normcase`d, and with a trailing
     separator, or empty for the home library's root, whose paths need only their drive dropped."""
-    # with a trailing separator, so "/Volumes/USB" doesn't match "/Volumes/USB2/..."
-    prefix = os.path.normcase(os.path.join(os.path.normpath(root), ""))  # noqa: PTH118
+    prefix = dir_prefix(root)
     # stripping the root of a drive from a path leaves what dropping its drive and leading separators does, which
     # _relpath_str does to every path anyway
     return "" if prefix == _DEFAULT_TRACK_ROOT_PREFIX else prefix

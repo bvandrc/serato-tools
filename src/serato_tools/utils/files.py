@@ -11,7 +11,7 @@ import unicodedata
 from collections.abc import Iterable
 from pathlib import Path
 
-from serato_tools.utils import logger
+from serato_tools.utils import StrPath, logger
 
 # how far apart, in seconds, a file's and its copy's modification times can be: FAT32 stores them to 2 seconds
 _COPY_MTIME_TOLERANCE = 2
@@ -65,6 +65,15 @@ def path_match_key(path: str | Path) -> str:
     path = str(path)
     # normalizing can't change an ASCII path, which most are, and skipping it made this a third faster
     return (path if path.isascii() else unicodedata.normalize("NFC", path)).upper()
+
+
+def dir_prefix(folder: StrPath) -> str:
+    """`folder` as the start of each path inside it, for `startswith` to match a path against.
+
+    It's normalized and `normcase`d (on Windows, lowercased with `\\` separators), so match it against a path made the
+    same way. Its trailing separator keeps `/Volumes/USB` from matching `/Volumes/USB2/...`.
+    """
+    return os.path.normcase(os.path.join(os.path.normpath(folder), ""))  # noqa: PTH118
 
 
 def is_definite_abspath(path: str) -> bool:
