@@ -288,20 +288,18 @@ class Library:
                 "require it: pass delete_files=True to delete the track files, as it does without it"
             )
             delete_files = True
-        # strs, for os.path.exists, and for StemsFinder, which keeps a track's path a str
-        given = [os.fspath(p) for p in filepaths]
+        tracks = list(map(Path, filepaths))
         # os.path.exists, which is False for a path it can't stat, where Path.exists raises on Python 3.12 and 3.13 for
         # one in a folder the user may not read, or with too long a name
-        if delete_files and not missing_ok and (missing := [p for p in given if not os.path.exists(p)]):  # noqa: PTH110
-            raise FileNotFoundError(f"Track files not found: {', '.join(missing)}")
-        changed = self._change_bin_files(lambda file: file.remove_tracks(filepaths))
+        if delete_files and not missing_ok and (missing := [t for t in tracks if not os.path.exists(t)]):  # noqa: PTH110
+            raise FileNotFoundError(f"Track files not found: {', '.join(map(str, missing))}")
+        changed = self._change_bin_files(lambda file: file.remove_tracks(tracks))
         deleted: list[Path] = []
         if delete_files:
             # one for every track, so each folder is listed once, however many of its tracks there are
             stems = StemsFinder()
-            for filepath in given:
-                track = Path(filepath)
-                for path in (track, *stems.find(filepath)):
+            for track in tracks:
+                for path in (track, *stems.find(track)):
                     if os.path.exists(path):  # noqa: PTH110
                         path.unlink()
                         logger.info(f"deleted {path}")
@@ -384,23 +382,23 @@ class Library:
         """
         with _needs_track_tags_extra():
             from serato_tools.track import Track  # noqa: PLC0415
-        # as str paths, as modify_tracks matches its `files`
-        filepaths = [os.fspath(p) for p in filepaths]
+        paths = list(map(Path, filepaths))
         # every file is read and checked before any is written, so a locked or unreadable one changes nothing
-        tracks = {filepath: Track(filepath, cues_v1=False, text_frames=False) for filepath in filepaths}
-        locked = [filepath for filepath, track in tracks.items() if track.is_beatgrid_locked()]
+        tracks = {path: Track(path, cues_v1=False, text_frames=False) for path in paths}
+        locked = [path for path, track in tracks.items() if track.is_beatgrid_locked()]
         if locked and not include_locked:
-            raise ValueError(f"these tracks' beatgrids are locked, so pass include_locked to clear them: {locked}")
+            names = list(map(str, locked))
+            raise ValueError(f"these tracks' beatgrids are locked, so pass include_locked to clear them: {names}")
 
-        for filepath in locked:
-            tracks[filepath].set_beatgrid_locked(False)
+        for path in locked:
+            tracks[path].set_beatgrid_locked(False)
         files_written: list[Path] = []
-        for filepath, track in tracks.items():
+        for path, track in tracks.items():
             track.delete_analysis()
             if track.save():
-                files_written.append(Path(filepath))
+                files_written.append(path)
 
-        changed = self.database.set_unanalyzed(filepaths)
+        changed = self.database.set_unanalyzed(paths)
         if locked:
             lock_field = SeratoBinFile.Fields.BEATGRID_LOCKED
 
