@@ -78,7 +78,6 @@ Each release groups its changes by the part of the package they're in. Within ea
   - Given a folder with no library, it raises `FileNotFoundError`, rather than failing when first used.
 - **Feature:** Add `find_serato_dir(path)` (`serato_tools.library`), which finds a library's `_Serato_` folder given it or the drive or folder it's in.
 - **Feature:** Add `Library.STEMS_CRATE_NAME`, the name Serato's crate order lists the Stems crate by (`Stems`).
-- **Fix:** `Library.set_db_tracks_tags` raises `ValueError` for a track given twice, under paths spelled differently (`./a.mp3` and `a.mp3`), rather than setting only the later one's values.
 
 ### Crates
 
