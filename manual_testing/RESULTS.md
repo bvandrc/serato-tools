@@ -1,41 +1,33 @@
 # Manual check results
 
-Each run of a manual check (see [README.md](README.md)): its date, Serato version and OS, and the summary the check printed.
+Each run of a manual check (see [README.md](README.md)): its date, Serato version and OS, and what it found.
 
 ## `check_cues_v2_size`
 
-2026-11-30, Serato DJ Pro 3.3.5, Windows 11: one track each with 470, 469, and 586 bytes of content, editing a cue's color, and on the last also deleting a cue.
-- Content 470 of a 470-byte tag: grown to 982 bytes, as `TrackCuesV2` grows it.
-- Content 469 of a 470-byte tag: grown to 982 bytes, where `TrackCuesV2` kept 470, with one null byte, until #298 fixed it.
-- Content 586 of a 982-byte tag, shrunk to 494 by deleting a cue: kept at 982 bytes, as `TrackCuesV2` keeps it.
-
-2026-11-30, Serato DJ Pro 3.3.5, Windows 11: 470-byte tags with 468, 466, 465, 464, and 460 bytes of content, editing a cue's color. Each kept at 470 bytes, as `TrackCuesV2` keeps it. Together with the previous test run, the two runs show where Serato grows a 470-byte tag: at 469 bytes of content (grown in the first run), but not at 468 (kept in the second). So it keeps at least 2 null bytes, where `TrackCuesV2` kept 1 until #298.
+2026-11-30, Serato DJ Pro 3.3.5, Windows 11, editing a cue's color:
+- A 470-byte tag with 470 or 469 bytes of content: grown to 982 bytes. `TrackCuesV2` kept 469 at 470 bytes until #298.
+- A 470-byte tag with 468, 466, 465, 464, or 460 bytes of content: kept at 470 bytes. So Serato keeps at least 2 null bytes after the content.
+- A 982-byte tag whose content shrank to 494 bytes, by deleting a cue: kept at 982 bytes, as `TrackCuesV2` keeps it.
 
 ## `check_pref_files`
 
 2026-11-30, Serato DJ Pro 3.3.5, Windows 11:
-- The last top-level crate, moved above the first in `neworder.pref`: listed first in the sidebar, below the Stems crate, which Serato always shows first.
-- An expanded crate with subcrates, added to `collapsed.pref`: shown collapsed.
-- `neworder.pref` and `collapsed.pref`: kept as written.
+- `neworder.pref` with the last top-level crate moved first: listed first in the sidebar, below the Stems crate, which Serato always shows first.
+- `collapsed.pref` with an expanded crate added: shown collapsed.
+- Both files kept as written.
 
-## `check_duplicate_paths`
+## `check_path_spellings`
 
-2026-11-30, Serato DJ Pro 3.3.5, Windows 11: a track listed 3 times in the database and a crate, twice with the same path and once with its filename in lower case.
-- Shown: 2 rows in the library and the crate, one for each spelling.
-- Saved: 2 entries in the database and the crate, one for each spelling. Serato drops a repeat of the same path, but keeps a path that differs only in case as its own track, where serato-tools matches the two as one.
+2026-11-30, Serato DJ Pro 3.3.5, Windows 11. Serato matches track paths exactly, where serato-tools ignores case and Unicode normalization:
+- **The same path twice:** shown once. The repeat is dropped when Serato saves the file, but a crate isn't always saved: one run's crate kept it.
+- **The filename in another case:** shown and saved as its own track.
+- **Accents in the file's own form (NFC or NFD):** loads the file. **In the other form:** shown as missing, and kept as written, but it loses its artist and its title becomes the filename.
+- **A file Serato adds itself:** stored as it's named (NFD), not normalized.
 
-## `check_unicode_paths`
-
-2026-11-30, Serato DJ Pro 3.3.5, Windows 11: a file named composed (NFC) and one named decomposed (NFD), each listed in the database and a crate in both forms, and another file named NFD that Serato added when the folder was dragged in.
-- Shown: each entry in its file's own form loaded that file. Each entry in the other form showed as missing, in the library and the crate. Serato matches paths exactly, as NTFS does, where serato-tools matches the two forms as one.
-- Saved: every entry kept, in its own form, in the database and the crate. The file Serato added is stored NFD, as it's named. Serato doesn't normalize paths, either when it adds a file or when it saves.
+The same day, the two checks this one replaced found the same: `check_duplicate_paths` (the same path twice, and in lower case) and `check_unicode_paths` (NFC and NFD).
 
 ## `check_usb_export`
 
-2026-11-30, exported on Windows 11 with Serato DJ Pro 3.3.5, checked in Serato DJ Pro 3.2.4 on another computer:
-- Files on the drive: all 17 expected, where expected, and no others.
-- In Serato: every item on the checklist passed. The root crate held the crates in the library's order, with its collapsed crate collapsed and its expanded one expanded, the smart crates shown as regular crates, each crate listing its tracks, the file with two spellings listed once, and every track loading and playing with its own hot cue name.
-
-2026-11-30, exported on Windows 11 with Serato DJ Pro 3.3.5, checked in Serato DJ Pro 3.2.4 on another computer, with tracks named with accents composed (NFC) and decomposed (NFD), and `Straße` beside `STRASSE`, added:
-- Files on the drive: all 21 expected, where expected, and no others. The export matched each new pair as one name (#283), so the second of each went in a subfolder.
-- In Serato: every item on the checklist passed, as in the run before. Each new track was listed, none missing, each loading its own file, by its hot cue name.
+2026-11-30, exported on Windows 11 with Serato DJ Pro 3.3.5, checked in Serato DJ Pro 3.2.4 on another computer, twice:
+- First run: all 17 expected files on the drive, and no others, and every item on the checklist passed.
+- Second run, adding tracks named with accents in NFC and NFD, and `Straße` beside `STRASSE`: all 21 expected files, and every item passed again. The export matched each new pair as one name (#283), so the second of each went in a subfolder, and each loaded its own file.
