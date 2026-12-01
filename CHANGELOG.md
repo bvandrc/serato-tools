@@ -20,25 +20,34 @@ Each release groups its changes by the part of the package they're in. Within ea
   - Track paths as Serato stores them are still `str`s, such as a track's `relpath`, but `get_track_paths()` is renamed `get_track_relpaths()`.
   - **Upgrading:** Use the new names. Most uses of a path work unchanged, such as `open()`, `os.path` functions, and f-strings. Compare a path with a `Path`, since a `Path` never equals a `str`, and wrap it in `str()` where you need a string, as for `+` or `.endswith()`.
 
+### Library / Database / Crates / USB Export
+
+- **Feature:** Support libraries on an external drive (e.g. `E:\_Serato_` or `/Volumes/USB/_Serato_`), whose track paths Serato stores relative to that drive's root rather than the home library's drive.
+  - Each database and crate finds that root from where its file is, as `track_root`, and so does a `Library`.
+  - `Library`'s methods, and `copy_crates_to_usb` given such a library, find and change its tracks there.
+
 ### USB Export
 
-- **[BREAKING]** `copy_crates_to_usb`'s arguments after `crate_files` are keyword-only, and the old names of three of them, deprecated in 6.1.0, are removed: `dest_drive_dir`, `dest_tracks_dir`, and `root_crate`.
+- **[BREAKING]** `copy_crates_to_usb`'s arguments after `crate_files` are keyword-only, and the old names of three of them, deprecated in 6.3.0, are removed: `dest_drive_dir`, `dest_tracks_dir`, and `root_crate`.
   - **Upgrading:** Pass them by name, as `dest_drive_root`, `dest_tracks_relpath`, and `dest_root_crate`.
-- **[BREAKING] Removed:** `usb_export.get_crate_files(pattern)`, deprecated in 6.1.0.
+- **[BREAKING] Removed:** `usb_export.get_crate_files(pattern)`, deprecated in 6.2.0.
   - **Upgrading:** Use `Library().find_crate_files(pattern)`.
 - **[BREAKING] Removed (CLI):** The CLI's `--drive_dir` and `--crate_matcher`, the other names of `--drive` and `--crates`.
   - **Upgrading:** Use `--drive` (or `-d`) and `--crates` (or `-c`).
 
 ### Library
 
-- **[BREAKING]** `Library.remove_track_files` requires `delete_files`, which leaving out was deprecated in 6.1.0.
+- **[BREAKING]** `Library.remove_track_files` requires `delete_files`, which leaving out was deprecated in 6.2.0.
   - **Upgrading:** Pass `delete_files=True` where you left it out, which deletes the track files, as it did without it.
+- **Fix:** `Library.rename_track_file` renames a track's stems files with it, and it and `remove_track_files` update Serato's Stems crate too.
+  - So Serato no longer separates a renamed track's stems again, or adds the old or removed track back to the library.
 - **[BREAKING]** `Library.rename_track_file` returns a `RenameTrackFileResult` rather than a list: the list as `library_files_changed`, and the files it renamed as `files_renamed`.
   - **Upgrading:** Read `.library_files_changed` where you used the list.
+- **Feature:** Add `Library.stems_crate`, the library's Stems crate.
 
 ### Database / Crates
 
-- **[BREAKING]** `get_relative_path` is only a method of a database or crate, converting a track path as that file stores it: calling it on the class was deprecated in 6.3.0. `get_full_path` is removed in favor of `get_abspath`, a method since 6.3.0.
+- **[BREAKING]** `get_relative_path` and `get_full_path` are now methods of a database or crate, converting a track path as that file stores it, rather than static methods, and `get_full_path` is renamed `get_abspath`.
   - **Upgrading:** Call them on the database or crate the path is for (`database.get_abspath(path)`), rather than on its class (`DatabaseV2.get_full_path(path)`).
 - **[BREAKING]** Renamed to say they name a field: a track's `path_key` → `path_field` (and `Track`'s argument of that name), and `TRACK_PATH_KEY` → `TRACK_PATH_FIELD`.
   - **Upgrading:** Use the new names.
@@ -50,37 +59,9 @@ Each release groups its changes by the part of the package they're in. Within ea
   - `SERATO_DIR_NAME` keeps its name.
   - `SERATO_DRIVE` is removed.
   - **Upgrading:** Import them from `serato_tools.utils.serato_dir`, under the new names. For `SERATO_DRIVE`, use `DEFAULT_SERATO_DIR.drive`.
-
-## [6.3.0] - 2026-12-01
-
-### Library / Database / Crates / USB Export
-
-- **Feature:** Support libraries on an external drive (e.g. `E:\_Serato_` or `/Volumes/USB/_Serato_`), whose track paths Serato stores relative to that drive's root rather than the home library's drive.
-  - Each database and crate finds that root from where its file is, as `track_root`, and so does a `Library`.
-  - `Library`'s methods, and `copy_crates_to_usb` given such a library, find and change its tracks there.
-  - Such a library refuses a track that isn't on its drive, raising `ValueError`, since it can only point at tracks there.
-
-### Database / Crates
-
-- **Feature:** Add `get_abspath(path)` on a database or crate, which resolves a track path as that file stores it from the file's `track_root`, as a `pathlib.Path`.
-- **Deprecated:** Calling `get_relative_path` on the class (`DatabaseV2.get_relative_path(path)`), which converts as for the home library. 7.0 makes it only a method of a database or crate.
-  - Call it on the database or crate the path is for, which converts it relative to that file's `track_root`.
-
-### Utils
-
 - **Feature:** Add `containing_serato_dir(path)` (`serato_tools.utils.serato_dir`), which finds the `_Serato_` folder that a file or folder is inside, if any.
 
-## [6.2.0] - 2026-12-01
-
-### Library
-
-- **Fix:** `Library.rename_track_file` renames the track's stems files with it, and it and `remove_track_files` update Serato's Stems crate too.
-  - So Serato keeps a renamed track's stems rather than separating them again, and no longer adds the old or removed track back to the library.
-  - `rename_track_file` raises `FileExistsError`, changing nothing, if a stems file's new name is taken.
-- **Feature:** Add `Library.stems_crate`, the library's Stems crate, which `Library.save()` saves with the rest.
-- **Docs:** Show how to have Serato analyze a track's stems again, and how Serato keeps them (`docs/stems.md`).
-
-## [6.1.0] - 2026-12-01
+## [6.3.0] - 2026-12-01
 
 ### USB Export
 
@@ -100,7 +81,8 @@ Each release groups its changes by the part of the package they're in. Within ea
   - `dest_tracks_dir` → `dest_tracks_relpath`: a folder relative to it.
   - `root_crate` → `dest_root_crate`: the crate on the drive that every exported crate goes in (optional). The CLI's `--root_crate` is unchanged.
   - The old names still work, with a `DeprecationWarning`, until 7.0.
-- **Deprecated:** `usb_export.get_crate_files(pattern)`, in favor of `Library().find_crate_files(pattern)`.
+
+## [6.2.0] - 2026-12-01
 
 ### Library
 
@@ -116,6 +98,12 @@ Each release groups its changes by the part of the package they're in. Within ea
   - For many tracks, pass `use_cached=True`, or keep one `StemsFinder`, to list each folder only once.
 - **Feature:** Add `Library.STEMS_CRATE_NAME`, the name Serato's crate order lists the Stems crate by (`Stems`).
 
+### USB Export
+
+- **Deprecated:** `usb_export.get_crate_files(pattern)`, in favor of `Library().find_crate_files(pattern)`.
+
+## [6.1.0] - 2026-12-01
+
 ### Pref Files
 
 - **Feature:** Add `CrateOrder` and `CollapsedCrates` (`serato_tools.pref_files`), which read and write Serato's crate order (`neworder.pref`) and which crates its sidebar shows collapsed (`collapsed.pref`).
@@ -125,7 +113,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 ### General
 
 - **Feature:** Every function and method that takes a file or folder path now also takes a `pathlib.Path` or any other path object, not only a `str`.
-  - The paths it gives back are still `str`s, apart from those of the functions this version adds, such as `Library.find_crate_files`, which give `pathlib.Path`s.
+  - The paths it gives back are still `str`s, apart from those of the names this version adds, such as a pref file's `filepath` and a track's `abspath`, which are `pathlib.Path`s.
 
 ### Database / Crates
 
