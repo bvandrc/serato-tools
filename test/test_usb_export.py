@@ -668,7 +668,7 @@ def test_copy_crates_to_usb_leaves_the_library_as_it_was(export: Export):
         library=library, crate_files=[crate], dest_drive_root=export.drive, dest_tracks_relpath=DEST_TRACKS
     )
 
-    assert not database.has_changed, "the Library's database still points at the local tracks"
+    assert not database.has_changed, "the Library's database still points at the source tracks"
     assert not any(c.has_changed for c in crates), "the Library's crates still point at the source tracks"
     assert {file: file.read_bytes() for file in saved} == saved, "the library's files as they were"
 
