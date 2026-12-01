@@ -41,7 +41,7 @@ def test_crates_are_the_files_crate_names_in_order():
 
 
 def test_saving_unchanged_writes_the_same_bytes(tmp_dir: str):
-    dest = os.path.join(tmp_dir, CrateOrder.LIB_FILE)
+    dest = os.path.join(tmp_dir, CrateOrder.FILENAME)
     CrateOrder(ORDER_FILE).save(dest)
     assert read_bytes(dest) == read_bytes(ORDER_FILE), "Serato's line endings kept on every OS"
 
@@ -70,7 +70,7 @@ def test_collapsed_crates_are_the_files_crate_names():
 
 
 def test_saving_unchanged_collapsed_crates_writes_the_same_bytes(tmp_dir: str):
-    dest = os.path.join(tmp_dir, CollapsedCrates.LIB_FILE)
+    dest = os.path.join(tmp_dir, CollapsedCrates.FILENAME)
     CollapsedCrates(COLLAPSED_FILE).save(dest)
     assert read_bytes(dest) == read_bytes(COLLAPSED_FILE)
 
@@ -102,7 +102,7 @@ def test_saving_collapsed_crates_writes_a_record_for_each(tmp_dir: str):
     ],
 )
 def test_collapsed_crates_refuse_a_file_unlike_seratos(tmp_dir: str, lines: list[str]):
-    path = os.path.join(tmp_dir, CollapsedCrates.LIB_FILE)
+    path = os.path.join(tmp_dir, CollapsedCrates.FILENAME)
     with open(path, "wb") as f:
         f.write("\n".join(lines).encode("utf-16-be"))
     with pytest.raises(ValueError, match="not a record per crate"):

@@ -22,7 +22,7 @@ from test.helpers.platforms import POSIX_ONLY, WINDOWS_ONLY
 @pytest.fixture
 def db_file(tmp_dir: str) -> str:
     """A copy of the test database, as its own file name."""
-    return copy_into(tmp_dir, TEST_DATABASE, DatabaseV2.LIB_FILE.name)
+    return copy_into(tmp_dir, TEST_DATABASE, DatabaseV2.FILENAME)
 
 
 # paths
@@ -814,7 +814,7 @@ def test_methods_that_save_skip_it_when_unchanged(db_file: str, file_writes: lis
     assert file_writes == ["copy"], "saved anyway when given another file"
 
     db.modify_and_save([{"field": DatabaseV2.Fields.GROUPING, "func": lambda *args: "X"}])
-    assert file_writes == ["copy", DatabaseV2.LIB_FILE.name], "changed, so saved"
+    assert file_writes == ["copy", DatabaseV2.FILENAME], "changed, so saved"
 
 
 @WINDOWS_ONLY  # paths are only case-insensitive on Windows

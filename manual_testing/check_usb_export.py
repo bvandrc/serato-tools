@@ -122,10 +122,10 @@ def build_library(library_folders: LibraryFolders) -> list[Path]:
 
     serato_dir = Path(library_folders.serato_dir)
     write_pref_file(
-        serato_dir / CrateOrder.LIB_FILE, ["[begin record]", *(f"[crate]{name}" for name in CRATES), "[end record]"]
+        serato_dir / CrateOrder.FILENAME, ["[begin record]", *(f"[crate]{name}" for name in CRATES), "[end record]"]
     )
     write_pref_file(
-        serato_dir / CollapsedCrates.LIB_FILE,
+        serato_dir / CollapsedCrates.FILENAME,
         [line for name in COLLAPSED for line in ("[begin record]", f"[playlist]{name}", "[end record]")],
     )
     return crate_files

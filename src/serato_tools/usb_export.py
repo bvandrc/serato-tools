@@ -177,7 +177,7 @@ class _UsbExport:
         if (stems_crate_file := self.library.stems_crate_file).exists():
             # at the same place in the drive's library as in this one
             dest_crates.append((Crate(stems_crate_file), stems_crate_file.relative_to(self.library.serato_dir)))
-        database = DatabaseV2(self.library.serato_dir / DatabaseV2.LIB_FILE)
+        database = DatabaseV2(self.library.serato_dir / DatabaseV2.FILENAME)
         crate_order = self._load_pref_file(CrateOrder, missing_level=logging.WARNING)
         # unlike the crate order, a library doesn't necessarily have one
         collapsed_crates = self._load_pref_file(CollapsedCrates, missing_level=logging.INFO)
@@ -196,7 +196,7 @@ class _UsbExport:
             logger.info(f"copied crate file {dest_crate_file}")
 
         # copy db file over
-        dest_db_file = self.dest_serato_dir / DatabaseV2.LIB_FILE
+        dest_db_file = self.dest_serato_dir / DatabaseV2.FILENAME
         self._export_library_file(
             database, dest_db_file, edit_track=lambda track: track.set_value(DatabaseV2.Fields.PLAYED, False)
         )
@@ -218,7 +218,7 @@ class _UsbExport:
         for folder in (Crate.LIB_DIR, SmartCrate.LIB_DIR):
             if (path := self.dest_serato_dir / folder).is_dir():
                 shutil.rmtree(path)
-        for filename in (DatabaseV2.LIB_FILE, CrateOrder.LIB_FILE, CollapsedCrates.LIB_FILE):
+        for filename in (DatabaseV2.FILENAME, CrateOrder.FILENAME, CollapsedCrates.FILENAME):
             (self.dest_serato_dir / filename).unlink(missing_ok=True)
 
     def _dest_crate_name(self, name: str) -> str:
@@ -239,14 +239,14 @@ class _UsbExport:
 
         The drive then gets no such file, and Serato lists its crates in its default order, or shows them all expanded.
         """
-        file = self.library.serato_dir / cls.LIB_FILE
+        file = self.library.serato_dir / cls.FILENAME
         if not file.is_file():
-            logger.log(missing_level, f"no {cls.LIB_FILE} to copy: {file}")
+            logger.log(missing_level, f"no {cls.FILENAME} to copy: {file}")
             return None
         try:
             return cls(file)
         except ValueError as e:
-            logger.warning(f"can't read {cls.LIB_FILE}, so not copying it: {file}: {e}")
+            logger.warning(f"can't read {cls.FILENAME}, so not copying it: {file}: {e}")
             return None
 
     def _export_library_file(
@@ -289,7 +289,7 @@ class _UsbExport:
             # first, where Serato puts it when it rewrites the drive's order file
             crates.insert(0, self.dest_root_crate)
         pref_file.crates = crates
-        dest_file = self.dest_serato_dir / pref_file.LIB_FILE
+        dest_file = self.dest_serato_dir / pref_file.FILENAME
         pref_file.save(dest_file)
         logger.info(f"copied {dest_file}")
 

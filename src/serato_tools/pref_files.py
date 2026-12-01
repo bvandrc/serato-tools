@@ -10,18 +10,18 @@ from serato_tools.utils import DEFAULT_SERATO_DIR, StrPath
 class _SeratoPrefFile:
     """One of Serato's pref files that list crates by name, read and written as lines of text.
 
-    A subclass sets `LIB_FILE`, and turns the file's lines into its own fields (`_parse`) and back (`_to_lines`).
+    A subclass sets `FILENAME`, and turns the file's lines into its own fields (`_parse`) and back (`_to_lines`).
     """
 
-    LIB_FILE: Path
-    # the subclass's file in the default library, set from LIB_FILE
+    FILENAME: str
+    # the subclass's file in the default library, set from FILENAME
     DEFAULT_FILE: Path
     # in UTF-16-BE on every OS
     _ENCODING = "utf-16-be"
 
     def __init_subclass__(cls, **kwargs: object):
         super().__init_subclass__(**kwargs)
-        cls.DEFAULT_FILE = DEFAULT_SERATO_DIR / cls.LIB_FILE
+        cls.DEFAULT_FILE = DEFAULT_SERATO_DIR / cls.FILENAME
 
     def __init__(self, file: StrPath | None = None):
         """Loads the file at `file`, the default library's by default.
@@ -62,7 +62,7 @@ class CrateOrder(_SeratoPrefFile):
     other crates, wherever it is in the list.
     """
 
-    LIB_FILE = Path("neworder.pref")
+    FILENAME = "neworder.pref"
     # how a line names a crate
     _CRATE_KEY = "[crate]"
 
@@ -90,7 +90,7 @@ class CollapsedCrates(_SeratoPrefFile):
     doesn't understand.
     """
 
-    LIB_FILE = Path("collapsed.pref")
+    FILENAME = "collapsed.pref"
     _BEGIN_RECORD, _END_RECORD = "[begin record]", "[end record]"
     # how a crate is named: [playlist] in the files Serato was seen writing, [crate] as in the crate order
     _CRATE_KEYS = ("[playlist]", "[crate]")
@@ -145,7 +145,7 @@ def main():
 
     if args.file is not None:
         # the two files' records look alike, so the file's name says which it is
-        is_collapsed = args.file.name.upper() == CollapsedCrates.LIB_FILE.name.upper()
+        is_collapsed = args.file.name.upper() == CollapsedCrates.FILENAME.upper()
         print(*(CollapsedCrates if is_collapsed else CrateOrder)(args.file).crates, sep="\n")
         return
     sections = [
