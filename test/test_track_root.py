@@ -123,6 +123,7 @@ def test_external_drive_library_tracks(drive: Path, as_mount: AsMount):
     crate.save()
 
     library = Library(serato_dir)
+    assert library.track_root == drive, "the library's root is its files'"
     library.rename_track_file(old, new)
     assert Crate(crate.filepath).get_track_relpaths() == ["Music/New.mp3", "Music/Kept.mp3"], "renamed"
 

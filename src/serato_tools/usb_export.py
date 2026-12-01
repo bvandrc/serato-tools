@@ -22,7 +22,7 @@ from serato_tools.library import Library, StemsFinder, open_crate_file, split_cr
 from serato_tools.pref_files import CollapsedCrates, CrateOrder
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.utils import StrPath, logger
-from serato_tools.utils.bin_file_base import SeratoBinFile, get_track_root
+from serato_tools.utils.bin_file_base import SeratoBinFile
 from serato_tools.utils.cli import expand_drive_letter
 from serato_tools.utils.files import (
     copy_if_changed,
@@ -113,9 +113,6 @@ class _UsbExport:
         delete_unused_tracks: bool,
     ):
         self.library: Final = library
-        # the folder the library's track paths are relative to, the root of the drive it's on, which every file of one
-        # library shares, so the export matches tracks by their stored paths and finds their files from it
-        self.src_track_root: Final = get_track_root(library.serato_dir)
 
         self.dest_drive_root: Final = Path(dest_drive_root)
         if not self.dest_drive_root.is_dir():
@@ -310,8 +307,10 @@ class _UsbExport:
         for track_path, dest_relpath in self.dest_paths.items():
             dest_sources.setdefault(dest_relpath, track_path)
 
+        # every file of one library shares its track root, so each track's file is found from its path as stored
+        track_root = self.library.track_root
         for dest_relpath, track_path in tqdm(dest_sources.items(), desc="Copying tracks", unit="track"):
-            src_path = self.src_track_root / track_path
+            src_path = track_root / track_path
             dest_path = self.dest_drive_root / dest_relpath
             # kept whether or not it's copied now, as a track missing from the library still is
             meant_to_hold.add(dest_path)
@@ -331,7 +330,7 @@ class _UsbExport:
                 meant_to_hold.update(dest_stems.find(dest_path))
 
         if dest_sources and len(not_found) == len(dest_sources):
-            uniq_dirs = sorted({str((self.src_track_root / d).parent) for d in self.dest_paths})
+            uniq_dirs = sorted({str((track_root / d).parent) for d in self.dest_paths})
             raise FileNotFoundError("none of the tracks were found, in these folders:\n    " + "\n    ".join(uniq_dirs))
 
         for n in not_found:
