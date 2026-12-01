@@ -282,11 +282,15 @@ class Library:
         """Renames the file and its stems files, and points the database and crates at the new path, so the track isn't
         missing in Serato, and keeps its stems.
 
+        Returns the files renamed, and the library files that held the track, so were changed (see
+        RenameTrackFileResult). Only those are saved, or, inside `batch()`, left for it to save once.
+
         Each stems file (see `find_stems_files`) is renamed for `dest`, keeping its version: `A.1.2.serato-stems` becomes
         `B.1.2.serato-stems` beside `B.mp3`, since Serato finds a track's stems only by name, and otherwise separates
-        them again. Returns the files renamed, and the library files that held the track, so were changed (see
-        RenameTrackFileResult). Only those are saved, or, inside `batch()`, left for it to save once. Raises
-        FileExistsError, changing nothing, if a different file already exists at `dest` or at a stems file's new name.
+        them again.
+
+        Raises FileExistsError, changing nothing, if a different file already exists at `dest` or at a stems file's new
+        name.
         """
         src_path, dest_path = Path(src), Path(dest)
         # listed afresh, rather than with the cached finder, which may not have seen a stems file Serato added since
