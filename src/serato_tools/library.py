@@ -348,7 +348,7 @@ class Library:
         str_tracks = path_keys(tracks)
         # converted and checked before any file is written, so a value the database can't hold changes nothing
         db_values = {
-            DatabaseV2.get_relative_path(filepath).upper(): props.to_db_values(tags)
+            path_match_key(DatabaseV2.get_relative_path(filepath)): props.to_db_values(tags)
             for filepath, tags in str_tracks.items()
         }
         for values in db_values.values():
@@ -359,8 +359,8 @@ class Library:
         found: set[str] = set()
 
         def set_values(track: SeratoBinFile.Track) -> SeratoBinFile.Track:
-            # matched by case, as modify_tracks matches `files`
-            relpath = track.relpath.upper()
+            # matched as modify_tracks matches `files`
+            relpath = path_match_key(track.relpath)
             found.add(relpath)
             for field, value in db_values[relpath].items():
                 track.set_value(field, value)
@@ -368,7 +368,7 @@ class Library:
 
         changed = self.database.modify_tracks(set_values, files=str_tracks)
         for filepath in str_tracks:
-            if DatabaseV2.get_relative_path(filepath).upper() not in found:
+            if path_match_key(DatabaseV2.get_relative_path(filepath)) not in found:
                 logger.warning(f"track isn't in the database, so only its file's tags were set: {filepath}")
         if changed:
             self._save_unless_batching(self.database)

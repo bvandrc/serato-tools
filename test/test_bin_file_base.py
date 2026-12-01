@@ -412,6 +412,20 @@ def test_remove_tracks():
     assert db.get_track_paths() == paths[3:]
 
 
+def test_remove_tracks_matches_a_path_in_another_unicode_normalization():
+    # macOS gives a name with its accents decomposed, while the database usually holds it composed
+    composed, decomposed = (
+        "Music/Caf\N{LATIN SMALL LETTER E WITH ACUTE}.mp3",
+        "Music/Cafe\N{COMBINING ACUTE ACCENT}.mp3",
+    )
+    db = DatabaseV2(TEST_DATABASE)
+    paths = db.get_track_paths()
+    db._entries.append((DatabaseV2.Fields.TRACK, [(DatabaseV2.Fields.FILE_PATH, composed)]))
+
+    assert db.remove_tracks([decomposed]) is True
+    assert db.get_track_paths() == paths
+
+
 def test_remove_duplicates():
     db = DatabaseV2("test/data/database_v2_duplicates.bin")
     assert db.__str__() == read_text("test/data/database_v2_duplicates_output.txt"), "original"

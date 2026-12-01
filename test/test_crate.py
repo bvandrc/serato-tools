@@ -42,10 +42,11 @@ def test_add_tracks():
     assert crate.__str__() == expected, "track added"
 
 
-def test_add_tracks_skips_a_track_already_there_in_another_case(new_crate: Crate):
-    new_crate.add_tracks(["/music/A.mp3"])
-    new_crate.add_tracks(["/MUSIC/a.MP3", "/music/B.mp3", "/music/b.mp3"])
-    assert new_crate.get_track_paths() == ["music/A.mp3", "music/B.mp3"], "each as first added"
+def test_add_tracks_skips_a_track_already_there_in_another_case_or_normalization(new_crate: Crate):
+    composed, decomposed = "Caf\N{LATIN SMALL LETTER E WITH ACUTE}.mp3", "Cafe\N{COMBINING ACUTE ACCENT}.mp3"
+    new_crate.add_tracks(["/music/A.mp3", f"/music/{composed}"])
+    new_crate.add_tracks(["/MUSIC/a.MP3", "/music/B.mp3", "/music/b.mp3", f"/music/{decomposed}"])
+    assert new_crate.get_track_paths() == ["music/A.mp3", f"music/{composed}", "music/B.mp3"], "each as first added"
 
 
 def test_add_tracks_from_dir(new_crate: Crate, tmp_dir: str):
