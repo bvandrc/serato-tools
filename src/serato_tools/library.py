@@ -483,12 +483,11 @@ def split_crate_name(name: str) -> list[str]:
 def _renamed_stems_file(stems_file: Path, track: Path, dest: Path) -> Path:
     """Where the stems file of the track at `track` goes when the track is renamed to `dest`: beside it, named for it,
     with the same version and extension."""
-    name = stems_file.name[: -len(STEMS_EXTENSION)]
     # its version, unless it's named without one, as the track: A.1.2.serato-stems belongs to A.mp3 by its version,
     # but to A.1.2.mp3 without one
-    versioned = _VERSIONED_STEMS_NAME.fullmatch(name)
+    versioned = _VERSIONED_STEMS_NAME.fullmatch(stems_file.stem)
     version = versioned[2] if versioned and path_match_key(versioned[1]) == path_match_key(track.stem) else ""
-    return dest.with_name(dest.stem + version + stems_file.name[-len(STEMS_EXTENSION) :])
+    return dest.with_name(dest.stem + version + stems_file.suffix)
 
 
 class StemsFinder:
