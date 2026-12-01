@@ -13,4 +13,4 @@ Each run of a manual check (see [README.md](README.md)): its date, version, Sera
 
 ## `check_usb_export`
 
-2026-11-30, on 6.0.3, exported with Serato DJ Pro 3.3.5, checked in Serato DJ Pro 3.2.4 on another computer: all 15 expected files on the drive, and no others, with the earlier export's crate and collapsed crates replaced and its History kept, and every item on the checklist passed.
+2026-12-01, on 6.0.3, exported with Serato DJ Pro 3.3.5, checked in Serato DJ Pro 3.2.4 on another computer: all 15 expected files on the drive, and no others, with the earlier export's crate and collapsed crates replaced and its History kept, and every item on the checklist passed.
