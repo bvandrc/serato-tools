@@ -257,7 +257,9 @@ def test_rename_track_file(folders: LibraryFolders, file_writes: list[str]):
     assert track_paths(crates["Smart.scrate"]) == [new_path], "smart crate path updated"
     assert library.stems_crate is not None
     assert track_paths(library.stems_crate) == [new_path], "Stems crate path updated"
-    assert library.stems_crate not in library.crates, "the Stems crate kept apart from the user's crates"
+    assert library.stems_crate.filepath not in [c.filepath for c in library.crates], (
+        "the Stems crate kept apart from the user's crates"
+    )
 
     with mock.patch.object(SeratoBinFile, "__init__", autospec=True, side_effect=SeratoBinFile.__init__) as parse:
         library.rename_track_file(dest, src)
