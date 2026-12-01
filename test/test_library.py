@@ -239,14 +239,15 @@ def test_rename_track_file(folders: LibraryFolders, file_writes: list[str]):
     file_writes.clear()
 
     library = Library(folders.serato_dir)
-    changed = library.rename_track_file(src, dest)
+    result = library.rename_track_file(src, dest)
 
     assert dest.exists(), "file at its new path"
     assert not src.exists(), "file gone from its old path"
+    assert result.files_renamed == {src: dest}, "the track's file, with no stems files to rename"
     assert sorted(file_writes) == sorted([DatabaseV2.FILENAME, "With.crate", "Smart.scrate", "Stems.crate"]), (
         "only those with it"
     )
-    assert sorted(changed) == file_paths_named(library, file_writes), "returns those files"
+    assert sorted(result.library_files_changed) == file_paths_named(library, file_writes), "returns those files"
     old_path, new_path = home_relpath(src), home_relpath(dest)
     db_paths = track_paths(library.database)
     assert new_path in db_paths, "db path updated"
@@ -307,15 +308,73 @@ def test_rename_track_file_refuses_to_overwrite(
     assert home_relpath(src) in track_paths(DatabaseV2(folders.db_file)), "db unchanged"
 
 
+@pytest.mark.parametrize(
+    "track, dest, stems, renamed",
+    [
+        pytest.param(
+            "Old.mp3",
+            "New.mp3",
+            ["Old.1.2.serato-stems", "OLD.2.0.SERATO-STEMS", "Old.serato-stems"],
+            ["New.1.2.serato-stems", "New.2.0.SERATO-STEMS", "New.serato-stems"],
+            id="each version and extension kept, whatever its case",
+        ),
+        # its stems file named for it without a version, which would be Old.mp3's with one
+        pytest.param("Old.1.2.mp3", "New.mp3", ["Old.1.2.serato-stems"], ["New.serato-stems"], id="no version"),
+        pytest.param(
+            "Old.mp3",
+            os.path.join("Moved", "New.mp3"),
+            ["Old.1.2.serato-stems"],
+            [os.path.join("Moved", "New.1.2.serato-stems")],
+            id="to another folder",
+        ),
+    ],
+)
+def test_rename_track_file_renames_its_stems_files(
+    folders: LibraryFolders, track: str, dest: str, stems: list[str], renamed: list[str]
+):
+    src, dest_path = folders.make_track(track), folders.music_path(dest)
+    dest_path.parent.mkdir(exist_ok=True)
+    stems_files = list(map(folders.make_track, stems))
+    other = folders.make_track("Other.1.2.serato-stems")
+    library = Library(folders.serato_dir)
+    assert library.find_stems_files(src, use_cached=True) == sorted(stems_files)
+
+    result = library.rename_track_file(src, dest_path)
+
+    renamed_files = list(map(folders.music_path, renamed))
+    assert all(map(Path.exists, renamed_files)), "stems files at their new names"
+    assert not any(map(Path.exists, stems_files)), "and gone from their old ones"
+    assert other.exists(), "another track's stems file left as it was"
+    assert result.files_renamed == dict(zip([src, *stems_files], [dest_path, *renamed_files], strict=True)), (
+        "the track's file, then its stems files"
+    )
+    assert library.find_stems_files(dest_path, use_cached=True) == sorted(renamed_files), "a cached lookup sees them"
+
+
+def test_rename_track_file_refuses_to_overwrite_a_stems_file(folders: LibraryFolders, file_writes: list[str]):
+    src, dest = folders.make_track("Old.mp3"), folders.music_path("New.mp3")
+    stems = folders.make_track("Old.1.2.serato-stems")
+    taken = folders.make_track("New.1.2.serato-stems")
+    folders.add_to_database(src)
+    file_writes.clear()
+
+    with pytest.raises(FileExistsError, match=re.escape(str(taken))):
+        Library(folders.serato_dir).rename_track_file(src, dest)
+
+    assert src.exists(), "the track left in place"
+    assert stems.exists(), "its stems file left in place"
+    assert file_writes == [], "nothing saved"
+
+
 def test_rename_track_file_not_in_the_library(folders: LibraryFolders, file_writes: list[str]):
     src, dest = folders.make_track("Unimported.mp3"), folders.music_path("New.mp3")
     file_writes.clear()
 
-    changed = Library(folders.serato_dir).rename_track_file(src, dest)
+    result = Library(folders.serato_dir).rename_track_file(src, dest)
 
     assert dest.exists(), "file still at its new path"
     assert not src.exists(), "file still gone from its old path"
-    assert changed == [], "no library file changed"
+    assert result.library_files_changed == [], "no library file changed"
     assert file_writes == [], "nothing saved"
 
 
@@ -884,6 +943,8 @@ def test_methods_take_str_paths_and_return_paths(folders: LibraryFolders):
 
     assert library.set_db_track_tags(str(track), title="A Title").files_written == [track]
     assert library.delete_analysis([str(track)]).files_written == [track]
-    assert library.rename_track_file(str(track), str(renamed)) == [folders.db_file]
+    result = library.rename_track_file(str(track), str(renamed))
+    assert result.files_renamed == {track: renamed}
+    assert result.library_files_changed == [folders.db_file]
     assert home_relpath(renamed) in track_paths(library.database), "renamed in the database"
     assert library.remove_track_files([str(renamed)], delete_files=True).files_deleted == [renamed]

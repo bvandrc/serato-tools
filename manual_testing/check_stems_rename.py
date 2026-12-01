@@ -4,11 +4,12 @@
 A stems file holds no track name or path (its chunks are a header and one per stem), so Serato can only find one by
 its name. The tracks, each separated first by dragging it onto Serato's Stems crate, then changed with Serato closed:
 - Unchanged: to compare with, showing how a track whose stems Serato finds looks.
-- Stems left behind: renamed with `rename_track_file`, which leaves its stems files under the old name, and the Stems
-  crate pointing at it, as `rename_track_file` did before #276.
+- Stems left behind: renamed, leaving its stems files under the old name, and the Stems crate pointing at it, as
+  `rename_track_file` did before #257 and #276.
 - Stems renamed too: its stems files renamed with it, keeping their version, but the Stems crate left as it was.
 - Stems left behind, Stems crate too, and Stems renamed, Stems crate too: as the two above, with the Stems crate
-  pointed at the new path as well, to show whether the Stems crate matters.
+  pointed at the new path as well, to show whether the Stems crate matters. The second is what `rename_track_file`
+  does now.
 - Removed: removed from the database and crates with `remove_track_files`, leaving its file and stems, and left in the
   Stems crate, as `remove_track_files` did before #276.
 
@@ -99,14 +100,16 @@ def stems_used(log: str, path: Path) -> str:
     return "not loaded, by the log"
 
 
-def rename_with_stems(library: Library, title: str):
-    """Renames the track with `rename_track_file`, then its stems files, keeping their version: `A.1.2.serato-stems`
-    becomes `B.1.2.serato-stems` beside `B.mp3`."""
-    src, dest = track_file(title), renamed_file(title)
-    stems = library.find_stems_files(src)
-    library.rename_track_file(src, dest)
-    for path in stems:
-        path.rename(dest.with_name(dest.stem + path.name[len(src.stem) :]))
+def rename(library: Library, title: str, *, stems: bool, stems_crate: bool):
+    """Renames the track with `rename_track_file`, then undoes the part of it that `stems` or `stems_crate` leaves out:
+    renaming its stems files, and pointing the Stems crate at its new path, as it did before #257 and #276."""
+    result = library.rename_track_file(track_file(title), renamed_file(title))
+    if not stems:
+        for old, new in list(result.files_renamed.items())[1:]:
+            new.rename(old)
+    if not stems_crate:
+        assert library.stems_crate is not None
+        library.stems_crate.change_track_path(renamed_file(title), track_file(title))
 
 
 def check():
@@ -145,16 +148,13 @@ def check():
     results += [f"Before, {line}" for line in describe_library(library)]
 
     with library.batch():
-        library.rename_track_file(track_file(LEFT_BEHIND), renamed_file(LEFT_BEHIND))
-        rename_with_stems(library, RENAMED)
-        library.rename_track_file(track_file(LEFT_BEHIND_WITH_CRATE), renamed_file(LEFT_BEHIND_WITH_CRATE))
-        rename_with_stems(library, RENAMED_WITH_CRATE)
+        rename(library, LEFT_BEHIND, stems=False, stems_crate=False)
+        rename(library, RENAMED, stems=True, stems_crate=False)
+        rename(library, LEFT_BEHIND_WITH_CRATE, stems=False, stems_crate=True)
+        rename(library, RENAMED_WITH_CRATE, stems=True, stems_crate=True)
         library.remove_track_files([track_file(REMOVED)], delete_files=False)
-        # put back as it was before #276 for the tracks whose Stems crate is left as it was, since rename_track_file and
-        # remove_track_files change it now
+        # put back in the Stems crate, which remove_track_files has removed it from since #276
         assert library.stems_crate is not None
-        for title in (LEFT_BEHIND, RENAMED):
-            library.stems_crate.change_track_path(renamed_file(title), track_file(title))
         library.stems_crate.add_tracks([track_file(REMOVED)])
     renamed_stems = stems_files()
     results += [f"Changed, {line}" for line in describe_library(library)]
