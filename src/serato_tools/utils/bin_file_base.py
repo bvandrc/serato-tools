@@ -51,7 +51,7 @@ def get_track_root(file: StrPath) -> Path:
     return Path(serato_dir.drive, os.sep)
 
 
-def _relpath_str(filepath: StrPath, root: str) -> str:
+def _relpath_str(filepath: StrPath, root: StrPath) -> str:
     """`filepath` as Serato stores a track path: relative to `root`, and `/`-separated.
 
     A path outside `root` just has its drive dropped.
@@ -65,7 +65,7 @@ def _relpath_str(filepath: StrPath, root: str) -> str:
     return os.path.splitdrive(path)[1].replace(os.path.sep, "/").lstrip("/")
 
 
-def _abspath_str(filepath: StrPath, root: str) -> str:
+def _abspath_str(filepath: StrPath, root: StrPath) -> str:
     """The absolute, normalized form of a track path, as a `str`: kept if it has a drive or UNC share, otherwise
     resolved from `root`."""
     # strings rather than Path, which costs far more per track and doesn't collapse ".." as normpath does
