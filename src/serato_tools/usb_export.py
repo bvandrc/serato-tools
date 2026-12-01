@@ -27,7 +27,7 @@ from serato_tools.utils import (
     StrPath,
     logger,
 )
-from serato_tools.utils.bin_file_base import SeratoBinFile
+from serato_tools.utils.bin_file_base import SeratoBinFile, get_track_path_root
 from serato_tools.utils.cli import expand_drive_letter
 from serato_tools.utils.files import (
     copy_if_changed,
@@ -70,8 +70,8 @@ def copy_crates_to_usb(
     - The database, stems crate, crate order, and collapsed crates are `library`'s, the default library if not given,
       as saved in its folder: call `library.save()` first to export changes it holds that aren't saved. The export
       changes only the copies it writes to the drive, never `library` or its files.
-    - `library` can be on an external drive: each crate's tracks are found from the root of the drive its library is
-      on, where Serato stores them relative to.
+    - `library` can be on an external drive: its tracks are found from the root of that drive, where Serato stores them
+      relative to.
     """
     _UsbExport(
         library=library or Library(DEFAULT_SERATO_DIR),
@@ -117,6 +117,9 @@ class _UsbExport:
         delete_unused_tracks: bool,
     ):
         self.library: Final = library
+        # the folder the library's track paths are relative to, the root of the drive it's on, which every file of one
+        # library shares, so the export matches tracks by their stored paths and finds their files from it
+        self.local_track_path_root: Final = get_track_path_root(library.serato_dir)
 
         self.dest_drive_root: Final = Path(dest_drive_root)
         if not self.dest_drive_root.is_dir():
@@ -146,10 +149,9 @@ class _UsbExport:
         )
         # the names of the exported crates on the drive, and of every crate they're subcrates of
         self.dest_crate_names: Final = frozenset(self._with_parent_crates(c.dest_name for c in self.crates))
-        # where on the drive each track goes, relative to its root, by the track's absolute path: a crate stores its
-        # tracks' paths relative to the drive its library is on, which may not be the home library's
+        # where on the drive each track goes, relative to its root, by its path as Serato stores it
         self.dest_paths: Final[Mapping[str, str]] = self._dest_track_paths(
-            [path for c in self.crates for path in self._track_abspaths(c.crate)], dest_tracks_relpath
+            [os.path.normpath(p) for c in self.crates for p in c.crate.get_track_relpaths()], dest_tracks_relpath
         )
 
         # checked before anything is written, so deleting what the export doesn't hold deletes only unused tracks
@@ -261,12 +263,10 @@ class _UsbExport:
 
         `edit_track` makes any other change to each track kept. `dest_file`'s folder must already exist.
         """
-        root = os.fspath(file.track_path_root)
-        file.filter_tracks(lambda track: self._track_abspath(root, track.relpath) in self.dest_paths)
+        file.filter_tracks(lambda track: os.path.normpath(track.relpath) in self.dest_paths)
 
         def move_track(track: SeratoBinFile.Track) -> SeratoBinFile.Track:
-            # already relative to the drive the copy goes on, which set_path keeps as it is
-            track.set_path(self.dest_paths[self._track_abspath(root, track.relpath)])
+            track.set_path(self.dest_paths[os.path.normpath(track.relpath)])
             if edit_track is not None:
                 edit_track(track)
             return track
@@ -315,7 +315,7 @@ class _UsbExport:
             dest_sources.setdefault(dest_relpath, track_path)
 
         for dest_relpath, track_path in tqdm(dest_sources.items(), desc="Copying tracks", unit="track"):
-            src_path = Path(track_path)
+            src_path = self.local_track_path_root / track_path
             dest_path = self.dest_drive_root / dest_relpath
             # kept whether or not it's copied now, as a track missing from the library still is
             meant_to_hold.add(dest_path)
@@ -335,7 +335,7 @@ class _UsbExport:
                 meant_to_hold.update(dest_stems.find(dest_path))
 
         if dest_sources and len(not_found) == len(dest_sources):
-            uniq_dirs = sorted({str(Path(p).parent) for p in self.dest_paths})
+            uniq_dirs = sorted({str((self.local_track_path_root / d).parent) for d in self.dest_paths})
             raise FileNotFoundError("none of the tracks were found, in these folders:\n    " + "\n    ".join(uniq_dirs))
 
         for n in not_found:
@@ -356,24 +356,8 @@ class _UsbExport:
         remove_empty_folders(self.dest_tracks_path)
 
     @staticmethod
-    def _track_abspaths(file: SeratoBinFile) -> list[str]:
-        """The absolute path of each of `file`'s tracks, as `_track_abspath` gives it, reading its root once."""
-        root = os.fspath(file.track_path_root)
-        return [_UsbExport._track_abspath(root, relpath) for relpath in file.get_track_relpaths()]
-
-    @staticmethod
-    def _track_abspath(root: str, relpath: str) -> str:
-        """The absolute path of a track stored as `relpath` in a file whose `track_path_root` is `root`, as a `str`.
-
-        The same path as the track's `abspath`, without its `Path`, which for every track of every exported file made the
-        export a quarter slower.
-        """
-        # join keeps a path with its own drive, as abspath does
-        return os.path.normpath(os.path.join(root, relpath))  # noqa: PTH118
-
-    @staticmethod
     def _dest_track_paths(track_paths: list[str], dest_tracks_relpath: StrPath) -> dict[str, str]:
-        """Where on the drive each of `track_paths`, absolute paths, goes, relative to the drive's root.
+        """Where on the drive each of `track_paths` goes, relative to its root, by its path as Serato stores it.
 
         Each goes in `dest_tracks_relpath`, unless an earlier one has its filename, when it goes in a subfolder named after
         its own folder. Paths that differ only in case, which Serato keeps as separate tracks, are one file, so they go
