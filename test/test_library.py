@@ -21,6 +21,7 @@ from serato_tools.utils.track_tags import GeobKeys
 
 from test.helpers.bin_files import LibraryFolders
 from test.helpers.files import mock_files
+from test.helpers.platforms import MACOS_ONLY, NOT_MACOS
 from test.helpers.track_tags import copy_mp3, copy_mp3_without_cues, has_tags_v1
 
 if TYPE_CHECKING:
@@ -222,11 +223,15 @@ def test_find_stems_files(folders: LibraryFolders, files: list[str], found: list
     assert library.find_stems_files(track, use_cached=True) == library.find_stems_files(track), "same when cached"
 
 
-def test_find_stems_files_named_in_another_unicode_normalization(folders: LibraryFolders):
-    # a macOS drive lists names decomposed, while the library's paths are usually composed
+@pytest.mark.parametrize(
+    "matches", [pytest.param(True, marks=MACOS_ONLY, id="macOS"), pytest.param(False, marks=NOT_MACOS, id="not macOS")]
+)
+def test_find_stems_files_named_in_another_unicode_normalization_only_on_macos(folders: LibraryFolders, matches: bool):
+    # a macOS drive lists names decomposed, while the library's paths are usually composed; other OSes keep the two
+    # as two files
     stems = folders.make_track("Cafe\N{COMBINING ACUTE ACCENT}.1.2.serato-stems")
     track = folders.music_path("Caf\N{LATIN SMALL LETTER E WITH ACUTE}.mp3")
-    assert Library(folders.serato_dir).find_stems_files(track) == [stems]
+    assert Library(folders.serato_dir).find_stems_files(track) == ([stems] if matches else [])
 
 
 def test_find_stems_files_cached_lists_each_folder_once(folders: LibraryFolders):

@@ -9,6 +9,7 @@ from serato_tools.utils import StrPath
 from test.helpers.bin_files import MP3_FILENAMES, TEST_CRATE, TRACKS_DIR
 from test.helpers.cli import cli_args
 from test.helpers.files import copy_into, mock_files
+from test.helpers.platforms import MACOS_ONLY, NOT_MACOS
 
 # the test crate parsed, as its __str__ prints it
 TEST_CRATE_TXT_FILE = Path("test/data/crate.txt")
@@ -44,18 +45,23 @@ def test_add_tracks():
     assert crate.__str__() == expected, "track added"
 
 
-def test_add_tracks_skips_a_track_already_there_in_another_case_or_normalization(new_crate: Crate):
-    composed, decomposed = "Caf\N{LATIN SMALL LETTER E WITH ACUTE}.mp3", "Cafe\N{COMBINING ACUTE ACCENT}.mp3"
+def test_add_tracks_skips_a_track_already_there_in_another_case(new_crate: Crate):
     sharp_s = "Stra\N{LATIN SMALL LETTER SHARP S}e.mp3"
-    new_crate.add_tracks(["/music/A.mp3", f"/music/{composed}", f"/music/{sharp_s}"])
-    new_crate.add_tracks(["/MUSIC/a.MP3", "/music/B.mp3", "/music/b.mp3", f"/music/{decomposed}", "/music/STRASSE.mp3"])
-    assert new_crate.get_track_relpaths() == [
-        "music/A.mp3",
-        f"music/{composed}",
-        f"music/{sharp_s}",
-        "music/B.mp3",
-        "music/STRASSE.mp3",
-    ], "each as first added, and STRASSE added, as filesystems keep it apart from Straße"
+    new_crate.add_tracks(["/music/A.mp3", f"/music/{sharp_s}"])
+    new_crate.add_tracks(["/MUSIC/a.MP3", "/music/B.mp3", "/music/b.mp3", "/music/STRASSE.mp3"])
+    assert new_crate.get_track_relpaths() == ["music/A.mp3", f"music/{sharp_s}", "music/B.mp3", "music/STRASSE.mp3"], (
+        "each as first added, and STRASSE added, as filesystems keep it apart from Straße"
+    )
+
+
+@pytest.mark.parametrize(
+    "matches", [pytest.param(True, marks=MACOS_ONLY, id="macOS"), pytest.param(False, marks=NOT_MACOS, id="not macOS")]
+)
+def test_add_tracks_skips_a_track_already_there_in_another_normalization_only_on_macos(new_crate: Crate, matches: bool):
+    composed, decomposed = "Caf\N{LATIN SMALL LETTER E WITH ACUTE}.mp3", "Cafe\N{COMBINING ACUTE ACCENT}.mp3"
+    new_crate.add_tracks([f"/music/{composed}"])
+    new_crate.add_tracks([f"/music/{decomposed}"])
+    assert new_crate.get_track_relpaths() == [f"music/{composed}"] + ([] if matches else [f"music/{decomposed}"])
 
 
 def test_add_tracks_from_dir(new_crate: Crate, tmp_path: Path):

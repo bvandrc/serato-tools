@@ -7,6 +7,7 @@ Internal to the package, not part of its API: these names can change in any rele
 import filecmp
 import os
 import shutil
+import sys
 import unicodedata
 from collections.abc import Iterable
 from pathlib import Path
@@ -15,6 +16,9 @@ from serato_tools.utils import logger
 
 # how far apart, in seconds, a file's and its copy's modification times can be: FAT32 stores them to 2 seconds
 _COPY_MTIME_TOLERANCE = 2
+
+# APFS and HFS+ match a name in either Unicode normalization, where NTFS, FAT32, exFAT, and Linux's filesystems don't
+_OS_IGNORES_NORMALIZATION = sys.platform == "darwin"
 
 
 def copy_if_changed(src_path: Path, dest_path: Path) -> bool:
@@ -55,10 +59,14 @@ def _stat_or_none(path: Path) -> os.stat_result | None:
         return None
 
 
-def path_match_key(path: str | Path) -> str:
-    """`path` as filesystems compare paths, ignoring case and Unicode normalization, for matching it against others."""
-    # macOS lists an HFS+ drive's filenames decomposed (NFD), while paths from elsewhere are usually composed
-    path = unicodedata.normalize("NFC", str(path))
+def path_match_key(path: str | Path, *, any_normalization: bool = _OS_IGNORES_NORMALIZATION) -> str:
+    """`path` as filesystems compare paths, for matching it against others: ignoring case, and Unicode normalization
+    only with `any_normalization`, by default on macOS, whose filesystems ignore it.
+    """
+    path = str(path)
+    if any_normalization:
+        # macOS lists an HFS+ drive's filenames decomposed (NFD), while paths from elsewhere are usually composed
+        path = unicodedata.normalize("NFC", path)
     upper = path.upper()
     # upper() never shortens a string, so the same length means no letter became several, as `ß` becomes `SS`: the
     # common case, kept fast
@@ -71,16 +79,17 @@ def path_match_key(path: str | Path) -> str:
 def files_not_in(folder: Path, keep: Iterable[Path]) -> list[Path]:
     """The paths of the files under `folder` that aren't in `keep`.
 
-    Paths are compared as a drive compares them, ignoring case and Unicode normalization, so a file in `keep` under a
-    name differing only in those isn't listed.
+    Paths are compared ignoring case and Unicode normalization, on any OS, so a file in `keep` under a name differing
+    only in those isn't listed.
     """
-    # path_match_key errs toward a match, so a file is at worst kept when it isn't needed, never deleted when it is
-    keep_keys = set(map(path_match_key, keep))
+    # either normalization, as the drive may be used on macOS: at worst a file is kept when it isn't needed, never
+    # deleted when it is
+    keep_keys = {path_match_key(path, any_normalization=True) for path in keep}
     return [
         path
         for dirpath, _, filenames in folder.walk()
         for filename in filenames
-        if path_match_key(path := dirpath / filename) not in keep_keys
+        if path_match_key(path := dirpath / filename, any_normalization=True) not in keep_keys
     ]
 
 

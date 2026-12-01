@@ -21,7 +21,7 @@ from serato_tools.utils import StrPath, cli, files
 from test.helpers.bin_files import LibraryFolders
 from test.helpers.cli import cli_args
 from test.helpers.files import copy_into, mock_files
-from test.helpers.platforms import POSIX_ONLY, WINDOWS_ONLY
+from test.helpers.platforms import NOT_MACOS, POSIX_ONLY, WINDOWS_ONLY
 
 # the folder on the drive the tests export tracks to
 DEST_TRACKS = "Tracks"
@@ -462,6 +462,18 @@ def test_copy_crates_to_usb_puts_a_track_named_as_another_but_for_its_normalizat
     export.copy_to_drive([export.make_crate("House", tracks)])
 
     assert export.on_drive(DEST_TRACKS, "M2", decomposed).read_bytes() == b"m2"
+
+
+@NOT_MACOS
+def test_copy_crates_to_usb_copies_each_of_two_files_in_one_folder_named_but_for_their_normalization(export: Export):
+    # two files on this OS, which go in different folders on the drive, as macOS would see them as one
+    composed, decomposed = "Caf\N{LATIN SMALL LETTER E WITH ACUTE}.mp3", "Cafe\N{COMBINING ACUTE ACCENT}.mp3"
+    tracks = [export.make_track(f"M/{composed}", b"composed"), export.make_track(f"M/{decomposed}", b"decomposed")]
+
+    export.copy_to_drive([export.make_crate("House", tracks)])
+
+    assert export.on_drive(DEST_TRACKS, composed).read_bytes() == b"composed"
+    assert export.on_drive(DEST_TRACKS, "M", decomposed).read_bytes() == b"decomposed"
 
 
 def test_copy_crates_to_usb_puts_tracks_that_only_match_when_a_letter_becomes_several_side_by_side(export: Export):

@@ -16,7 +16,7 @@ from serato_tools.utils.bin_file_base import DataTypeError, DeeplyNestedListErro
 
 from test.helpers.bin_files import MP3_FILENAMES, TEST_CRATE, TEST_DATABASE, TEST_SMART_CRATE, TRACKS_DIR
 from test.helpers.files import copy_into, mock_files
-from test.helpers.platforms import POSIX_ONLY, WINDOWS_ONLY
+from test.helpers.platforms import MACOS_ONLY, NOT_MACOS, POSIX_ONLY, WINDOWS_ONLY
 
 
 @pytest.fixture
@@ -411,8 +411,12 @@ def test_remove_tracks():
     assert db.get_track_relpaths() == paths[3:]
 
 
-def test_remove_tracks_matches_a_path_in_another_unicode_normalization():
-    # macOS gives a name with its accents decomposed, while the database usually holds it composed
+@pytest.mark.parametrize(
+    "matches", [pytest.param(True, marks=MACOS_ONLY, id="macOS"), pytest.param(False, marks=NOT_MACOS, id="not macOS")]
+)
+def test_remove_tracks_matches_a_path_in_another_unicode_normalization_only_on_macos(matches: bool):
+    # macOS gives a name with its accents decomposed, while the database usually holds it composed; other OSes keep
+    # the two as two files
     composed, decomposed = (
         "Music/Caf\N{LATIN SMALL LETTER E WITH ACUTE}.mp3",
         "Music/Cafe\N{COMBINING ACUTE ACCENT}.mp3",
@@ -421,8 +425,8 @@ def test_remove_tracks_matches_a_path_in_another_unicode_normalization():
     paths = db.get_track_relpaths()
     db._entries.append((DatabaseV2.Fields.TRACK, [(DatabaseV2.Fields.FILE_PATH, composed)]))
 
-    assert db.remove_tracks([decomposed]) is True
-    assert db.get_track_relpaths() == paths
+    assert db.remove_tracks([decomposed]) is matches
+    assert db.get_track_relpaths() == (paths if matches else [*paths, composed])
 
 
 def test_remove_tracks_keeps_a_path_that_only_matches_when_a_letter_becomes_several():

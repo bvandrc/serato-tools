@@ -5,8 +5,8 @@ export, inside a root crate, covers:
 - Crates and subcrates, a smart crate, and a smart subcrate, which the export writes as regular crates.
 - The library's crate order, which isn't alphabetical, and its collapsed crates: one parent collapsed, one expanded.
 - Tracks that share a filename, in the same case and in others, which the export puts in subfolders. Among them are
-  names with accents composed (NFC) and decomposed (NFD). `Straße` beside `STRASSE` isn't one: every filesystem keeps
-  them apart, so both go at the top (#283).
+  names with accents composed (NFC) and decomposed (NFD), which the export matches as one name on any OS, since macOS
+  would. `Straße` beside `STRASSE` isn't one: every filesystem keeps them apart, so both go at the top (#283).
 - One file listed under two spellings, which Serato keeps as two tracks, but the export copies and lists once (#300).
 
 Run from the repo root: `python -m manual_testing.check_usb_export`. It asks for the drive's top-level folder, such as

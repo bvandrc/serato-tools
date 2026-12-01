@@ -358,13 +358,14 @@ class _UsbExport:
 
         Each goes in `dest_tracks_relpath`, unless an earlier one has its filename, when it goes in a subfolder named after
         its own folder. Paths that differ only in case, which Serato keeps as separate tracks, are one file, so they go
-        to the same place. Paths and filenames are compared as a drive compares them, ignoring case and Unicode
-        normalization.
+        to the same place. Paths are compared as this OS compares them, and names on the drive ignoring case and Unicode
+        normalization, on any OS, since the drive may be used on macOS.
         """
         # strings, as Serato's stored track paths stay: three Paths per track made this four times slower
         dest_paths: dict[str, str] = {}
-        # each path placed, as a drive compares it, with where it goes
+        # each path placed, as this OS compares it, with where it goes
         placed: dict[str, str] = {}
+        # the names taken on the drive, as macOS compares them
         taken: set[str] = set()
         for path in track_paths:
             # a repeat of a path placed already, in any case
@@ -375,9 +376,9 @@ class _UsbExport:
             dest = os.path.join(dest_tracks_relpath, basename)  # noqa: PTH118
             folder = os.path.basename(os.path.dirname(path)) or "_"  # noqa: PTH119, PTH120
             subfolders = itertools.chain([folder], (f"{folder} ({n})" for n in itertools.count(2)))
-            while path_match_key(dest) in taken:
+            while path_match_key(dest, any_normalization=True) in taken:
                 dest = os.path.join(dest_tracks_relpath, next(subfolders), basename)  # noqa: PTH118
-            taken.add(path_match_key(dest))
+            taken.add(path_match_key(dest, any_normalization=True))
             dest_paths[path] = placed[path_match_key(path)] = dest
         return dest_paths
 

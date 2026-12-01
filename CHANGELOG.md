@@ -85,8 +85,8 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Database / Crates
 
-- **Fix:** Track paths match whatever their Unicode normalization, as they already did whatever their case.
-  - On macOS, a path whose accents are spelled the other way now finds its track in `modify_tracks`, `modify`, `remove_tracks`, and `remove_duplicates`, and a crate's `add_tracks` doesn't add it again.
+- **Fix:** On macOS, track paths match whatever their Unicode normalization, as they already did whatever their case.
+  - A path whose accents are spelled the other way now finds its track in `modify_tracks`, `modify`, `remove_tracks`, and `remove_duplicates`, and a crate's `add_tracks` doesn't add it again.
 - **Fix:** A track path no longer matches one that's the same only once a letter becomes several in upper case, such as `Straße` and `STRASSE`, which are two files.
 
 ### Crates
