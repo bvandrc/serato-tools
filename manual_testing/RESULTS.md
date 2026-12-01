@@ -35,6 +35,8 @@ The same day, the two checks this one replaced found the same: `check_duplicate_
 - **Adding a track to the Stems crate** is what starts separating its stems. A track stays in the crate unanalyzed if separating it fails. Loading a track that has stems, but isn't in the crate, adds it.
 - **Neither the Stems crate's analyzed icon nor the database's `bstm`** shows whether Serato will find a renamed track's stems: both stay as they were through a rename, with or without the stems files.
 
+The same day, after #329 and #330, with the check making its changes through the fixed `rename_track_file` and `remove_track_files`: the same results, line for line. "Stems renamed, Stems crate too", renamed by `rename_track_file` alone, used its stems file when loaded, with no missing track left behind.
+
 ## `check_usb_export`
 
 2026-11-30, exported on Windows 11 with Serato DJ Pro 3.3.5, checked in Serato DJ Pro 3.2.4 on another computer, twice:
