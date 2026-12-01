@@ -47,7 +47,7 @@ class RemoveTrackFilesResult:
     """The track files deleted, in the order given, each followed by its stems files. A file already gone isn't listed,
     and none are with `delete_files=False`."""
     library_files_changed: list[Path]
-    """The paths of the database, crates, and smart crates that held one of the tracks, so had it removed.
+    """The paths of the database, crates, smart crates, and Stems crate that held one of the tracks, so had it removed.
 
     Inside `batch()`, they're saved when the block ends.
     """
@@ -81,7 +81,7 @@ def _needs_track_tags_extra() -> Generator[None]:
 
 
 class Library:
-    """A Serato library: its database, crates, and smart crates, for changes that have to reach all of them.
+    """A Serato library: its database, crates, smart crates, and Stems crate, for changes that have to reach all of them.
 
     Each file is parsed the first time it's needed, then kept, so many changes in a row don't re-parse the library.
     Keep one Library per library folder: another copy's save would overwrite this one's changes, and the reverse.
@@ -141,6 +141,11 @@ class Library:
         return list(map(SmartCrate, self._get_crate_files(SmartCrate)))
 
     @cached_property
+    def stems_crate(self) -> Crate | None:
+        """The library's Stems crate (`stems_crate_file`), or None if it has none yet. It's not one of `crates`."""
+        return Crate(self.stems_crate_file) if self.stems_crate_file.exists() else None
+
+    @cached_property
     def _stems(self) -> "StemsFinder":
         """The folder listings `find_stems_files(use_cached=True)` keeps, made on its first such call."""
         return StemsFinder()
@@ -193,10 +198,10 @@ class Library:
         return crate_class.get_crate_files(crates_dir) if crates_dir.is_dir() else []
 
     def _get_bin_files(self) -> list[SeratoBinFile]:
-        """Every file in the library that holds track paths: the database, crates, and smart crates."""
-        # smart crates store their matched tracks' paths too, and Serato re-adds any of those that are missing from
-        # the database as blank "?" entries
-        return [self.database, *self.crates, *self.smart_crates]
+        """Every file in the library that holds track paths: the database, crates, smart crates, and Stems crate."""
+        # smart crates store their matched tracks' paths too, and Serato adds any path a smart crate or the Stems crate
+        # holds back to the database, as a "?" entry if its file is gone
+        return [self.database, *self.crates, *self.smart_crates, *filter(None, [self.stems_crate])]
 
     def _get_parsed_bin_files(self) -> list[SeratoBinFile]:
         """The files of `_get_bin_files` that have been parsed, without parsing any others."""
@@ -208,6 +213,7 @@ class Library:
             *([database] if database is not None else []),
             *parsed.get("crates", []),
             *parsed.get("smart_crates", []),
+            *filter(None, [parsed.get("stems_crate")]),
         ]
 
     def save(self) -> list[Path]:
@@ -258,9 +264,9 @@ class Library:
     def rename_track_file(self, src: StrPath, dest: StrPath) -> list[Path]:
         """Renames the file, and points the database and crates at the new path, so the track isn't missing in Serato.
 
-        Returns the paths of the database, crates, and smart crates that held the track, so were changed: empty when
-        none did, e.g. for a file Serato hasn't imported. Only those are saved, or, inside `batch()`, left for it to
-        save once. Raises FileExistsError, changing nothing, if a different file already exists at `dest`.
+        Returns the paths of the database, crates, smart crates, and Stems crate that held the track, so were changed:
+        empty when none did, e.g. for a file Serato hasn't imported. Only those are saved, or, inside `batch()`, left
+        for it to save once. Raises FileExistsError, changing nothing, if a different file already exists at `dest`.
         """
         # rename only raises FileExistsError on Windows; on POSIX it silently overwrites, so check
         # first. A case-only rename is fine: on case-insensitive filesystems dest is then the same file.

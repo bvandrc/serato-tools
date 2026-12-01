@@ -47,7 +47,7 @@
  - Snap cue points to the nearest beat with a configurable tolerance (e.g. 1/16, 1/8, 1/4 of a beat).
 
 **Library:**
-- Rename or delete a track file while updating the database, crates, and smart crates as well, so that it doesn't go missing.
+- Rename or delete a track file while updating the database, crates, smart crates, and Stems crate as well, so that it doesn't go missing.
 - Set a track's color, beatgrid lock, or metadata (title, artist, grouping, ...) in its tags and the database at once, so Serato shows it right away.
 
 **Database:**
@@ -86,7 +86,7 @@ That alone covers crates, smart crates, the library database, and USB export. Th
 
 ### Renaming or removing track files across the library
 
-`Library` changes a track file and every place Serato points to it: the database, crates, and smart crates, so the track isn't left missing in Serato.
+`Library` changes a track file and every place Serato points to it: the database, crates, smart crates, and Stems crate, so the track isn't left missing in Serato.
 
 It's also the fastest way for an app to work with the library. Each file is parsed only once, the first time it's needed, then kept for every later change, instead of re-parsing the whole library per change. Use `library.database` for other database changes too (like [modifying the database file](#modifying-the-database-file)), so they share that one parse. Keep one `Library` per library folder, since another copy's save would overwrite this one's changes.
 
