@@ -35,8 +35,6 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Feature:** Support libraries on an external drive (e.g. `E:\_Serato_` or `/Volumes/USB/_Serato_`), whose track paths Serato stores relative to that drive's root rather than the home library's drive.
   - Each database and crate finds that root from where its file is, as `track_path_root`.
   - `Library`'s methods, and `copy_crates_to_usb` given such a library as `library`, find and change its tracks there.
-- **[BREAKING]** `get_relative_path` and `get_abspath` are now methods of a database or crate, converting a track path as that file stores it, rather than static methods that assumed the home library's drive.
-  - **Upgrading:** Call them on the database or crate the path is for (`database.get_abspath(path)`), rather than on its class (`DatabaseV2.get_abspath(path)`).
 
 ### USB Export
 
@@ -93,6 +91,8 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Database / Crates
 
+- **[BREAKING]** `get_relative_path` and `get_abspath` are now methods of a database or crate, converting a track path as that file stores it, rather than static methods.
+  - **Upgrading:** Call them on the database or crate the path is for (`database.get_abspath(path)`), rather than on its class (`DatabaseV2.get_abspath(path)`).
 - **Fix:** Track paths match whatever their Unicode normalization, as they already did whatever their case.
   - On macOS, a path whose accents are spelled the other way now finds its track in `modify_tracks`, `modify`, `remove_tracks`, and `remove_duplicates`, and a crate's `add_tracks` doesn't add it again.
 
