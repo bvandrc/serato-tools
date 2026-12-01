@@ -9,6 +9,8 @@ Each run of a manual check (see [README.md](README.md)): its date, Serato versio
 - A 470-byte tag with 468, 466, 465, 464, or 460 bytes of content: kept at 470 bytes. So Serato keeps at least 2 null bytes after the content.
 - A 982-byte tag whose content shrank to 494 bytes, by deleting a cue: kept at 982 bytes, as `TrackCuesV2` keeps it.
 
+2026-12-01, on 6.0.3, Windows, editing a cue's color: `TrackCuesV2` matched every tag Serato rewrote. Content of 470 and 469 bytes in a 470-byte tag grown to 982 bytes, 468 and 464 kept at 470, and a 982-byte tag that lost a cue kept at 982.
+
 ## `check_pref_files`
 
 2026-11-30, Serato DJ Pro 3.3.5, Windows 11:
@@ -42,3 +44,5 @@ The same day, after #329 and #330, with the check making its changes through the
 2026-11-30, exported on Windows 11 with Serato DJ Pro 3.3.5, checked in Serato DJ Pro 3.2.4 on another computer, twice:
 - First run: all 17 expected files on the drive, and no others, and every item on the checklist passed.
 - Second run, adding tracks named with accents in NFC and NFD, and `Straße` beside `STRASSE`: all 21 expected files, and every item passed again. The export matched each new pair as one name (#283), so the second of each went in a subfolder, and each loaded its own file.
+
+2026-12-01, on 6.0.3, with its version of this check (without collapsed crates or a second spelling, but with an earlier export on the drive), exported with Serato DJ Pro 3.3.5, checked in Serato DJ Pro 3.2.4 on another computer: all 15 expected files on the drive, and no others, with the earlier export's crate and collapsed crates replaced and its History kept, and every item on the checklist passed.
