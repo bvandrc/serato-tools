@@ -47,7 +47,7 @@
  - Snap cue points to the nearest beat with a configurable tolerance (e.g. 1/16, 1/8, 1/4 of a beat).
 
 **Library:**
-- Rename or delete a track file while updating the database, crates, and smart crates as well, so that it doesn't go missing.
+- Rename or delete a track file while updating the database, crates, smart crates, and Stems crate as well, so that it doesn't go missing.
 - Set a track's color, beatgrid lock, or metadata (title, artist, grouping, ...) in its tags and the database at once, so Serato shows it right away.
 
 **Database:**
@@ -86,7 +86,7 @@ That alone covers crates, smart crates, the library database, and USB export. Th
 
 ### Renaming or removing track files across the library
 
-`Library` changes a track file and every place Serato points to it: the database, crates, and smart crates, so the track isn't left missing in Serato.
+`Library` changes a track file and every place Serato points to it: the database, crates, smart crates, and Stems crate, so the track isn't left missing in Serato.
 
 It's also the fastest way for an app to work with the library. Each file is parsed only once, the first time it's needed, then kept for every later change, instead of re-parsing the whole library per change. Use `library.database` for other database changes too (like [modifying the database file](#modifying-the-database-file)), so they share that one parse. Keep one `Library` per library folder, since another copy's save would overwrite this one's changes.
 
@@ -103,7 +103,7 @@ library.rename_track_file(
 library.remove_track_files(["/Users/Username/Music/Dubstep/Raaket - ILL (Radio Edit).mp3"], delete_files=True)
 ```
 
-Each of those writes the library files that contain the track. `rename_track_file` returns their paths, and raises `FileExistsError` if a different file is already at `dest`. `remove_track_files` deletes the track files and their stems files too with `delete_files=True`, or leaves them with `delete_files=False`, and returns the library files as `library_files_changed`, along with the files it deleted, as `files_deleted`. For many changes, put them in a `batch()`, which writes each changed file once, when the block ends. The track files themselves still change right away, so the library is saved even if the block raises:
+Each of those writes the library files that contain the track. `rename_track_file` renames the track's stems files with it, so Serato keeps its stems rather than separating them again, and returns the library files as `library_files_changed`, along with the files it renamed, as `files_renamed`. It raises `FileExistsError`, changing nothing, if a different file is already at `dest` or at a stems file's new name. `remove_track_files` deletes the track files and their stems files too with `delete_files=True`, or leaves them with `delete_files=False`, and returns the library files as `library_files_changed`, along with the files it deleted, as `files_deleted`. For many changes, put them in a `batch()`, which writes each changed file once, when the block ends. The track files themselves still change right away, so the library is saved even if the block raises:
 
 ```python
 with library.batch():
