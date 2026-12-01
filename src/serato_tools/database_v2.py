@@ -19,14 +19,14 @@ class DatabaseV2(SeratoBinFile):
 
     TESTED_VERSIONS = frozenset({"2.0/Serato Scratch LIVE Database"})
     FILENAME = "database V2"
-    DEFAULT_DATABASE_FILE = DEFAULT_SERATO_DIR / FILENAME
+    DEFAULT_FILE = DEFAULT_SERATO_DIR / FILENAME
     TRACK_PATH_KEY = SeratoBinFile.Fields.FILE_PATH
 
     DEFAULT_ENTRIES: ClassVar[SeratoBinFile.EntryList] = [
         (SeratoBinFile.Fields.VERSION, "2.0/Serato Scratch LIVE Database"),
     ]
 
-    def __init__(self, file: StrPath = DEFAULT_DATABASE_FILE):
+    def __init__(self, file: StrPath = DEFAULT_FILE):
         """Parses the database at `file`, Serato's own by default; raises FileNotFoundError if it doesn't exist."""
         super().__init__(file=file)
 
@@ -66,7 +66,7 @@ if __name__ == "__main__":
         list_corrupt: bool
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("file", nargs="?", type=Path, default=DatabaseV2.DEFAULT_DATABASE_FILE)
+    parser.add_argument("file", nargs="?", type=Path, default=DatabaseV2.DEFAULT_FILE)
     parser.add_argument("--find_missing", action="store_true", help="List files that do not exist")
     parser.add_argument("--list_corrupt", action="store_true", help="List tracks Serato marked corrupt, and why")
     args = Args(**vars(parser.parse_args()))
