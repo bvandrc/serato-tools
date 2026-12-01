@@ -71,18 +71,9 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **[BREAKING]** Renamed to say they name a field: a track's `path_key` → `path_field` (and `Track`'s argument of that name), and `TRACK_PATH_KEY` → `TRACK_PATH_FIELD`.
   - **Upgrading:** Use the new names.
 
-### Utils
+### Crates
 
-- **[BREAKING]** The library folder's constants move from `serato_tools.utils` to `serato_tools.utils.serato_dir`:
-  - `SERATO_DIR` is renamed `DEFAULT_SERATO_DIR`, and is now a `pathlib.Path`.
-  - `SERATO_DIR_NAME` keeps its name.
-  - `SERATO_DRIVE` is removed.
-  - **Upgrading:** Import them from `serato_tools.utils.serato_dir`, under the new names. For `SERATO_DRIVE`, use `DEFAULT_SERATO_DIR.drive`.
-- **Feature:** Add `is_serato_dir(path)` and `containing_serato_dir(path)` (`serato_tools.utils.serato_dir`).
-  - `is_serato_dir` says whether a folder is a library's `_Serato_` folder.
-  - `containing_serato_dir` finds the `_Serato_` folder that a file or folder is inside, if any.
-
-## [6.1.0] - 2026-12-01
+- **Feature:** Add `Crate.SUBCRATE_SEPARATOR` (`%%`) and `SmartCrate.SUBCRATE_SEPARATOR` (`≫≫`), which join a subcrate's name to its parents', and `split_crate_name` (`serato_tools.library`), which splits either kind's name into its parts.
 
 ### Pref Files
 
@@ -90,26 +81,37 @@ Each release groups its changes by the part of the package they're in. Within ea
   - With `CrateOrder`, you can reorder, add, or remove crates.
 - **Feature (CLI):** Add the `serato_pref_files` CLI, which prints a library's crate order and collapsed crates, or those of a given file.
 
+### Utils
+
+- **[BREAKING]** The library folder's constants move from `serato_tools.utils` to `serato_tools.utils.serato_dir`:
+  - `SERATO_DIR` is renamed `DEFAULT_SERATO_DIR`, and is now a `pathlib.Path`.
+  - `SERATO_DIR_NAME` keeps its name.
+  - `SERATO_DRIVE` is removed.
+  - **Upgrading:** Import them from `serato_tools.utils.serato_dir`, under the new names. For `SERATO_DRIVE`, use `DEFAULT_SERATO_DIR.drive`.
+- **Feature:** Add `serato_is_running()` (`serato_tools.utils.serato_process`), which says whether Serato DJ is open, so a script can check before saving the library, which Serato overwrites when it closes.
+- **Feature:** Add `is_serato_dir(path)` and `containing_serato_dir(path)` (`serato_tools.utils.serato_dir`).
+  - `is_serato_dir` says whether a folder is a library's `_Serato_` folder.
+  - `containing_serato_dir` finds the `_Serato_` folder that a file or folder is inside, if any.
+
+## [6.1.0] - 2026-12-01
+
 ### General
 
 - **Feature:** Every function and method that takes a file or folder path now also takes a `pathlib.Path` or any other path object, not only a `str`.
-  - The paths it gives back are still `str`s, apart from those of the names this version adds, such as a pref file's `filepath` and a track's `abspath`, which are `pathlib.Path`s.
+  - The paths it gives back are still `str`s, apart from a track's new `abspath`, which is a `pathlib.Path`.
+
+### Database / Crates
+
+- **Feature:** Add a track's `abspath`, its file's path as a `pathlib.Path`, beside `full_path`, which gives it as a `str`.
+- **Fix:** A database's or crate's `filepath`, a track's `path_key`, a tag's `tagfile`, and `Library.serato_dir` are read-only, as setting one never moved or reloaded the file.
+  - To write a database or crate to another path, pass it to `save(file)`.
+
+## [6.0.4] - 2026-12-01
 
 ### Database / Crates
 
 - **Fix:** Track paths match whatever their Unicode normalization, as they already did whatever their case.
   - On macOS, a path whose accents are spelled the other way now finds its track in `modify_tracks`, `modify`, `remove_tracks`, and `remove_duplicates`, and a crate's `add_tracks` doesn't add it again.
-- **Feature:** Add a track's `abspath`, its file's path as a `pathlib.Path`, beside `full_path`, which gives it as a `str`.
-- **Fix:** A database's or crate's `filepath`, a track's `path_key`, a tag's `tagfile`, and `Library.serato_dir` are read-only, as setting one never moved or reloaded the file.
-  - To write a database or crate to another path, pass it to `save(file)`.
-
-### Crates
-
-- **Feature:** Add `Crate.SUBCRATE_SEPARATOR` (`%%`) and `SmartCrate.SUBCRATE_SEPARATOR` (`≫≫`), which join a subcrate's name to its parents', and `split_crate_name` (`serato_tools.library`), which splits either kind's name into its parts.
-
-### Utils
-
-- **Feature:** Add `serato_is_running()` (`serato_tools.utils.serato_process`), which says whether Serato DJ is open, so a script can check before saving the library, which Serato overwrites when it closes.
 
 ## [6.0.3] - 2026-12-01
 
@@ -816,7 +818,8 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Feature:** First release on PyPI, for changing Serato's library database and track metadata.
 
 [Unreleased]: https://github.com/bvandrc/serato-tools/compare/v6.1.0...HEAD
-[6.1.0]: https://github.com/bvandrc/serato-tools/compare/v6.0.3...v6.1.0
+[6.1.0]: https://github.com/bvandrc/serato-tools/compare/v6.0.4...v6.1.0
+[6.0.4]: https://github.com/bvandrc/serato-tools/compare/v6.0.3...v6.0.4
 [6.0.3]: https://github.com/bvandrc/serato-tools/compare/v6.0.2...v6.0.3
 [6.0.2]: https://github.com/bvandrc/serato-tools/compare/v6.0.1...v6.0.2
 [6.0.1]: https://github.com/bvandrc/serato-tools/compare/v6.0.0...v6.0.1
