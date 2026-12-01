@@ -176,15 +176,16 @@ Library().delete_analysis(["/Users/Username/Music/Dubstep/Raaket - ILL.mp3"])
 
 ### Exporting crates to USB
 
-**NOTE: replaces the crate files already on the drive!** The rest of the drive's `_Serato_` folder, such as its History, is kept, as are the track files already on it.
+**NOTE: replaces the crate files already on the drive!** The rest of the drive's `_Serato_` folder, such as its History, is kept, as are the track files already on it, unless you pass `--delete_unused_tracks`.
 
 ```cmd
 >>> serato_usb_export --drive E --crate_matcher "*house*" "*techno*" --root_crate="Dave USB"
+>>> serato_usb_export --drive E --crate_matcher "*house*" --source "D:\_Serato_"  # export from another library instead of the home library
 ```
 
 On macOS, pass the drive's folder, e.g. `--drive /Volumes/USB`.
 
-Every track goes in the drive's `Tracks` folder, copied only when it's changed. A track whose filename another track already has goes in a subfolder named after its own folder.
+Every track goes in the drive's `Tracks` folder, copied only when it's changed. A track whose filename another track already has goes in a subfolder named after its own folder. Track files already on the drive are kept, even ones no crate uses anymore, unless you pass `--delete_unused_tracks`, which deletes every other file in `Tracks`.
 
 ### Analyzing and setting a dynamic beatgrid
 
