@@ -5,7 +5,7 @@ import os
 import struct
 from enum import StrEnum, unique
 from pathlib import Path
-from typing import ClassVar
+from typing import ClassVar, Self
 
 from mutagen.aiff import AIFF
 from mutagen.id3 import ID3, ID3FileType
@@ -43,17 +43,15 @@ class MissingTagError(ValueError):
 
     GEOB_KEY: ClassVar[GeobKeys]
 
-    # TODO(breaking): rename filename to path, as the attribute it sets is being renamed
-    def __init__(self, filename: str | None = None):
-        """`filename` is the track's path, or None for a tag read from bytes."""
-        # TODO(breaking): remove, once deprecated in favor of path
-        self.filename = filename
-        super().__init__(f"no {self.GEOB_KEY} tag" + (f": {filename}" if filename else ""))
+    def __init__(self, filepath: StrPath | None = None):
+        """`filepath` is the track file's path, or None for a tag read from bytes."""
+        self.filepath = Path(filepath) if filepath is not None else None
+        """The track file's path, or None for a tag read from bytes."""
+        super().__init__(f"no {self.GEOB_KEY} tag" + (f": {self.filepath}" if self.filepath else ""))
 
-    @property
-    def path(self) -> Path | None:
-        """The track file's path, as a `Path`, or None for a tag read from bytes: `filename`, which is a `str`."""
-        return Path(self.filename) if self.filename is not None else None
+    def __reduce__(self) -> tuple[type[Self], tuple[Path | None]]:
+        # rebuilt from its file, as unpickling, such as across processes, would otherwise pass its message as the file
+        return (type(self), (self.filepath,))
 
 
 class NoCuesError(MissingTagError):
@@ -141,7 +139,12 @@ class ID3FileTag:
 
     def __init__(self, file: ID3FileOrPath):
         """Opens the track file at `file`, or uses `file` if it's an already open mutagen file."""
-        self.tagfile: ID3File = open_tagfile(file)
+        self._tagfile: ID3File | None = open_tagfile(file)
+
+    @property
+    def tagfile(self) -> ID3File:
+        """The open file the tag is read from and written to, which tags can share."""
+        return self._require_tagfile()
 
     @property
     def has_changed(self) -> bool:
@@ -151,9 +154,9 @@ class ID3FileTag:
 
     def _require_tagfile(self) -> ID3File:
         """The tag's open file; raises if it has none, as a `SeratoGeobTag` read from bytes doesn't."""
-        if self.tagfile is None:
+        if self._tagfile is None:
             raise ValueError(f"{type(self).__name__} was read from bytes, so has no file to read or write")
-        return self.tagfile
+        return self._tagfile
 
     def _write_to_tagfile(self) -> bool:
         """Puts this tag's unsaved changes into `tagfile` without saving the file; returns whether it had any."""
@@ -197,7 +200,7 @@ class SeratoGeobTag(ID3FileTag):
 
         Read from bytes, the tag has no file, so `save()` raises. A file without the tag leaves its data None.
         """
-        self.tagfile: ID3File | None = None  # pyright: ignore[reportIncompatibleVariableOverride]
+        self._tagfile = None
         self._raw_data: bytes | None = None
 
         if isinstance(file_or_data, (bytes, bytearray, memoryview)):
@@ -211,16 +214,17 @@ class SeratoGeobTag(ID3FileTag):
     def __repr__(self) -> str:
         return str(self._raw_data)
 
-    # TODO(breaking): remove, once deprecated in favor of path
+    # None read from bytes, unlike other tags', which always have a file
     @property
-    def filename(self) -> str | None:
-        """The track file's path, or None for a tag read from bytes."""
-        return self.tagfile.filename if self.tagfile is not None else None
+    def tagfile(self) -> ID3File | None:  # pyright: ignore[reportIncompatibleMethodOverride]
+        """The open file the tag is read from and written to, which tags can share, or None for a tag read from bytes."""
+        return self._tagfile
 
     @property
-    def path(self) -> Path | None:
-        """The track file's path, as a `Path`, or None for a tag read from bytes: `filename`, which is a `str`."""
-        return Path(self.filename) if self.filename is not None else None
+    def filepath(self) -> Path | None:
+        """The track file's path, or None for a tag read from bytes."""
+        filename = self._tagfile.filename if self._tagfile is not None else None
+        return Path(filename) if filename is not None else None
 
     def _get_geob(self):
         return get_geob(self._require_tagfile(), self.GEOB_KEY)

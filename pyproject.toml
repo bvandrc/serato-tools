@@ -109,9 +109,12 @@ extend-select = [
 
 [tool.ruff.lint.per-file-ignores]
 # tests reach into internals to set up and check state the public API doesn't expose, import what only some of them
-# need (the track_tags extra) inside the fixtures that need it, and build the str paths the API is called with and
-# returns, as callers do
+# need (the track_tags extra) inside the fixtures that need it, call the API with str paths as callers may, and list a
+# folder's names with os.listdir, shorter to compare than Path.iterdir's Paths
 "test/**" = ["SLF001", "PLC0415", "PTH"]
+# the manual checks print what to check in Serato, and reach into internals to write what the API refuses, such as a
+# track listed twice
+"manual_testing/**" = ["T201", "SLF001"]
 # USB export prints its progress as it copies tracks
 "src/serato_tools/usb_export.py" = ["T201"]
 
@@ -126,8 +129,8 @@ ignore-variadic-names = true
 # Groups the imports into the standard library, third-party packages, and this repo's modules, each sorted.
 [tool.ruff.lint.isort]
 known-first-party = ["serato_tools"]
-# the tests' and benchmarks' shared helpers, in their own group after the package's imports
-known-local-folder = ["test", "benchmarks"]
+# the tests', benchmarks', and manual checks' shared helpers, in their own group after the package's imports
+known-local-folder = ["test", "benchmarks", "manual_testing"]
 combine-as-imports = true
 
 [tool.pytest.ini_options]
@@ -149,5 +152,11 @@ reportPrivateUsage = "error"
 # it, serato_tools would resolve to the installed copy, which CI installs as a regular package.
 [[tool.pyright.executionEnvironments]]
 root = "test"
+extraPaths = [".", "src"]
+reportPrivateUsage = false
+
+# the manual checks reach into internals too, as Ruff's SLF001 ignore for them says
+[[tool.pyright.executionEnvironments]]
+root = "manual_testing"
 extraPaths = [".", "src"]
 reportPrivateUsage = false

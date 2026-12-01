@@ -1,6 +1,9 @@
 {
   "python.terminal.activateEnvironment": true,
   "python.venvPath": ".venv",
+  "terminal.integrated.env.windows": { "PYTHONPATH": "${workspaceFolder}" },
+  "terminal.integrated.env.osx": { "PYTHONPATH": "${workspaceFolder}" },
+  "terminal.integrated.env.linux": { "PYTHONPATH": "${workspaceFolder}" },
   "python.analysis.diagnosticSeverityOverrides": {
     "reportPrivateImportUsage": "none"
   },

@@ -95,7 +95,7 @@ _NOTE: Close Serato first. It keeps the library in memory, and saves it over any
 ```python
 from serato_tools.library import Library
 
-library = Library()  # or Library("/Volumes/USB/_Serato_") for a library on another drive
+library = Library()  # or Library("/Volumes/USB") for the library on another drive
 library.rename_track_file(
     src="/Users/Username/Music/Dubstep/Raaket - ILL - Original Mix.mp3",
     dest="/Users/Username/Music/Dubstep/Raaket - ILL.mp3",
@@ -176,11 +176,11 @@ Library().delete_analysis(["/Users/Username/Music/Dubstep/Raaket - ILL.mp3"])
 
 ### Exporting crates to USB
 
-**NOTE: replaces existing crates on flash drive! (but does not delete existing track files) (TODO: ability to merge with existing)**
+**NOTE: replaces the crate files already on the drive!** The rest of the drive's `_Serato_` folder, such as its History, is kept, as are the track files already on it, unless you pass `--delete_unused_tracks`.
 
 ```cmd
->>> serato_usb_export --drive E --crate_matcher "*house*" "*techno*" --root_crate="Dave USB"
->>> serato_usb_export --drive E --crate_matcher "*house*" --source "D:\_Serato_"  # export from another library instead of the home library
+>>> serato_usb_export --drive E --crates "*house*" "*techno*" --root_crate="Dave USB"
+>>> serato_usb_export --drive E --crates "*house*" --source "D:\_Serato_"  # export from another library instead of the home library
 ```
 
 On macOS, pass the drive's folder, e.g. `--drive /Volumes/USB`.
@@ -333,11 +333,11 @@ if not tags.save(delete_tags_v1=True):
 ```python
 from serato_tools.crate import Crate
 
-print("\n".join(Crate.get_crate_files()))
+print(*Crate.get_crate_files(), sep="\n")
 
 from serato_tools.smart_crate import SmartCrate
 
-print("\n".join(SmartCrate.get_crate_files()))
+print(*SmartCrate.get_crate_files(), sep="\n")
 ``` 
 
 ### Modifying a SmartCrate Rule

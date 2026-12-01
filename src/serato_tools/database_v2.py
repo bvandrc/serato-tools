@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar
 
-from serato_tools.utils import SERATO_DIR, StrPath
+from serato_tools.utils import DEFAULT_SERATO_DIR, StrPath
 from serato_tools.utils.bin_file_base import SeratoBinFile
 
 
@@ -19,27 +19,25 @@ class DatabaseV2(SeratoBinFile):
 
     TESTED_VERSIONS = frozenset({"2.0/Serato Scratch LIVE Database"})
     FILENAME = "database V2"
-    # TODO(breaking): change to a Path
-    DEFAULT_DATABASE_FILE = str(Path(SERATO_DIR, FILENAME))
+    DEFAULT_FILE = DEFAULT_SERATO_DIR / FILENAME
     TRACK_PATH_KEY = SeratoBinFile.Fields.FILE_PATH
 
     DEFAULT_ENTRIES: ClassVar[SeratoBinFile.EntryList] = [
         (SeratoBinFile.Fields.VERSION, "2.0/Serato Scratch LIVE Database"),
     ]
 
-    def __init__(self, file: StrPath = DEFAULT_DATABASE_FILE):
+    def __init__(self, file: StrPath = DEFAULT_FILE):
         """Parses the database at `file`, Serato's own by default; raises FileNotFoundError if it doesn't exist."""
         super().__init__(file=file)
 
-    def get_corrupt_tracks(self) -> dict[str, str]:
+    def get_corrupt_tracks(self) -> dict[Path, str]:
         """The full path of each track Serato marked corrupt, with the reason Serato gives, or "" if it gave none."""
         fields = SeratoBinFile.Fields
-        corrupt: dict[str, str] = {}
+        corrupt: dict[Path, str] = {}
         for track in self.get_tracks():
             if fields.CORRUPT in track.fields and track.get_value(fields.CORRUPT, bool):
                 reason = track.get_value(fields.CORRUPT_REASON, str) if fields.CORRUPT_REASON in track.fields else ""
-                # get_full_path's str, which the result is keyed by, rather than abspath's Path
-                corrupt[self.get_full_path(track.relpath)] = reason
+                corrupt[track.abspath] = reason
         return corrupt
 
     def set_unanalyzed(self, filepaths: Iterable[StrPath]) -> bool:
@@ -68,7 +66,7 @@ if __name__ == "__main__":
         list_corrupt: bool
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("file", nargs="?", type=Path, default=DatabaseV2.DEFAULT_DATABASE_FILE)
+    parser.add_argument("file", nargs="?", type=Path, default=DatabaseV2.DEFAULT_FILE)
     parser.add_argument("--find_missing", action="store_true", help="List files that do not exist")
     parser.add_argument("--list_corrupt", action="store_true", help="List tracks Serato marked corrupt, and why")
     args = Args(**vars(parser.parse_args()))
