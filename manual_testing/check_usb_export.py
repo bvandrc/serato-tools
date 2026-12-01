@@ -155,7 +155,7 @@ def build_library(library_folders: LibraryFolders) -> list[Path]:
         if name == TWO_SPELLINGS_CRATE:
             # add_tracks skipped the second spelling, as a path the crate lists in another case
             crate = Crate(crate_file)
-            second = Crate.get_relative_path(paths[SPELLED_SECOND])
+            second = crate.get_relative_path(paths[SPELLED_SECOND])
             crate._entries.append((Crate.Fields.TRACK, [(Crate.Fields.TRACK_PATH, second)]))
             crate.save()
         crate_files.append(crate_file)

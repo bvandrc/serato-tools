@@ -19,7 +19,7 @@ from serato_tools.track_text_frames import TrackTextFrames
 from serato_tools.utils.bin_file_base import DataTypeError, SeratoBinFile
 from serato_tools.utils.track_tags import GeobKeys
 
-from test.helpers.bin_files import LibraryFolders
+from test.helpers.bin_files import LibraryFolders, home_relpath
 from test.helpers.files import mock_files
 from test.helpers.track_tags import copy_mp3, copy_mp3_without_cues, has_tags_v1
 
@@ -27,7 +27,6 @@ if TYPE_CHECKING:
     from serato_tools.db_track_props import DbTrackTags
     from serato_tools.utils import StrPath
 
-relpath = DatabaseV2.get_relative_path
 Colors = TrackCuesV2.TrackColors
 # the test mp3's track color
 FIXTURE_COLOR = b"\xbb\xbb\xbb"
@@ -263,7 +262,7 @@ def test_rename_track_file(folders: LibraryFolders, file_writes: list[str]):
     assert not src.exists(), "file gone from its old path"
     assert sorted(file_writes) == sorted([DatabaseV2.FILENAME, "With.crate", "Smart.scrate"]), "only those with it"
     assert sorted(changed) == file_paths_named(library, file_writes), "returns those files"
-    old_path, new_path = relpath(src), relpath(dest)
+    old_path, new_path = home_relpath(src), home_relpath(dest)
     db_paths = track_paths(library.database)
     assert new_path in db_paths, "db path updated"
     assert old_path not in db_paths, "db old path gone"
@@ -285,7 +284,7 @@ def test_rename_track_file_in_a_given_database(folders: LibraryFolders, file_wri
 
     Library(folders.serato_dir, database=db).rename_track_file(src, dest)
 
-    assert relpath(dest) in db.get_track_relpaths(), "the given database updated"
+    assert home_relpath(dest) in db.get_track_relpaths(), "the given database updated"
     assert file_writes == [DatabaseV2.FILENAME], "and saved once"
     assert "Unsaved.mp3" in track_paths(db), "with its unsaved changes, rather than reparsed"
 
@@ -315,7 +314,7 @@ def test_rename_track_file_refuses_to_overwrite(
 
     assert src.exists(), "src left in place"
     assert file_writes == [], "nothing saved"
-    assert relpath(src) in track_paths(DatabaseV2(folders.db_file)), "db unchanged"
+    assert home_relpath(src) in track_paths(DatabaseV2(folders.db_file)), "db unchanged"
 
 
 def test_rename_track_file_not_in_the_library(folders: LibraryFolders, file_writes: list[str]):
@@ -347,11 +346,11 @@ def test_remove_track_files(folders: LibraryFolders, file_writes: list[str]):
     assert result.files_deleted == [removed], "lists only the file that was there to delete"
     assert sorted(file_writes) == sorted([DatabaseV2.FILENAME, "With.crate", "Smart.scrate"]), "only those with it"
     assert sorted(result.library_files_changed) == file_paths_named(library, file_writes)
-    kept_path = relpath(kept)
+    kept_path = home_relpath(kept)
     db_paths = track_paths(library.database)
     assert kept_path in db_paths, "other track kept in db"
     for track in [removed, missing]:
-        assert relpath(track) not in db_paths, f"{track} removed from db, even if missing"
+        assert home_relpath(track) not in db_paths, f"{track} removed from db, even if missing"
     for crate in library.crates:
         assert track_paths(crate) == [kept_path], f"{crate.filepath} has only the kept track"
     assert track_paths(library.smart_crates[0]) == [], "missing track removed from smart crate"
@@ -369,7 +368,7 @@ def test_remove_track_files_from_the_library_only(folders: LibraryFolders, file_
     assert removed.exists(), "file kept"
     assert stems.exists(), "stems file kept"
     assert result.files_deleted == [], "no file deleted"
-    assert relpath(removed) not in track_paths(library.database), "removed from the db"
+    assert home_relpath(removed) not in track_paths(library.database), "removed from the db"
     assert file_writes == [DatabaseV2.FILENAME]
 
 
@@ -408,7 +407,7 @@ def test_remove_track_files_refuses_missing_files(folders: LibraryFolders, file_
 
     assert present.exists(), "the other file kept"
     assert file_writes == [], "nothing saved"
-    assert relpath(present) in track_paths(DatabaseV2(folders.db_file)), "db unchanged"
+    assert home_relpath(present) in track_paths(DatabaseV2(folders.db_file)), "db unchanged"
 
 
 def test_remove_track_files_skips_a_file_it_cant_stat(folders: LibraryFolders):
@@ -418,7 +417,7 @@ def test_remove_track_files_skips_a_file_it_cant_stat(folders: LibraryFolders):
     result = Library(folders.serato_dir).remove_track_files([too_long], delete_files=True)
 
     assert result.files_deleted == [], "none deleted, as for a missing file"
-    assert relpath(too_long) not in track_paths(DatabaseV2(folders.db_file)), "removed from the db"
+    assert home_relpath(too_long) not in track_paths(DatabaseV2(folders.db_file)), "removed from the db"
 
 
 def test_batch_writes_each_changed_file_once(folders: LibraryFolders, file_writes: list[str]):
@@ -444,11 +443,11 @@ def test_batch_writes_each_changed_file_once(folders: LibraryFolders, file_write
         assert not removed.exists(), "track file deleted right away"
 
     assert sorted(file_writes) == sorted([DatabaseV2.FILENAME, "With.crate", "Without.crate"]), "each once"
-    new_paths = list(map(relpath, [new_first, new_second]))
+    new_paths = list(map(home_relpath, [new_first, new_second]))
     db_paths = track_paths(library.database)
     for path in new_paths:
         assert path in db_paths, "db path updated"
-    assert relpath(removed) not in db_paths, "track removed from db"
+    assert home_relpath(removed) not in db_paths, "track removed from db"
     # by name: crates are listed in directory order, which isn't sorted on every filesystem
     crate = next(c for c in library.crates if c.filepath.name == "With.crate")
     assert track_paths(crate) == new_paths, "crate paths updated"
@@ -470,7 +469,7 @@ def test_batch_saves_when_the_block_raises(folders: LibraryFolders, file_writes:
         rename_then_fail()
 
     assert file_writes == [DatabaseV2.FILENAME]
-    assert relpath(dest) in track_paths(library.database), "points at renamed file"
+    assert home_relpath(dest) in track_paths(library.database), "points at renamed file"
 
 
 def test_nested_batch_saves_when_the_outermost_ends(folders: LibraryFolders, file_writes: list[str]):
@@ -505,7 +504,7 @@ def test_save_writes_direct_changes_serializing_each_parsed_file_once(folders: L
         [DatabaseV2.FILENAME, "Crate.crate"]
     )
     assert file_writes == [DatabaseV2.FILENAME], "only the changed database written"
-    assert folders.db_values(DatabaseV2.Fields.GENRE)[relpath(track)] == "House"
+    assert folders.db_values(DatabaseV2.Fields.GENRE)[home_relpath(track)] == "House"
 
 
 def test_save_writes_a_passed_database_before_it_is_read(folders: LibraryFolders, file_writes: list[str]):
@@ -520,7 +519,7 @@ def test_save_writes_a_passed_database_before_it_is_read(folders: LibraryFolders
 
     assert "database" not in vars(library), "save doesn't read library.database"
     assert file_writes == [DatabaseV2.FILENAME]
-    assert folders.db_values(DatabaseV2.Fields.GENRE)[relpath(track)] == "House"
+    assert folders.db_values(DatabaseV2.Fields.GENRE)[home_relpath(track)] == "House"
 
 
 def test_save_skips_unchanged_and_unparsed_files(folders: LibraryFolders, file_writes: list[str]):
@@ -550,10 +549,10 @@ def test_set_db_track_tags(folders: LibraryFolders, file_writes: list[str]):
     assert tags.get_track_color() == Colors.PURPLE.value, "color set in tags"
     assert tags.is_beatgrid_locked() is True, "lock set in tags"
     colors, locks = folders.db_values(DatabaseV2.Fields.COLOR), folders.db_values(DatabaseV2.Fields.BEATGRID_LOCKED)
-    assert colors[relpath(track)] == PURPLE_IN_DB, "color set in db, as 0xRRGGBB"
-    assert locks[relpath(track)] is True, "lock set in db"
-    assert relpath(other) not in colors, "other track's color left alone"
-    assert relpath(other) not in locks, "other track's lock left alone"
+    assert colors[home_relpath(track)] == PURPLE_IN_DB, "color set in db, as 0xRRGGBB"
+    assert locks[home_relpath(track)] is True, "lock set in db"
+    assert home_relpath(other) not in colors, "other track's color left alone"
+    assert home_relpath(other) not in locks, "other track's lock left alone"
     assert TrackCuesV2(other).get_track_color() == FIXTURE_COLOR, "other track's file left alone"
 
 
@@ -599,11 +598,11 @@ def test_set_db_track_tags_comment(folders: LibraryFolders):
 
     library.set_db_track_tags(track, comment="A Comment")
     assert TrackTextFrames(track).get(TrackTextFrames.Fields.COMMENT) == "A Comment", "file"
-    assert folders.db_values(DatabaseV2.Fields.COMMENT)[relpath(track)] == "A Comment", "database"
+    assert folders.db_values(DatabaseV2.Fields.COMMENT)[home_relpath(track)] == "A Comment", "database"
 
     library.set_db_track_tags(track, comment="")
     assert TrackTextFrames(track).get(TrackTextFrames.Fields.COMMENT) is None, "removed from the file"
-    assert relpath(track) not in folders.db_values(DatabaseV2.Fields.COMMENT), "removed from the database"
+    assert home_relpath(track) not in folders.db_values(DatabaseV2.Fields.COMMENT), "removed from the database"
 
 
 def test_set_db_track_tags_in_a_batch_saves_the_database_when_it_ends(folders: LibraryFolders, file_writes: list[str]):
@@ -618,7 +617,7 @@ def test_set_db_track_tags_in_a_batch_saves_the_database_when_it_ends(folders: L
         assert TrackCuesV2(track).get_track_color() == Colors.PURPLE.value, "file tagged right away"
 
     assert file_writes == [DatabaseV2.FILENAME]
-    assert folders.db_values(DatabaseV2.Fields.COLOR)[relpath(track)] == PURPLE_IN_DB
+    assert folders.db_values(DatabaseV2.Fields.COLOR)[home_relpath(track)] == PURPLE_IN_DB
 
 
 @pytest.mark.parametrize(
@@ -662,8 +661,8 @@ def test_set_db_tracks_tags_sets_each_its_own_values(folders: LibraryFolders, fi
     assert sorted(call.args[0] for call in opened.call_args_list) == sorted([red, blue]), "each file opened once"
     assert file_writes == [DatabaseV2.FILENAME], "database saved once for every track"
     colors = folders.db_values(DatabaseV2.Fields.COLOR)
-    assert colors[relpath(red)] == RED_IN_DB
-    assert colors[relpath(blue)] == BLUE1_IN_DB
+    assert colors[home_relpath(red)] == RED_IN_DB
+    assert colors[home_relpath(blue)] == BLUE1_IN_DB
     assert TrackCuesV2(red).get_track_color() == Colors.RED.value
     assert TrackCuesV2(blue).get_track_color() == Colors.BLUE1.value
 
@@ -708,7 +707,7 @@ def test_set_db_track_tags_creates_a_missing_tag(folders: LibraryFolders):
     tags = TrackCuesV2(track)
     assert tags.get_track_color() == Colors.RED.value, "color added to the file"
     assert tags.is_beatgrid_locked() is True, "lock added to the file"
-    assert folders.db_values(DatabaseV2.Fields.COLOR)[relpath(track)] == RED_IN_DB
+    assert folders.db_values(DatabaseV2.Fields.COLOR)[home_relpath(track)] == RED_IN_DB
 
 
 def _then_a_track_with(tags: dict[str, object]):
@@ -891,5 +890,5 @@ def test_methods_take_str_paths_and_return_paths(folders: LibraryFolders):
     assert library.set_db_track_tags(str(track), title="A Title").files_written == [track]
     assert library.delete_analysis([str(track)]).files_written == [track]
     assert library.rename_track_file(str(track), str(renamed)) == [folders.db_file]
-    assert relpath(renamed) in track_paths(library.database), "renamed in the database"
+    assert home_relpath(renamed) in track_paths(library.database), "renamed in the database"
     assert library.remove_track_files([str(renamed)], delete_files=True).files_deleted == [renamed]
