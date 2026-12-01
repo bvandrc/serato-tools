@@ -6,11 +6,9 @@ Also the `serato_usb_export` CLI.
 """
 
 import filecmp
-import fnmatch
 import itertools
 import os
 import platform
-import re
 import shutil
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
@@ -29,6 +27,7 @@ from serato_tools.utils import (
     logger,
 )
 from serato_tools.utils.bin_file_base import SeratoBinFile
+from serato_tools.utils.warn import warn_deprecated
 
 # the extension of the file Serato keeps a track's stems in, beside the track
 STEMS_EXTENSION = ".serato-stems"
@@ -293,25 +292,17 @@ def _copy_tracks(dest_paths: Mapping[str, str], dest_drive_dir: str):
         logger.error(f"does not exist - {n}")
 
 
-def get_crate_files(pattern: str):
-    """The crate and smart crate files in the default Serato folder whose name matches `pattern`.
+# TODO(breaking): remove, as deprecated in favor of Library.find_crate_files
+def get_crate_files(pattern: str) -> list[str]:
+    """The crate and smart crate files in the default Serato folder whose name matches `pattern`, as `str`s.
 
-    The name is the filename without its extension, so `"*crate*"` matches only crates with "crate" in their name. A
-    subcrate's name includes its parents' (`Bass%%DnB`), so `"Bass*"` matches a crate and its subcrates. `pattern` is
-    tried as a glob, and if nothing matches it, as a regex.
+    Deprecated, to be removed in the next major version: call `Library().find_crate_files(pattern)` instead, which gives
+    `Path`s.
     """
-    crate_names = {f: os.path.splitext(os.path.basename(f))[0] for f in Library(LOCAL_SERATO_DIR).crate_files}
-
-    # try the pattern as a glob first: most globs (e.g. "house*") are also valid regexes, so
-    # checking re.compile first would silently give glob-looking patterns regex semantics
-    files = [f for f, name in crate_names.items() if fnmatch.fnmatch(name, pattern)]
-    if not files:
-        try:
-            regex = re.compile(pattern)
-        except re.error:
-            return []
-        files = [f for f, name in crate_names.items() if regex.search(name)]
-    return files
+    warn_deprecated(
+        "usb_export.get_crate_files is deprecated and will be removed in a future major version, call Library().find_crate_files instead"
+    )
+    return list(map(str, Library(LOCAL_SERATO_DIR).find_crate_files(pattern)))
 
 
 def main():
@@ -355,9 +346,10 @@ def main():
     )
     args = Args(**vars(parser.parse_args()))
 
+    library = Library(LOCAL_SERATO_DIR)
     crate_files: list[str] = []
     for cm in args.crate_matcher:
-        crate_files += get_crate_files(cm)
+        crate_files += map(str, library.find_crate_files(cm))
 
     if platform.system() == "Windows" and len(args.dest_dir) == 1:
         args.dest_dir += ":\\"
