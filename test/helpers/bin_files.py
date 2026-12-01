@@ -21,12 +21,12 @@ TRACKS_DIR = "Users/bvand/Music/DJ Tracks"
 
 def home_relpath(path: StrPath) -> str:
     """`path` as a file in the home library stores it (`get_relative_path`): relative to its drive's root."""
-    return _relpath_str(path, str(DEFAULT_TRACK_ROOT))
+    return _relpath_str(path, DEFAULT_TRACK_ROOT)
 
 
 def home_abspath(path: StrPath) -> Path:
     """A track path stored in a file in the home library, resolved as that file resolves it (`get_abspath`)."""
-    return Path(_abspath_str(path, str(DEFAULT_TRACK_ROOT)))
+    return Path(_abspath_str(path, DEFAULT_TRACK_ROOT))
 
 
 class MP3_FILENAMES:
