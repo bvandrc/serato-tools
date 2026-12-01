@@ -8,6 +8,7 @@ from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.library import Library
 from serato_tools.utils.bin_file_base import DEFAULT_TRACK_ROOT, get_track_root
+from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR
 
 from test.helpers.bin_files import TEST_DATABASE
 from test.helpers.files import copy_into, mock_files
@@ -54,6 +55,19 @@ def test_root_of_home_library_is_its_drive_root(drive: Path, as_mount: AsMount):
     as_mount()
     serato_dir = drive / "_Serato_"
     assert get_track_root(serato_dir / DatabaseV2.FILENAME) == Path(serato_dir.drive, os.sep)
+
+
+@pytest.mark.parametrize(
+    "serato_dir",
+    [
+        pytest.param(DEFAULT_SERATO_DIR, id="as named"),
+        pytest.param(DEFAULT_SERATO_DIR.with_name(DEFAULT_SERATO_DIR.name.upper()), id="in another case"),
+    ],
+)
+def test_root_of_home_library_whose_music_folder_is_a_mount_point(as_mount: AsMount, serato_dir: Path):
+    # a partition or network share mounted at ~/Music: only the path is looked at, so no real library is touched
+    as_mount(DEFAULT_SERATO_DIR.parent)
+    assert get_track_root(serato_dir / DatabaseV2.FILENAME) == DEFAULT_TRACK_ROOT
 
 
 def test_root_of_file_outside_a_serato_folder_is_home_library_root(drive: Path, as_mount: AsMount):

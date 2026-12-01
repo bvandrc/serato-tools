@@ -115,7 +115,8 @@ class Library:
         """The folder the library's track paths are relative to, which each of its files shares as its `track_root`.
 
         That's the drive's mount point for a library on an external drive (`E:\\`, `/Volumes/USB`), otherwise the root
-        of the system drive, the home library's. Found from the library folder, without parsing any file.
+        of the system drive, the home library's, even when its Music folder is a mount point. Found from the library
+        folder, without parsing any file.
         """
         return self._track_root
 

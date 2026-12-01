@@ -33,21 +33,26 @@ from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR, containing_serato_
 DEFAULT_TRACK_ROOT = Path(DEFAULT_SERATO_DIR.drive, os.sep)
 # the home library's root's prefix, which _root_prefix leaves empty
 _DEFAULT_TRACK_ROOT_PREFIX = dir_prefix(DEFAULT_TRACK_ROOT)
+# the default library folder as get_track_root matches a library folder with it
+_DEFAULT_SERATO_DIR_KEY = path_match_key(os.fspath(DEFAULT_SERATO_DIR))
 
 
 def get_track_root(file: StrPath) -> Path:
     """The folder that the track paths in a Serato library file are relative to.
 
     Serato stores track paths relative to the root of the drive its `_Serato_` folder is on: `E:\\` or `/Volumes/<drive>`
-    for a library on an external drive, or the system drive's root for the home library (`~/Music/_Serato_`). A file
-    outside any `_Serato_` folder is taken as the home library's.
+    for a library on an external drive, or the system drive's root for the home library (`~/Music/_Serato_`), even when
+    its Music folder is a drive of its own, such as a partition or network share mounted there. A file outside any
+    `_Serato_` folder is taken as the home library's.
     """
     serato_dir = containing_serato_dir(file)
     if serato_dir is None:
         return DEFAULT_TRACK_ROOT
-    # an external drive keeps its _Serato_ folder at the drive's root, while the home library keeps it in the user's
-    # Music folder, so the folder holding _Serato_ is a mount point only for an external drive
-    if serato_dir.parent.is_mount():
+    # an external drive keeps its _Serato_ folder at the drive's root, so the folder holding it is a mount point. The
+    # home library's Music folder can be one too, so the home library is ruled out by its path, ignoring case as
+    # is_serato_dir does
+    is_home_library = path_match_key(os.fspath(serato_dir)) == _DEFAULT_SERATO_DIR_KEY
+    if serato_dir.parent.is_mount() and not is_home_library:
         return serato_dir.parent
     return Path(serato_dir.drive, os.sep)
 
