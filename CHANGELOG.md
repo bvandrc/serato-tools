@@ -47,8 +47,10 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Pref Files
 
-- **Feature:** Add `CrateOrder` and `CollapsedCrates` (`serato_tools.pref_files`), which read and write Serato's crate order (`neworder.pref`) and which crates its sidebar shows collapsed (`collapsed.pref`).
-  - With `CrateOrder`, you can reorder, add, or remove crates.
+- **Feature:** Add `serato_tools.pref_files`, which reads and writes the pref files where Serato lists crates by name:
+  - `CrateOrder` — the crate order (`neworder.pref`).
+    - You can reorder, add, or remove crates.
+  - `CollapsedCrates` — which crates the sidebar shows collapsed (`collapsed.pref`).
 - **Feature (CLI):** Add the `serato_pref_files` CLI, which prints a library's crate order and collapsed crates, or those of a given file.
 
 ### Crates
