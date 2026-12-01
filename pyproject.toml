@@ -55,7 +55,6 @@ serato_analyze_beatgrid = "serato_tools.track_beatgrid:main_analyze"
 serato_usb_export = "serato_tools.usb_export:main"
 serato_smartcrate = "serato_tools.smart_crate:main"
 serato_crate = "serato_tools.crate:main"
-serato_pref_files = "serato_tools.pref_files:main"
 serato_snap_cues_v2 = "serato_tools.track_cues_v2:main"
 
 [tool.setuptools.packages.find]
@@ -114,7 +113,7 @@ extend-select = [
 # the manual checks print what to check in Serato, and reach into internals to write what the API refuses, such as a
 # track listed twice
 "manual_testing/**" = ["T201", "SLF001"]
-# USB export prints its progress as it copies tracks, and works in str paths until 6.3.0 rewrites it
+# USB export prints its progress as it copies tracks, and works in str paths until 6.4.0 rewrites it
 "src/serato_tools/usb_export.py" = ["T201", "PTH"]
 
 [tool.ruff.lint.flake8-pytest-style]

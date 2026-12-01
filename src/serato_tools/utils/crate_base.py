@@ -17,8 +17,6 @@ class CrateBase(SeratoBinFile):
     EXTENSION: str
     DIR: str
     DIR_PATH: str
-    SUBCRATE_SEPARATOR: str
-    """What joins a subcrate's name to its parents' before it, in its filename and Serato's pref files."""
     TRACK_PATH_KEY = SeratoBinFile.Fields.TRACK_PATH
 
     # the sort and columns Serato gives a new crate or smart crate, which follow the version (and a smart crate's

@@ -7,7 +7,6 @@ from pathlib import Path
 
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
-from serato_tools.pref_files import CollapsedCrates, CrateOrder
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.utils import SERATO_DIR
 
@@ -31,10 +30,11 @@ def library_files() -> list[Path]:
     return [
         DEFAULT_SERATO_DIR / DatabaseV2.FILENAME,
         DEFAULT_SERATO_DIR / Crate.SERATO_STEMS_CRATE_PATH,
-        CrateOrder.DEFAULT_FILE,
-        CollapsedCrates.DEFAULT_FILE,
+        # the crate order and collapsed crates
+        DEFAULT_SERATO_DIR / "neworder.pref",
+        DEFAULT_SERATO_DIR / "collapsed.pref",
         DEFAULT_SERATO_DIR / "History" / "history.database",
-        *(map(Path, SmartCrate.get_crate_files(smart_crates_dir)) if smart_crates_dir.is_dir() else []),
+        *(map(Path, SmartCrate.get_crate_files(str(smart_crates_dir))) if smart_crates_dir.is_dir() else []),
     ]
 
 

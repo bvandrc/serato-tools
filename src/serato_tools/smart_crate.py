@@ -20,7 +20,6 @@ class SmartCrate(CrateBase):
     TESTED_VERSIONS = frozenset({"1.0/Serato ScratchLive Smart Crate"})
     EXTENSION = ".scrate"
     DIR = "SmartCrates"
-    SUBCRATE_SEPARATOR = "≫≫"
     # TODO(breaking): change to a Path
     DIR_PATH = str(Path(SERATO_DIR, DIR))
 
