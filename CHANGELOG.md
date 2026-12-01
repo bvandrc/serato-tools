@@ -32,22 +32,20 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **[BREAKING]** `copy_crates_to_usb`'s arguments after `crate_files` are keyword-only, and three are renamed to say where each is on the drive:
   - `dest_drive_dir` → `dest_drive_root`: the drive's top-level folder.
   - `dest_tracks_dir` → `dest_tracks_relpath`: a folder relative to it, which now defaults to `Tracks`, as the CLI uses.
-  - `root_crate` → `dest_root_crate`: the crate on the drive that every exported crate goes in (optional). The `serato_usb_export` CLI's `--root_crate` is unchanged.
+  - `root_crate` → `dest_root_crate`: the crate on the drive that every exported crate goes in (optional). The CLI's `--root_crate` is unchanged.
   - **Upgrading:** Pass them by name, under the new names.
 - **[BREAKING] Removed:** `usb_export.get_crate_files(pattern)`.
   - **Upgrading:** Use `Library().find_crate_files(pattern)`.
-- **[BREAKING] Removed (CLI):** The `serato_usb_export` CLI's `--drive_dir` and `--crate_matcher`, the other names of `--drive` and `--crates`.
+- **[BREAKING] Removed (CLI):** The CLI's `--drive_dir` and `--crate_matcher`, the other names of `--drive` and `--crates`.
   - **Upgrading:** Use `--drive` (or `-d`) and `--crates` (or `-c`).
 - **Fix:** The export keeps the drive's History and the rest of its `_Serato_` folder, replacing only the database, crates, and pref files.
 - **Fix:** Tracks that share a filename are all exported, rather than only the first (a later one goes in a subfolder named after its own folder).
-- **Feature:** Export a library other than the home one: `copy_crates_to_usb` takes an optional `library`, and the `serato_usb_export` CLI takes `--source`, the library's `_Serato_` folder or the drive it's on (e.g. `D` or `/Volumes/Music`).
-  - It exports the files saved in the library's folder, so call `library.save()` first to include unsaved changes.
-- **Feature:** `delete_unused_tracks` on `copy_crates_to_usb`, and `--delete_unused_tracks` in the `serato_usb_export` CLI, delete the other files in the drive's tracks folder, such as tracks no exported crate uses.
-- **Fix:** The drive keeps your crate order, with a root crate or smart crates, listing only the exported crates, with the root crate first.
-  - Before, Serato couldn't use the order file the export wrote, and on Windows it was garbled.
+- **Feature:** Export a library other than the home one: `copy_crates_to_usb` takes an optional `library`, and the CLI takes `--source`, the library's `_Serato_` folder or the drive it's on (e.g. `D` or `/Volumes/Music`).
+  - Call `library.save()` first to include its unsaved changes.
+- **Feature:** `delete_unused_tracks` on `copy_crates_to_usb`, and `--delete_unused_tracks` in the CLI, delete the other files in the drive's tracks folder, such as tracks no exported crate uses.
+- **Fix:** The drive keeps your crate order, even with a root crate or smart crates.
   - The drive now also keeps which crates are collapsed.
 - **Fix:** An export with a library file it can't read (a crate, the database, or the stems crate) fails before writing anything to the drive, rather than after deleting the drive's `_Serato_` folder.
-  - A crate order file it can't read is skipped with a warning, as a missing one is, so the drive lists its crates in Serato's default order.
 - **Fix:** Stems files named with their separation's version, as Serato names them (`Track.1.2.serato-stems`), are copied with their track, and a track with more than one has them all copied, rather than failing the export.
 - **Fix:** A tracks folder given as an absolute path on the drive has its tracks' paths stored relative to the drive.
   - Before, on macOS, `/Volumes/USB/Tracks` was stored as `Volumes/USB/Tracks/...`.
@@ -63,7 +61,7 @@ Each release groups its changes by the part of the package they're in. Within ea
   - Both update Serato's Stems crate too, so Serato no longer separates a renamed track's stems again, or adds the old or removed track back to the library.
 - **[BREAKING]** `Library.rename_track_file` returns a `RenameTrackFileResult` rather than a list: the list as `library_files_changed`, and the files it renamed as `files_renamed`.
   - **Upgrading:** Read `.library_files_changed` where you used the list.
-- **Feature:** `Library` also takes the drive or folder its `_Serato_` folder is in (e.g. `Library("/Volumes/Music")`), and raises `FileNotFoundError` for one with no library, rather than failing when first used.
+- **Feature:** `Library` may also take the drive or folder its `_Serato_` folder is in (e.g. `Library("/Volumes/Music")`), and raises `FileNotFoundError` for one with no library, rather than failing when first used.
   - `find_serato_dir(path)` (`serato_tools.utils.serato_dir`) does the same lookup, giving the `_Serato_` folder.
 - **Feature:** Add `Library.find_crate_files(pattern)`, which finds the library's crate and smart crate files by name, with a glob or a regex.
 - **Feature:** Add `open_crate_file(file)` (`serato_tools.library`), which opens a crate or smart crate file as a `Crate` or `SmartCrate`, by its extension.
