@@ -122,7 +122,7 @@ def test_cli_prints_each_crate_in_a_folder(tmp_dir: str):
 
 
 def test_cli_without_a_crate_lists_the_crates_and_exits(tmp_dir: str, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr(Crate, "DIR_PATH", tmp_dir)
+    monkeypatch.setattr(Crate, "DEFAULT_DIR", tmp_dir)
     crate = copy_into(tmp_dir, TEST_CRATE)
     with cli_args("serato_crate") as stdout, pytest.raises(SystemExit):
         main()

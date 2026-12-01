@@ -15,7 +15,7 @@ class CrateBase(SeratoBinFile):
 
     EXTENSION: str
     DIR: str
-    DIR_PATH: Path
+    DEFAULT_DIR: Path
     SUBCRATE_SEPARATOR: str
     """What joins a subcrate's name to its parents' before it, in its filename and Serato's pref files."""
     TRACK_PATH_KEY = SeratoBinFile.Fields.TRACK_PATH
@@ -112,10 +112,10 @@ class CrateBase(SeratoBinFile):
     def get_crate_files(cls, file_or_dir: StrPath | None = None) -> list[Path]:
         """This class's crate files directly in `file_or_dir`, or just `file_or_dir` if it's a file.
 
-        Defaults to this class's folder in the default Serato folder (`DIR_PATH`). Raises FileNotFoundError if
+        Defaults to this class's folder in the default library (`DEFAULT_DIR`). Raises FileNotFoundError if
         `file_or_dir` doesn't exist.
         """
-        path = Path(cls.DIR_PATH if file_or_dir is None else file_or_dir)
+        path = Path(cls.DEFAULT_DIR if file_or_dir is None else file_or_dir)
         if path.is_dir():
             # normpath, which unlike Path collapses "..", for the same paths the crates were always listed by
             return [

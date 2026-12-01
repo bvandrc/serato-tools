@@ -7,7 +7,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 ### General
 
 - **[BREAKING]** Every file or folder path the package gives is now a `pathlib.Path`, rather than a `str`, under the same name:
-  - The constants: `DEFAULT_SERATO_DIR` (see its rename below), `DatabaseV2.DEFAULT_DATABASE_FILE`, `Crate.DIR_PATH` and `SmartCrate.DIR_PATH`, and `Crate.SERATO_STEMS_CRATE_PATH`.
+  - The constants: `DEFAULT_SERATO_DIR` and `Crate.DEFAULT_DIR` / `SmartCrate.DEFAULT_DIR` (see their renames below), `DatabaseV2.DEFAULT_DATABASE_FILE`, and `Crate.SERATO_STEMS_CRATE_PATH`.
   - `DatabaseV2`, `Crate`, and `SmartCrate`: `filepath`, `get_crate_files()`, and `get_corrupt_tracks()`'s keys.
   - `Library`: `serato_dir`, `crate_files`, what `save()` and `rename_track_file()` return, and the `files_written`, `files_deleted`, and `library_files_changed` of its other methods' results.
   - Track paths as Serato stores them, such as a track's `relpath` and `get_track_relpaths()`, are still `str`s.
@@ -19,7 +19,8 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **[BREAKING]** The tag classes' (`TrackCuesV2`, `TrackBeatgrid`, ...) and `MissingTagError`'s `filename` is renamed `filepath`, as on the database and crates, since it holds the track file's whole path, and it's a `pathlib.Path`.
   - **Upgrading:** Read `filepath` where you read `filename`, comparing it with a `Path` as above.
 - **[BREAKING]** `SERATO_DIR` (`serato_tools.utils`) is renamed `DEFAULT_SERATO_DIR`, since it's the library everything defaults to rather than any library's folder.
-  - **Upgrading:** Use the new name.
+  - `Crate.DIR_PATH` and `SmartCrate.DIR_PATH`, their folders in it, are renamed `DEFAULT_DIR` to match.
+  - **Upgrading:** Use the new names.
 - **[BREAKING] Removed:** `SERATO_DRIVE` (`serato_tools.utils`), the drive of `DEFAULT_SERATO_DIR`.
   - **Upgrading:** Use `DEFAULT_SERATO_DIR.drive`.
 - **Feature:** `serato_tools.utils.serato_process.serato_is_running()` says whether Serato DJ is open, so a script can check before saving the library, which Serato overwrites when it closes.

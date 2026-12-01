@@ -24,7 +24,7 @@ from manual_testing.helpers.tracks import CHECKS_ARTIST, CHECKS_DIR, empty_dir, 
 TITLE = "Duplicate track paths"
 FOLDER = CHECKS_DIR / "duplicate-paths"
 CRATE_NAME = "serato-tools duplicate paths"
-CRATE_PATH = Crate.DIR_PATH / (CRATE_NAME + Crate.EXTENSION)
+CRATE_PATH = Crate.DEFAULT_DIR / (CRATE_NAME + Crate.EXTENSION)
 
 
 def listed(file: SeratoBinFile, track: Path) -> str:

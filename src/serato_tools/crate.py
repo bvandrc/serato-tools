@@ -17,7 +17,7 @@ class Crate(CrateBase):
     EXTENSION = ".crate"
     DIR = "Subcrates"
     SUBCRATE_SEPARATOR = "%%"
-    DIR_PATH = DEFAULT_SERATO_DIR / DIR
+    DEFAULT_DIR = DEFAULT_SERATO_DIR / DIR
     SERATO_STEMS_CRATE_PATH = Path(DIR, "Serato Stems", "Stems.crate")
 
     DEFAULT_ENTRIES: ClassVar[CrateBase.EntryList] = [
@@ -50,10 +50,10 @@ def main():
     args = Args(**vars(parser.parse_args()))
 
     if args.all:
-        args.file_or_dir = Crate.DIR_PATH
+        args.file_or_dir = Crate.DEFAULT_DIR
 
     if args.file_or_dir is None:
-        print(f"must pass a file or dir, or --all!\nfiles in {Crate.DIR_PATH}:")
+        print(f"must pass a file or dir, or --all!\nfiles in {Crate.DEFAULT_DIR}:")
         print("\n".join(map(str, Crate.get_crate_files())))
         sys.exit()
 
