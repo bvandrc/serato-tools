@@ -61,7 +61,7 @@ class LibraryFolders:
 
     def make_crate(self, name: str, tracks: list[str], crate_class: type[Crate] | type[SmartCrate] = Crate) -> Path:
         """A crate, or a smart crate, of `tracks` in the library folder, named as Serato names its file."""
-        path = Path(self.serato_dir, crate_class.DIR, name + crate_class.EXTENSION)
+        path = Path(self.serato_dir, crate_class.LIB_DIR, name + crate_class.EXTENSION)
         path.parent.mkdir(parents=True, exist_ok=True)
         crate = crate_class.new(path)
         crate.add_tracks(tracks)

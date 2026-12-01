@@ -45,7 +45,7 @@ class Export(LibraryFolders):
 
     def __post_init__(self):
         super().__post_init__()
-        mock_files({os.path.join(self.serato_dir, Crate.DIR): [], self.drive: []})
+        mock_files({os.path.join(self.serato_dir, Crate.LIB_DIR): [], self.drive: []})
 
     @property
     def library(self) -> Library:
@@ -73,7 +73,7 @@ class Export(LibraryFolders):
     def exported_database(self) -> DatabaseV2:
         return DatabaseV2(self.on_drive("_Serato_", DatabaseV2.FILENAME))
 
-    def on_drive(self, *parts: str) -> str:
+    def on_drive(self, *parts: StrPath) -> str:
         return os.path.join(self.drive, *parts)
 
 
@@ -93,14 +93,14 @@ def test_copy_crates_to_usb(export: Export):
     crates = [export.make_crate("House", [a, b]), export.make_crate("Deep", [b])]
     export.make_crate(os.path.join("Serato Stems", "Stems"), [b, not_exported])
     stale, history = mock_files(
-        {export.on_drive("_Serato_"): [{Crate.DIR: ["Old.crate"], "History": ["history.database"]}]}
+        {export.on_drive("_Serato_"): [{str(Crate.LIB_DIR): ["Old.crate"], "History": ["history.database"]}]}
     )
 
     export.copy_to_drive(crates, dest_root_crate="Root")
 
     # as Serato stores paths on a drive: from its root
     on_drive = [f"{DEST_TRACKS}/A.mp3", f"{DEST_TRACKS}/B.mp3"]
-    exported_crates = os.path.join(export.drive, "_Serato_", Crate.DIR)
+    exported_crates = os.path.join(export.drive, "_Serato_", Crate.LIB_DIR)
     assert sorted(os.listdir(exported_crates)) == [
         "Root%%Deep.crate",
         "Root%%House.crate",
@@ -155,9 +155,9 @@ def test_copy_crates_to_usb_copies_the_crate_order(export: Export, fixture_crate
         "[end record]",
         "",
     ], "only the exported crates and their parents, a smart crate named as the regular crate it's exported as"
-    assert os.path.isfile(export.on_drive("_Serato_", Crate.DIR, f"{prefix}Bass%%Riddim%%Wonky Monxxy Riddim.crate")), (
-        "the smart crate's file named as its line is"
-    )
+    assert os.path.isfile(
+        export.on_drive("_Serato_", Crate.LIB_DIR, f"{prefix}Bass%%Riddim%%Wonky Monxxy Riddim.crate")
+    ), "the smart crate's file named as its line is"
 
 
 @pytest.mark.parametrize("root", [None, "Root"])
@@ -336,8 +336,8 @@ def test_copy_crates_to_usb_needs_the_drive_to_exist(export: Export):
 @pytest.mark.parametrize(
     "bad_file, exported, error",
     [
-        pytest.param(os.path.join(Crate.DIR, "Notes.txt"), True, "not a crate file", id="not a crate"),
-        pytest.param(os.path.join(Crate.DIR, "Broken.crate"), True, "file ends partway", id="unreadable crate"),
+        pytest.param(os.path.join(Crate.LIB_DIR, "Notes.txt"), True, "not a crate file", id="not a crate"),
+        pytest.param(os.path.join(Crate.LIB_DIR, "Broken.crate"), True, "file ends partway", id="unreadable crate"),
         pytest.param(DatabaseV2.FILENAME, False, "file ends partway", id="unreadable database"),
         pytest.param(Library.STEMS_CRATE_RELPATH, False, "file ends partway", id="unreadable stems crate"),
     ],
@@ -369,7 +369,7 @@ def test_copy_crates_to_usb_skips_an_order_file_it_cant_read(export: Export, cap
 
     assert "can't read neworder.pref" in caplog.text
     assert not os.path.exists(export.on_drive("_Serato_", "neworder.pref")), "Serato's default order on the drive"
-    assert os.path.isfile(export.on_drive("_Serato_", Crate.DIR, "House.crate")), "the crates still exported"
+    assert os.path.isfile(export.on_drive("_Serato_", Crate.LIB_DIR, "House.crate")), "the crates still exported"
     assert read_bytes(export.on_drive(DEST_TRACKS, "A.mp3")) == b"a", "the tracks still copied"
 
 
@@ -410,7 +410,7 @@ def test_copy_crates_to_usb_puts_tracks_sharing_a_filename_in_subfolders(export:
     for on_drive, src in tracks.items():
         assert read_bytes(export.on_drive(on_drive)) == read_bytes(src), f"{on_drive} copied"
     assert read_bytes(export.on_drive(DEST_TRACKS, "M2", "A.serato-stems")) == b"stems", "stems beside their track"
-    exported_crate = Crate(export.on_drive("_Serato_", Crate.DIR, "House.crate"))
+    exported_crate = Crate(export.on_drive("_Serato_", Crate.LIB_DIR, "House.crate"))
     assert exported_crate.get_track_relpaths() == list(tracks), "the crate pointed at each"
     db_genres = {t.relpath: t.get_value(DatabaseV2.Fields.GENRE) for t in export.exported_database().get_tracks()}
     assert db_genres == {path: str(i) for i, path in enumerate(tracks)}, "each with its own database entry"
@@ -422,7 +422,7 @@ def test_copy_crates_to_usb_copies_a_track_listed_in_two_cases_once(export: Expo
     other_case = export.music_path("FOLDER/a.mp3")
     for genre, path in (("first", track), ("second", other_case)):
         export.add_to_database(path, fields=[(DatabaseV2.Fields.GENRE, genre)])
-    crate = Crate.new(os.path.join(export.serato_dir, Crate.DIR, "House.crate"))
+    crate = Crate.new(os.path.join(export.serato_dir, Crate.LIB_DIR, "House.crate"))
     # add_tracks skips a path the crate lists in another case
     crate._entries.extend(
         (Crate.Fields.TRACK, [(Crate.Fields.TRACK_PATH, Crate.get_relative_path(path))]) for path in (track, other_case)
@@ -434,7 +434,7 @@ def test_copy_crates_to_usb_copies_a_track_listed_in_two_cases_once(export: Expo
 
     assert copy2.call_count == 1, "copied once"
     assert os.listdir(export.on_drive(DEST_TRACKS)) == ["A.mp3"], "in one place, not in a subfolder too"
-    exported_crate = Crate(export.on_drive("_Serato_", Crate.DIR, "House.crate"))
+    exported_crate = Crate(export.on_drive("_Serato_", Crate.LIB_DIR, "House.crate"))
     assert exported_crate.get_track_relpaths() == [f"{DEST_TRACKS}/A.mp3"], "the crate pointed at it once"
     db_genres = [(t.relpath, t.get_value(DatabaseV2.Fields.GENRE)) for t in export.exported_database().get_tracks()]
     assert db_genres == [(f"{DEST_TRACKS}/A.mp3", "first")], "the database too, keeping the first's entry"
@@ -526,7 +526,7 @@ def test_copy_crates_to_usb_stores_an_absolute_tracks_folders_paths_relative_to_
     export.copy_to_drive([export.make_crate("House", [a])], export.on_drive("DJ", "Tracks"))
 
     assert os.path.isfile(export.on_drive("DJ", "Tracks", "A.mp3")), "copied"
-    assert Crate(export.on_drive("_Serato_", Crate.DIR, "House.crate")).get_track_relpaths() == ["DJ/Tracks/A.mp3"]
+    assert Crate(export.on_drive("_Serato_", Crate.LIB_DIR, "House.crate")).get_track_relpaths() == ["DJ/Tracks/A.mp3"]
     assert export.exported_database().get_track_relpaths() == ["DJ/Tracks/A.mp3"]
 
 
@@ -546,7 +546,7 @@ def test_copy_crates_to_usb_stores_a_tracks_folders_paths_relative_to_a_drive_gi
         dest_tracks_relpath=export.on_drive("DJ", "Tracks"),
     )
 
-    assert Crate(export.on_drive("_Serato_", Crate.DIR, "House.crate")).get_track_relpaths() == ["DJ/Tracks/A.mp3"]
+    assert Crate(export.on_drive("_Serato_", Crate.LIB_DIR, "House.crate")).get_track_relpaths() == ["DJ/Tracks/A.mp3"]
 
 
 @pytest.mark.parametrize(
@@ -627,7 +627,7 @@ def test_copy_crates_to_usb_writes_a_smart_crate_as_a_regular_crate(export: Expo
     export.copy_to_drive([smart_crate])
 
     # a smart crate's subcrate separator in its filename is ≫≫, a regular crate's %%
-    exported = Crate(export.on_drive("_Serato_", Crate.DIR, "Parent%%Dubstep.crate"))
+    exported = Crate(export.on_drive("_Serato_", Crate.LIB_DIR, "Parent%%Dubstep.crate"))
     assert exported._version == Crate.DEFAULT_ENTRIES[0][1], "a regular crate, which Crate opens"
     assert exported.get_track_relpaths() == [f"{DEST_TRACKS}/A.mp3"]
 
@@ -654,7 +654,7 @@ def source_library(tmp_dir: str) -> tuple[str, str]:
     """A drive holding a library to export from, with a crate, House, and its _Serato_ folder."""
     drive = os.path.realpath(tmp_dir)
     serato_dir = os.path.join(drive, "_Serato_")
-    mock_files({serato_dir: [{Crate.DIR: ["House.crate"]}]})
+    mock_files({serato_dir: [{str(Crate.LIB_DIR): ["House.crate"]}]})
     return drive, serato_dir
 
 
@@ -694,7 +694,7 @@ def test_cli_exports_from_the_source_library(source_library: tuple[str, str], so
     drive, serato_dir = source_library
     exported = run_cli("--drive", "/Volumes/USB", "--source", source(drive, serato_dir))
     assert exported["library"].serato_dir == Path(serato_dir)
-    assert exported["crate_files"] == [Path(serato_dir, Crate.DIR, "House.crate")], "crates found in it"
+    assert exported["crate_files"] == [Path(serato_dir, Crate.LIB_DIR, "House.crate")], "crates found in it"
 
 
 def test_cli_source_defaults_to_the_home_library(source_library: tuple[str, str], monkeypatch: pytest.MonkeyPatch):

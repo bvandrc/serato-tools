@@ -90,7 +90,7 @@ class Library:
     STEMS_CRATE_NAME = "Stems"
     """The name Serato's pref files list the Stems crate (`stems_crate_file`) by, which Serato shows above
     the other crates wherever the crate order lists it."""
-    STEMS_CRATE_RELPATH = Path(Crate.DIR, "Serato Stems", "Stems.crate")
+    STEMS_CRATE_RELPATH = Path(Crate.LIB_DIR, "Serato Stems", "Stems.crate")
     """The Stems crate's file, relative to a library folder: `stems_crate_file` in each library."""
 
     def __init__(self, serato_dir: StrPath = DEFAULT_SERATO_DIR, database: DatabaseV2 | None = None):
@@ -178,7 +178,7 @@ class Library:
         return (self._stems if use_cached else StemsFinder()).find(track_path)
 
     def _get_crate_files(self, crate_class: type[CrateBase]) -> list[Path]:
-        crates_dir = self.serato_dir / crate_class.DIR
+        crates_dir = self.serato_dir / crate_class.LIB_DIR
         # Serato only creates the folder once the first crate of its kind is made
         return crate_class.get_crate_files(crates_dir) if crates_dir.is_dir() else []
 

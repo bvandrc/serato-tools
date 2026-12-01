@@ -15,9 +15,9 @@ class Crate(CrateBase):
 
     TESTED_VERSIONS = frozenset({"1.0/Serato ScratchLive Crate"})
     EXTENSION = ".crate"
-    DIR = "Subcrates"
+    LIB_DIR = Path("Subcrates")
     SUBCRATE_SEPARATOR = "%%"
-    DEFAULT_DIR = DEFAULT_SERATO_DIR / DIR
+    DEFAULT_DIR = DEFAULT_SERATO_DIR / LIB_DIR
 
     DEFAULT_ENTRIES: ClassVar[CrateBase.EntryList] = [
         (CrateBase.Fields.VERSION, "1.0/Serato ScratchLive Crate"),

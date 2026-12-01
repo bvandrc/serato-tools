@@ -20,6 +20,7 @@ Each release groups its changes by the part of the package they're in. Within ea
   - **Upgrading:** Read `filepath` where you read `filename`, comparing it with a `Path` as above.
 - **[BREAKING]** `SERATO_DIR` (`serato_tools.utils`) is renamed `DEFAULT_SERATO_DIR`, since it's the library everything defaults to rather than any library's folder.
   - `Crate.DIR_PATH` and `SmartCrate.DIR_PATH`, their folders in it, are renamed `DEFAULT_DIR` to match.
+  - `Crate.DIR` and `SmartCrate.DIR`, each one's folder within any library, are renamed `LIB_DIR`, and are `pathlib.Path`s.
   - **Upgrading:** Use the new names.
 - **[BREAKING] Removed:** `SERATO_DRIVE` (`serato_tools.utils`), the drive of `DEFAULT_SERATO_DIR`.
   - **Upgrading:** Use `DEFAULT_SERATO_DIR.drive`.

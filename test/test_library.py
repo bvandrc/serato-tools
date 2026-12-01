@@ -75,7 +75,7 @@ def test_crate_files(folders: LibraryFolders):
     library = Library(folders.serato_dir)
     assert library.crate_files == [], "no crate folders means no crate files"
 
-    crate_dir, smart_crate_dir = (os.path.join(folders.serato_dir, c.DIR) for c in (Crate, SmartCrate))
+    crate_dir, smart_crate_dir = (os.path.join(folders.serato_dir, c.LIB_DIR) for c in (Crate, SmartCrate))
     mock_files({crate_dir: ["House.crate", ".DS_Store"], smart_crate_dir: ["Deep.scrate"]})
     assert library.crate_files == [
         Path(crate_dir, "House.crate"),
@@ -121,8 +121,8 @@ def test_find_crate_files(folders: LibraryFolders, names: list[str], pattern: st
     smart = SmartCrate.EXTENSION
     mock_files(
         {
-            os.path.join(folders.serato_dir, Crate.DIR): [name for name in names if not name.endswith(smart)],
-            os.path.join(folders.serato_dir, SmartCrate.DIR): [name for name in names if name.endswith(smart)],
+            os.path.join(folders.serato_dir, Crate.LIB_DIR): [name for name in names if not name.endswith(smart)],
+            os.path.join(folders.serato_dir, SmartCrate.LIB_DIR): [name for name in names if name.endswith(smart)],
         }
     )
     found = Library(folders.serato_dir).find_crate_files(pattern)

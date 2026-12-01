@@ -11,10 +11,10 @@ from serato_tools.utils.bin_file_base import SeratoBinFile
 
 
 class CrateBase(SeratoBinFile):
-    """A crate or smart crate file: a list of track paths, which subclasses give an `EXTENSION` and a `DIR`."""
+    """A crate or smart crate file: a list of track paths, which subclasses give an `EXTENSION` and a `LIB_DIR`."""
 
     EXTENSION: str
-    DIR: str
+    LIB_DIR: Path
     DEFAULT_DIR: Path
     SUBCRATE_SEPARATOR: str
     """What joins a subcrate's name to its parents' before it, in its filename and Serato's pref files."""

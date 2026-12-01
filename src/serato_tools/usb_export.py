@@ -147,7 +147,7 @@ class _ExportedCrate:
     @property
     def dest_path(self) -> Path:
         """Its path in the drive's `_Serato_` folder."""
-        return Path(Crate.DIR, self.dest_name + Crate.EXTENSION)
+        return Path(Crate.LIB_DIR, self.dest_name + Crate.EXTENSION)
 
 
 class _UsbExport:
@@ -240,7 +240,7 @@ class _UsbExport:
         self._remove_drive_library()
 
         # create the crates' folders: `Subcrates` even with no crates, and the stems crate's own
-        for folder in {Path(Crate.DIR), *(path.parent for _, path in dest_crates)}:
+        for folder in {Path(Crate.LIB_DIR), *(path.parent for _, path in dest_crates)}:
             (self.dest_serato_dir / folder).mkdir(parents=True, exist_ok=True)
 
         # copy crate files over
@@ -270,7 +270,7 @@ class _UsbExport:
     def _remove_drive_library(self):
         """Removes the files the export writes from the drive's `_Serato_` folder, keeping the rest, such as its
         History."""
-        for folder in (Crate.DIR, SmartCrate.DIR):
+        for folder in (Crate.LIB_DIR, SmartCrate.LIB_DIR):
             if (path := self.dest_serato_dir / folder).is_dir():
                 shutil.rmtree(path)
         for filename in (DatabaseV2.FILENAME, CrateOrder.FILENAME, CollapsedCrates.FILENAME):
