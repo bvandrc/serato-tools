@@ -171,6 +171,7 @@ Both bases refuse unknown formats: `SeratoBinFile._check_version` rejects any `v
     - **Optional extra:** a method that changes track files imports what needs mutagen inside `_needs_track_tags_extra()`, so the rest of `Library` works without the `track_tags` extra.
 - `usb_export.py` composes `Crate`, `SmartCrate`, and `DatabaseV2`: it flattens all tracks into one folder on the drive, dedupes by basename, rewrites crate/database paths to the new layout, and copies only changed files.
 - `SERATO_DIR` (`~/Music/_Serato_`) in `utils/__init__.py` is the default root for all library lookups.
+- **Matching track paths** goes through `utils/files.py`'s `path_match_key`: NFC normalization, since macOS gives names decomposed, then `upper()`, as NTFS, FAT32, and exFAT compare names. Serato itself matches paths exactly, so this treats paths Serato keeps as two tracks as one (#174).
 
 ### CLI conventions
 
