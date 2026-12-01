@@ -119,7 +119,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Database / Crates
 
-- **Feature:** Add a track's `abspath`, its file's path as a `pathlib.Path`, beside `full_path`, which gives it as a `str`.
+- **Feature:** A database or crate track's `abspath`: its file's path as a `pathlib.Path`, beside `full_path`, which gives it as a `str`.
 - **Fix:** A database's or crate's `filepath`, a track's `path_key`, a tag's `tagfile`, and `Library.serato_dir` are read-only, as setting one never moved or reloaded the file.
   - To write a database or crate to another path, pass it to `save(file)`.
 
