@@ -147,7 +147,7 @@ class SeratoBinFile:
     """A Serato database or crate file, parsed into `entries`, a list of (field name, value) pairs.
 
     A field name's first letter gives its value's type: a nested entry list, text, a bool, or an int. Subclasses set
-    `TESTED_VERSIONS`, `TRACK_PATH_KEY`, and `DEFAULT_ENTRIES`. Change the file through the methods here, such as
+    `TESTED_VERSIONS`, `TRACK_PATH_FIELD`, and `DEFAULT_ENTRIES`. Change the file through the methods here, such as
     `modify_tracks` or `modify`, then call `save()`.
     """
 
@@ -235,7 +235,7 @@ class SeratoBinFile:
     type ValueOrNone = Value | None
 
     TESTED_VERSIONS: frozenset[str]
-    TRACK_PATH_KEY: Fields
+    TRACK_PATH_FIELD: Fields
     DEFAULT_ENTRIES: ClassVar[EntryList]
 
     # set once __init__ has parsed the file, so save() can refuse a half-built instance
@@ -267,7 +267,7 @@ class SeratoBinFile:
         self._entries: SeratoBinFile.EntryList
         self._version: str
 
-        for key in ["TESTED_VERSIONS", "TRACK_PATH_KEY", "DEFAULT_ENTRIES"]:
+        for key in ["TESTED_VERSIONS", "TRACK_PATH_FIELD", "DEFAULT_ENTRIES"]:
             if not hasattr(self, key):
                 raise AttributeError(f"need to set {key} in subclass")
 
@@ -501,27 +501,29 @@ class SeratoBinFile:
             return [(f, self.get_value(f)) for f in self.fields]
 
     class Track(EntryListCls):
-        """A track's entry, with its path as stored (`relpath`: no drive, `/`-separated) read from `path_key`."""
+        """A track's entry, with its path as stored (`relpath`: no drive, `/`-separated) read from `path_field`."""
 
-        def __init__(self, entries: "SeratoBinFile.EntryList", path_key: str, track_root: StrPath = DEFAULT_TRACK_ROOT):
+        def __init__(
+            self, entries: "SeratoBinFile.EntryList", path_field: str, track_root: StrPath = DEFAULT_TRACK_ROOT
+        ):
             """`track_root` is the folder the track's path is relative to, the default library's drive root if
             not given.
             """
             super().__init__(entries)
 
-            self._path_key = path_key
+            self._path_field = path_field
             # a str, which _abspath_str joins faster for every track than a Path
             self._track_root = os.fspath(track_root)
 
         @property
-        def path_key(self) -> str:
+        def path_field(self) -> str:
             """The field the track's path is stored in."""
-            return self._path_key
+            return self._path_field
 
         @property
         def relpath(self) -> str:
             """The track's path as stored: without its drive, `/`-separated."""
-            return self.get_value(self.path_key, str)
+            return self.get_value(self.path_field, str)
 
         @property
         def track_root(self) -> Path:
@@ -549,16 +551,16 @@ class SeratoBinFile:
 
             Raises ValueError for the track's path, since a track can't be without one.
             """
-            if field == self.path_key:
+            if field == self.path_field:
                 raise ValueError(f"can't remove a track's path ({field})")
             return super().remove_field(field)
 
         def set_path(self, path: StrPath):
             """Points the track at `path`, stored relative to `track_root`, as Serato stores paths."""
-            self.set_value(self.path_key, _relpath_str(path, self._track_root))
+            self.set_value(self.path_field, _relpath_str(path, self._track_root))
 
     def _get_track(self, entries: "SeratoBinFile.EntryList"):
-        return SeratoBinFile.Track(entries, path_key=self.TRACK_PATH_KEY, track_root=self._track_root)
+        return SeratoBinFile.Track(entries, path_field=self.TRACK_PATH_FIELD, track_root=self._track_root)
 
     @staticmethod
     def _get_entry_value(entries: "SeratoBinFile.EntryList", field: str) -> "SeratoBinFile.ValueOrNone":
@@ -765,7 +767,7 @@ class SeratoBinFile:
         for i, value in self._entry_lists(SeratoBinFile.Fields.TRACK):
             if relpaths is not None:
                 # check the path first: building a Track, running func, and comparing the result costs far more
-                relpath = self._get_entry_value(value, self.TRACK_PATH_KEY)
+                relpath = self._get_entry_value(value, self.TRACK_PATH_FIELD)
                 if not isinstance(relpath, str) or path_match_key(relpath) not in relpaths:
                     continue
             track = self._get_track(value)
@@ -941,7 +943,7 @@ class SeratoBinFile:
                 if maybe_new_val is None or maybe_new_val == prev_val:
                     continue
 
-                if field == self.TRACK_PATH_KEY:
+                if field == self.TRACK_PATH_FIELD:
                     maybe_new_val = expect_type(maybe_new_val, str, field)
                     # a str rather than a Path, as modify is often called in a caller's own loop over tracks
                     if not os.path.exists(_abspath_str(maybe_new_val, self._track_root)):  # noqa: PTH110
@@ -970,7 +972,7 @@ class SeratoBinFile:
         """Points the track at `src` to `dest`, and returns whether this file had that track."""
         # as a str, the type the track path field holds
         dest_path = os.fspath(dest)
-        return self.modify([{"field": self.TRACK_PATH_KEY, "files": [src], "func": lambda *args: dest_path}])
+        return self.modify([{"field": self.TRACK_PATH_FIELD, "files": [src], "func": lambda *args: dest_path}])
 
     def find_missing(self):
         """Prompts for a new location for each track whose file doesn't exist, then saves if any was given.

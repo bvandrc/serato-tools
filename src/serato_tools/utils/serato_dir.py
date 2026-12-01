@@ -30,7 +30,7 @@ def find_serato_dir(path: StrPath) -> Path:
 
 
 def containing_serato_dir(path: StrPath) -> Path | None:
-    """The library folder (`_Serato_`) that `path` is either in or is, as an absolute path-- or None if it's in none."""
+    """The library folder (`_Serato_`) that `path` is either in or is, as an absolute path, or None if it's in none."""
     # abspath, since unlike Path.absolute it collapses "..", and unlike Path.resolve it doesn't follow symlinks
     path = Path(os.path.abspath(path))  # noqa: PTH100
     return next((p for p in (path, *path.parents) if is_serato_dir(p)), None)

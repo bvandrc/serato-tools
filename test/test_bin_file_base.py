@@ -508,7 +508,7 @@ def test_duplicate_field_raises():
                 (SeratoBinFile.Fields.GENRE.value, "House"),
                 (SeratoBinFile.Fields.GENRE.value, "Techno"),
             ],
-            path_key=SeratoBinFile.Fields.FILE_PATH.value,
+            path_field=SeratoBinFile.Fields.FILE_PATH.value,
         )
 
 
@@ -516,7 +516,7 @@ def test_a_nested_entry_list_raises_naming_the_field():
     path = SeratoBinFile.Fields.FILE_PATH.value
     entries = [(path, "a.mp3"), ("onst", [(path, "b.mp3")])]
     with pytest.raises(DeeplyNestedListError, match="in field onst"):
-        SeratoBinFile.Track(entries, path_key=path)
+        SeratoBinFile.Track(entries, path_field=path)
 
     db = DatabaseV2(TEST_DATABASE)
     db._entries.append((SeratoBinFile.Fields.TRACK.value, entries))
@@ -526,7 +526,7 @@ def test_a_nested_entry_list_raises_naming_the_field():
 
 def test_paths_follow_the_path_however_its_set():
     path = SeratoBinFile.Fields.FILE_PATH.value
-    track = SeratoBinFile.Track([(path, "Music/a.mp3")], path_key=path)
+    track = SeratoBinFile.Track([(path, "Music/a.mp3")], path_field=path)
 
     track.set_value(path, "Music/b.mp3")
     assert (track.relpath, track.abspath) == ("Music/b.mp3", home_abspath("Music/b.mp3")), "set_value"
@@ -537,7 +537,7 @@ def test_paths_follow_the_path_however_its_set():
 def test_set_value_refuses_a_value_its_field_cant_hold():
     fields = SeratoBinFile.Fields
     path, genre = fields.FILE_PATH.value, fields.GENRE.value
-    track = SeratoBinFile.Track([(path, "Music/a.mp3"), (genre, "House")], path_key=path)
+    track = SeratoBinFile.Track([(path, "Music/a.mp3"), (genre, "House")], path_field=path)
     with pytest.raises(DataTypeError):  # the path
         track.set_value(path, 1)
     with pytest.raises(DataTypeError):  # another text field
@@ -549,7 +549,7 @@ def test_set_value_refuses_a_value_its_field_cant_hold():
 
 def test_remove_field():
     path, genre = SeratoBinFile.Fields.FILE_PATH.value, SeratoBinFile.Fields.GENRE.value
-    track = SeratoBinFile.Track([(path, "a.mp3"), (genre, "House")], path_key=path)
+    track = SeratoBinFile.Track([(path, "a.mp3"), (genre, "House")], path_field=path)
     only_path = [(path, "a.mp3")]
 
     assert track.remove_field(genre) is True, "reports removal"
