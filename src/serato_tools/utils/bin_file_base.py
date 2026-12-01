@@ -26,7 +26,10 @@ from typing import (
 
 from serato_tools.utils import StrPath, logger
 from serato_tools.utils.files import path_match_key
-from serato_tools.utils.serato_dir import DEFAULT_TRACK_ROOT, is_serato_dir
+from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR, is_serato_dir
+
+# the folder the default library's track paths are relative to, as Serato stores them: the root of the drive it's on
+DEFAULT_TRACK_ROOT = Path(DEFAULT_SERATO_DIR.drive, os.sep)
 
 
 def get_track_root(file: StrPath) -> Path:

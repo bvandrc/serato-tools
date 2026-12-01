@@ -7,8 +7,7 @@ import pytest
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.library import Library
-from serato_tools.utils.bin_file_base import get_track_root
-from serato_tools.utils.serato_dir import DEFAULT_TRACK_ROOT
+from serato_tools.utils.bin_file_base import DEFAULT_TRACK_ROOT, get_track_root
 
 from test.helpers.bin_files import TEST_DATABASE, home_relpath
 from test.helpers.files import copy_into, mock_files
