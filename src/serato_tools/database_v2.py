@@ -21,7 +21,7 @@ class DatabaseV2(SeratoBinFile):
     TESTED_VERSIONS = frozenset({"2.0/Serato Scratch LIVE Database"})
     FILENAME = "database V2"
     DEFAULT_FILE = DEFAULT_SERATO_DIR / FILENAME
-    TRACK_PATH_KEY = SeratoBinFile.Fields.FILE_PATH
+    TRACK_PATH_FIELD = SeratoBinFile.Fields.FILE_PATH
 
     DEFAULT_ENTRIES: ClassVar[SeratoBinFile.EntryList] = [
         (SeratoBinFile.Fields.VERSION, "2.0/Serato Scratch LIVE Database"),

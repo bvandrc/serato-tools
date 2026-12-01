@@ -95,6 +95,10 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **[BREAKING]** `get_relative_path` and `get_abspath` are now methods of a database or crate, converting a track path as that file stores it, rather than static methods.
   - **Upgrading:** Call them on the database or crate the path is for (`database.get_abspath(path)`), rather than on its class (`DatabaseV2.get_abspath(path)`).
+- **[BREAKING]** Renamed to say they name a field:
+  - A track's `path_key` → `path_field`, and `Track`'s argument of that name.
+  - `DatabaseV2`'s, `Crate`'s, and `SmartCrate`'s `TRACK_PATH_KEY` → `TRACK_PATH_FIELD`.
+  - **Upgrading:** Use the new names.
 - **Fix:** Track paths match whatever their Unicode normalization, as they already did whatever their case.
   - On macOS, a path whose accents are spelled the other way now finds its track in `modify_tracks`, `modify`, `remove_tracks`, and `remove_duplicates`, and a crate's `add_tracks` doesn't add it again.
 
