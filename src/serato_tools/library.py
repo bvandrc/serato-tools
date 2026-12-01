@@ -332,7 +332,7 @@ class Library:
         tracks_by_path = path_keys(tracks)
         # converted and checked before any file is written, so a value the database can't hold changes nothing
         db_values = {
-            path_match_key(DatabaseV2.get_relative_path(filepath)): props.to_db_values(tags)
+            path_match_key(self.database.get_relative_path(filepath)): props.to_db_values(tags)
             for filepath, tags in tracks_by_path.items()
         }
         for values in db_values.values():
@@ -352,7 +352,7 @@ class Library:
 
         changed = self.database.modify_tracks(set_values, files=tracks_by_path)
         for filepath in tracks_by_path:
-            if path_match_key(DatabaseV2.get_relative_path(filepath)) not in found:
+            if path_match_key(self.database.get_relative_path(filepath)) not in found:
                 logger.warning(f"track isn't in the database, so only its file's tags were set: {filepath}")
         if changed:
             self._save_unless_batching(self.database)

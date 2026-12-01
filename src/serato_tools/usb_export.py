@@ -263,7 +263,7 @@ class _UsbExport:
         file.filter_tracks(lambda track: os.path.normpath(track.relpath) in self.dest_paths)
 
         def move_track(track: SeratoBinFile.Track) -> SeratoBinFile.Track:
-            track.set_path(Crate.get_relative_path(self.dest_paths[os.path.normpath(track.relpath)]))
+            track.set_path(self.dest_paths[os.path.normpath(track.relpath)])
             if edit_track is not None:
                 edit_track(track)
             return track
