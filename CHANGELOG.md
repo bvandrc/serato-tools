@@ -14,12 +14,12 @@ Each release groups its changes by the part of the package they're in. Within ea
   - Renamed:
     - `Crate.DIR_PATH` and `SmartCrate.DIR_PATH` → `DEFAULT_DIR`, and their `DIR` → `LIB_DIR`.
     - `DatabaseV2.DEFAULT_DATABASE_FILE` → `DEFAULT_FILE`.
-    - A track's `full_path` → `abspath`, and `get_track_paths(include_drive=True)` → `get_track_abspaths()`.
+    - `get_track_paths(include_drive=True)` → `get_track_abspaths()`.
     - The tag classes' (`TrackCuesV2`, ...) and `MissingTagError`'s `filename` → `filepath`.
     - `Crate.SERATO_STEMS_CRATE_PATH` → `Library.STEMS_CRATE_RELPATH`, relative to any library folder, beside a new `Library.stems_crate_file`, the file in that library's folder.
   - Track paths as Serato stores them are still `str`s, such as a track's `relpath`, but `get_track_paths()` is renamed `get_track_relpaths()`.
-  - **Upgrading:** Use the new names. Most uses of a path work unchanged, such as `open()`, `os.path` functions, and f-strings. Compare a path with a `Path`, since a `Path` never equals a `str`, and wrap it in `str()` where you need a string, as for `+` or `.endswith()`.
-- **Feature:** Every function and method that takes a file or folder path now also takes a `pathlib.Path` or any other path object, not only a `str`.
+  - Removed: a track's `full_path`, the `str` form of its `abspath`, added in 6.1.0.
+  - **Upgrading:** Use the new names, and `abspath` for `full_path`. Most uses of a path work unchanged, such as `open()`, `os.path` functions, and f-strings. Compare a path with a `Path`, since a `Path` never equals a `str`, and wrap it in `str()` where you need a string, as for `+` or `.endswith()`.
 
 ### Library / Database / Crates / USB Export
 
@@ -93,6 +93,19 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Feature:** Add `is_serato_dir(path)` and `containing_serato_dir(path)` (`serato_tools.utils.serato_dir`).
   - `is_serato_dir` says whether a folder is a library's `_Serato_` folder.
   - `containing_serato_dir` finds the `_Serato_` folder that a file or folder is inside, if any.
+
+## [6.1.0] - 2026-12-01
+
+### General
+
+- **Feature:** Every function and method that takes a file or folder path now also takes a `pathlib.Path` or any other path object, not only a `str`.
+  - The paths it gives back are still `str`s, apart from a track's new `abspath`, which is a `pathlib.Path`.
+
+### Database / Crates
+
+- **Feature:** A database or crate track's `abspath`: its file's path as a `pathlib.Path`, beside `full_path`, which gives it as a `str`.
+- **Fix:** A database's or crate's `filepath`, a track's `path_key`, a tag's `tagfile`, and `Library.serato_dir` are read-only, as setting one never moved or reloaded the file.
+  - To write a database or crate to another path, pass it to `save(file)`.
 
 ## [6.0.4] - 2026-12-01
 
@@ -805,7 +818,8 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** First release on PyPI, for changing Serato's library database and track metadata.
 
-[Unreleased]: https://github.com/bvandrc/serato-tools/compare/v6.0.4...HEAD
+[Unreleased]: https://github.com/bvandrc/serato-tools/compare/v6.1.0...HEAD
+[6.1.0]: https://github.com/bvandrc/serato-tools/compare/v6.0.4...v6.1.0
 [6.0.4]: https://github.com/bvandrc/serato-tools/compare/v6.0.3...v6.0.4
 [6.0.3]: https://github.com/bvandrc/serato-tools/compare/v6.0.2...v6.0.3
 [6.0.2]: https://github.com/bvandrc/serato-tools/compare/v6.0.1...v6.0.2
