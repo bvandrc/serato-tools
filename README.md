@@ -28,6 +28,7 @@
   - [Crate details and adding a track](#crate-details-and-adding-a-track)
   - [Smart Crate details](#smart-crate-details)
   - [Reordering crates](#reordering-crates)
+  - [Having Serato analyze a track's stems again](#having-serato-analyze-a-tracks-stems-again)
 - [Track Tags](#track-tags)
 - [Sources](#sources)
 - [Contributing](#contributing)
@@ -437,6 +438,19 @@ __via command line__
 Prints the default library's crates in order, one per line, and then the crates it shows collapsed, each list under a heading. A list the library has no file for is left out. Pass a crate order or collapsed crates file's path (`neworder.pref` or `collapsed.pref`) to print just its crates.
 
 `CollapsedCrates` reads and writes which crates Serato's sidebar shows collapsed, `collapsed.pref`, the same way: change its `crates` and `save()`.
+
+### Having Serato analyze a track's stems again
+
+For a track whose audio changed, since Serato otherwise keeps using the stems it analyzed from the old audio. Delete the track's stems files, and leave the track in the Stems crate:
+
+```python
+from serato_tools.library import Library
+
+for stems_file in Library().find_stems_files("/Users/Username/Music/Dubstep/Raaket - ILL.mp3"):
+    stems_file.unlink()
+```
+
+Serato then analyzes them again the next time the track is loaded. [`docs/stems.md`](https://github.com/bvandrc/serato-tools/blob/main/docs/stems.md) covers how Serato keeps stems, and what doesn't get it to analyze them sooner.
 
 # Track Tags
 
