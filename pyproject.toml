@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "serato-tools"
-version = "6.2.0"
+version = "6.3.0"
 description = "Serato track metadata (cues, beatgrid, etc.) crate, smartcrate, library database, and modification; dynamic beatgrid analysis; and better USB export."
 keywords = [
     "serato",
@@ -114,7 +114,7 @@ extend-select = [
 # the manual checks print what to check in Serato, and reach into internals to write what the API refuses, such as a
 # track listed twice
 "manual_testing/**" = ["T201", "SLF001"]
-# USB export prints its progress as it copies tracks, and works in str paths until 6.3.0 rewrites it
+# USB export prints its progress as it copies tracks, and works in str paths until 6.4.0 rewrites it
 "src/serato_tools/usb_export.py" = ["T201", "PTH"]
 
 [tool.ruff.lint.flake8-pytest-style]
