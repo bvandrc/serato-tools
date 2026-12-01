@@ -7,7 +7,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 ### General
 
 - **[BREAKING]** Every file or folder path the package gives is now a `pathlib.Path`, rather than a `str`, under the same name:
-  - The constants: `DEFAULT_SERATO_DIR` and `Crate.DEFAULT_DIR` / `SmartCrate.DEFAULT_DIR` (see their renames below), `DatabaseV2.DEFAULT_DATABASE_FILE`, and `Crate.SERATO_STEMS_CRATE_PATH`.
+  - The constants: `DEFAULT_SERATO_DIR` and `Crate.DEFAULT_DIR` / `SmartCrate.DEFAULT_DIR` (see their renames below), and `DatabaseV2.DEFAULT_DATABASE_FILE`.
   - `DatabaseV2`, `Crate`, and `SmartCrate`: `filepath`, `get_crate_files()`, and `get_corrupt_tracks()`'s keys.
   - `Library`: `serato_dir`, `crate_files`, what `save()` and `rename_track_file()` return, and the `files_written`, `files_deleted`, and `library_files_changed` of its other methods' results.
   - Track paths as Serato stores them, such as a track's `relpath` and `get_track_relpaths()`, are still `str`s.
@@ -73,6 +73,8 @@ Each release groups its changes by the part of the package they're in. Within ea
   - Given a folder with no library, it raises `FileNotFoundError`, rather than failing when first used.
 - **Feature:** Add `find_serato_dir(path)` (`serato_tools.library`), which finds a library's `_Serato_` folder given it or the drive or folder it's in.
 - **Feature:** Add `Library.STEMS_CRATE_NAME`, the name Serato's crate order lists the Stems crate by (`Stems`).
+- **[BREAKING]** `Crate.SERATO_STEMS_CRATE_PATH`, the Stems crate's file relative to a library folder, is replaced by `Library.stems_crate_file`, its file in that library's folder.
+  - **Upgrading:** Use `Library(folder).stems_crate_file` where you joined the library folder with `Crate.SERATO_STEMS_CRATE_PATH`.
 
 ### Crates
 

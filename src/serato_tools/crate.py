@@ -18,7 +18,6 @@ class Crate(CrateBase):
     DIR = "Subcrates"
     SUBCRATE_SEPARATOR = "%%"
     DEFAULT_DIR = DEFAULT_SERATO_DIR / DIR
-    SERATO_STEMS_CRATE_PATH = Path(DIR, "Serato Stems", "Stems.crate")
 
     DEFAULT_ENTRIES: ClassVar[CrateBase.EntryList] = [
         (CrateBase.Fields.VERSION, "1.0/Serato ScratchLive Crate"),

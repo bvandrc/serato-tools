@@ -229,8 +229,9 @@ class _UsbExport:
         # parsed afresh rather than taken from library.database and library.crates: the export filters and re-points
         # the tracks of what it parses, which in the Library's own copies a later library.save() would write over its
         # files
-        if (stems_crate_path := self.library.serato_dir / Crate.SERATO_STEMS_CRATE_PATH).exists():
-            dest_crates.append((Crate(stems_crate_path), Crate.SERATO_STEMS_CRATE_PATH))
+        if (stems_crate_file := self.library.stems_crate_file).exists():
+            # at the same place in the drive's library as in this one
+            dest_crates.append((Crate(stems_crate_file), stems_crate_file.relative_to(self.library.serato_dir)))
         database = DatabaseV2(self.library.serato_dir / DatabaseV2.FILENAME)
         crate_order = self._load_pref_file(CrateOrder, missing_level=logging.WARNING)
         # unlike the crate order, a library doesn't necessarily have one
