@@ -112,8 +112,9 @@ extend-select = [
 # tests reach into internals to set up and check state the public API doesn't expose, and import what only some of
 # them need (the track_tags extra) inside the fixtures that need it
 "test/**" = ["SLF001", "PLC0415"]
-# the manual checks print what to check in Serato
-"manual_testing/**" = ["T201"]
+# the manual checks print what to check in Serato, and reach into internals to write what the API refuses, such as a
+# tag sized as TrackCuesV2 wouldn't write it
+"manual_testing/**" = ["T201", "SLF001"]
 # USB export prints its progress as it copies tracks
 "src/serato_tools/usb_export.py" = ["T201"]
 
