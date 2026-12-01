@@ -387,8 +387,9 @@ class Library:
         tracks = {path: Track(path, cues_v1=False, text_frames=False) for path in paths}
         locked = [path for path, track in tracks.items() if track.is_beatgrid_locked()]
         if locked and not include_locked:
-            names = list(map(str, locked))
-            raise ValueError(f"these tracks' beatgrids are locked, so pass include_locked to clear them: {names}")
+            raise ValueError(
+                f"these tracks' beatgrids are locked, so pass include_locked to clear them: {list(map(str, locked))}"
+            )
 
         for path in locked:
             tracks[path].set_beatgrid_locked(False)
