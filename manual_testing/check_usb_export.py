@@ -96,9 +96,9 @@ def build_library(library_folders: LibraryFolders) -> list[Path]:
     """Builds the library's tracks, database, crates, and pref files; returns the crate files to export."""
     paths = {title: library_folders.music_path(relpath) for title, relpath in {**TRACKS, **TWO_SPELLINGS}.items()}
     for title in TRACKS:
-        make_track(Path(paths[title]), title)
+        make_track(paths[title], title)
     # one file for both spellings
-    make_track(Path(paths["Spelled twice, first spelling"]), "Spelled twice")
+    make_track(paths["Spelled twice, first spelling"], "Spelled twice")
     for title, path in paths.items():
         library_folders.add_to_database(
             path,
@@ -120,7 +120,7 @@ def build_library(library_folders: LibraryFolders) -> list[Path]:
             crate.save()
         crate_files.append(crate_file)
 
-    serato_dir = Path(library_folders.serato_dir)
+    serato_dir = library_folders.serato_dir
     write_pref_file(
         serato_dir / CrateOrder.FILENAME, ["[begin record]", *(f"[crate]{name}" for name in CRATES), "[end record]"]
     )
@@ -191,7 +191,7 @@ def check():
     folder = CHECKS_DIR / "usb-export"
     empty_dir(folder)
     try:
-        library_folders = LibraryFolders(str(folder / "_Serato_"), str(folder / "Music"))
+        library_folders = LibraryFolders(folder / "_Serato_", folder / "Music")
         crate_files = build_library(library_folders)
         copy_crates_to_usb(
             crate_files, dest_drive_root=drive, dest_root_crate=ROOT_CRATE, library=Library(library_folders.serato_dir)

@@ -50,7 +50,7 @@ def write_library(root: Path, track_count: int = TRACK_COUNT) -> SyntheticLibrar
     """
     serato_dir = root / "_Serato_"
     music_dir = root / "Music"
-    folders = LibraryFolders(str(serato_dir), str(music_dir))
+    folders = LibraryFolders(serato_dir, music_dir)
     track_paths = tuple(
         str(music_dir / GENRES[i % len(GENRES)] / f"Artist {i % 1500} - Track {i}.mp3") for i in range(track_count)
     )

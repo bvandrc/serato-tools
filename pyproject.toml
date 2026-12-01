@@ -109,8 +109,8 @@ extend-select = [
 
 [tool.ruff.lint.per-file-ignores]
 # tests reach into internals to set up and check state the public API doesn't expose, import what only some of them
-# need (the track_tags extra) inside the fixtures that need it, and build the str paths the API is called with and
-# returns, as callers do
+# need (the track_tags extra) inside the fixtures that need it, call the API with str paths as callers may, and list a
+# folder's names with os.listdir, shorter to compare than Path.iterdir's Paths
 "test/**" = ["SLF001", "PLC0415", "PTH"]
 # the manual checks print what to check in Serato, and reach into internals to write what the API refuses, such as a
 # track listed twice

@@ -14,7 +14,6 @@ from serato_tools.track_cues_v2 import TrackCuesV2, main
 from serato_tools.utils.track_tags import NoBeatgridError, NoCuesError
 
 from test.helpers.cli import cli_args
-from test.helpers.files import read_bytes
 from test.helpers.track_tags import (
     FIRST_CUE_POSITION,
     SNAPPED_CUE_POSITIONS,
@@ -103,7 +102,7 @@ def deprecated_keep_after_another_edit(tags: TrackCuesV2):
         pytest.param(deprecated_keep_after_another_edit, False, id="the deprecated False loses to another edit"),
     ],
 )
-def test_saving_deletes_tags_v1_unless_kept(mp3: str, edit: Callable[[TrackCuesV2], object], kept: bool):
+def test_saving_deletes_tags_v1_unless_kept(mp3: Path, edit: Callable[[TrackCuesV2], object], kept: bool):
     assert has_tags_v1(mp3), "fixture has the v1 tag"
     edit(TrackCuesV2(mp3))
     assert has_tags_v1(mp3) == kept
@@ -124,7 +123,7 @@ def test_a_callback_may_edit_in_place():
     assert TrackCuesV2(data)._from_entries().cues[0].position == position + 1000
 
 
-def test_has_changed(mp3: str):
+def test_has_changed(mp3: Path):
     tags = TrackCuesV2(mp3)
     original_color = Colors(tags.get_track_color())
     assert not tags.has_changed, "as read"
@@ -156,7 +155,7 @@ def test_set_beatgrid_locked():
     assert TrackCuesV2(data).is_beatgrid_locked() is True, "serialized"
 
 
-def test_setting_a_missing_color_or_lock_adds_it(no_cues_mp3: str):
+def test_setting_a_missing_color_or_lock_adds_it(no_cues_mp3: Path):
     tags = TrackCuesV2(no_cues_mp3)
     assert tags.get_track_color_name() is None, "no color entry yet"
     tags.set_track_color(Colors.WHITE)
@@ -286,11 +285,11 @@ def test_snap_cues_to_beats_outside_tolerance_leaves_cues():
     assert not tags.has_changed
 
 
-def test_snap_cues_to_beats_without_a_cues_tag_raises(no_cues_mp3: str):
+def test_snap_cues_to_beats_without_a_cues_tag_raises(no_cues_mp3: Path):
     tags = TrackCuesV2(no_cues_mp3)
     with pytest.raises(NoCuesError) as caught:
         tags.snap_cues_to_beats(TrackBeatgrid(TEST_MP3), 1 / 8)
-    assert caught.value.filepath == Path(no_cues_mp3)
+    assert caught.value.filepath == no_cues_mp3
     assert str(caught.value) == f"no Serato Markers2 tag: {no_cues_mp3}"
     assert not tags.has_changed
 
@@ -301,12 +300,12 @@ def test_snap_cues_to_beats_with_no_cues_in_the_tag_moves_nothing():
     assert tags.snap_cues_to_beats(TrackBeatgrid(TEST_MP3), 1 / 8) == []
 
 
-def test_snap_cues_to_beats_without_a_beatgrid_raises(no_beatgrid_mp3: str):
+def test_snap_cues_to_beats_without_a_beatgrid_raises(no_beatgrid_mp3: Path):
     tags = TrackCuesV2(no_beatgrid_mp3)
     positions = cue_positions(tags)
     with pytest.raises(NoBeatgridError) as caught:
         tags.snap_cues_to_beats(TrackBeatgrid(no_beatgrid_mp3), 1 / 8)
-    assert caught.value.filepath == Path(no_beatgrid_mp3)
+    assert caught.value.filepath == no_beatgrid_mp3
     assert cue_positions(tags) == positions
     assert not tags.has_changed
 
@@ -389,17 +388,17 @@ def test_two_color_entries_raise_on_an_edit():
         tags.set_track_color(Colors.RED)
 
 
-def cues_cli(path: str, *args: str):
+def cues_cli(path: Path, *args: str):
     """The `serato_snap_cues_v2` command line for `path` with `args`."""
     return cli_args("serato_snap_cues_v2", path, *args)
 
 
-def snap_cues_cli(path: str):
+def snap_cues_cli(path: Path):
     """The command line that snaps `path`'s cues to its beats."""
     return cues_cli(path, "--snap_cues", "--snap_tolerance", "1/16")
 
 
-def test_cli_snap_cues(mp3: str):
+def test_cli_snap_cues(mp3: Path):
     with snap_cues_cli(mp3) as out, pytest.raises(SystemExit):
         main()
 
@@ -408,29 +407,29 @@ def test_cli_snap_cues(mp3: str):
     assert not has_tags_v1(mp3), "the CLI's save deletes the v1 tag"
 
 
-def test_cli_snap_cues_without_a_beatgrid_exits_with_the_error(no_beatgrid_mp3: str):
-    before = read_bytes(no_beatgrid_mp3)
+def test_cli_snap_cues_without_a_beatgrid_exits_with_the_error(no_beatgrid_mp3: Path):
+    before = no_beatgrid_mp3.read_bytes()
     with snap_cues_cli(no_beatgrid_mp3), pytest.raises(SystemExit) as caught:
         main()
     assert str(caught.value.code) == f"Can't snap the cues: no Serato BeatGrid tag: {no_beatgrid_mp3}"
-    assert read_bytes(no_beatgrid_mp3) == before, "unchanged"
+    assert no_beatgrid_mp3.read_bytes() == before, "unchanged"
 
 
 @pytest.mark.parametrize("name", ["purple", "PURPLE", "Purple"])
-def test_cli_set_color_in_any_case(mp3: str, name: str):
+def test_cli_set_color_in_any_case(mp3: Path, name: str):
     with cues_cli(mp3, "--set_color", name), pytest.raises(SystemExit):
         main()
     assert TrackCuesV2(mp3).get_track_color() == Colors.PURPLE.value
 
 
-def test_cli_set_color_unknown_raises_and_changes_nothing(mp3: str):
-    before = read_bytes(mp3)
+def test_cli_set_color_unknown_raises_and_changes_nothing(mp3: Path):
+    before = mp3.read_bytes()
     with (
         cues_cli(mp3, "--set_color", "mauve"),
         pytest.raises(ValueError, match=r"Invalid track color 'mauve', must be one of: .*PURPLE"),
     ):
         main()
-    assert read_bytes(mp3) == before
+    assert mp3.read_bytes() == before
 
 
 @pytest.mark.parametrize(
@@ -444,9 +443,9 @@ def test_cli_set_color_unknown_raises_and_changes_nothing(mp3: str):
     ],
 )
 def test_cli_snap_cues_with_a_bad_tolerance_raises_and_changes_nothing(
-    mp3: str, tolerance_args: list[str], error: type[Exception], message: str
+    mp3: Path, tolerance_args: list[str], error: type[Exception], message: str
 ):
-    before = read_bytes(mp3)
+    before = mp3.read_bytes()
     with cues_cli(mp3, "--snap_cues", *tolerance_args), pytest.raises(error, match=message):
         main()
-    assert read_bytes(mp3) == before
+    assert mp3.read_bytes() == before
