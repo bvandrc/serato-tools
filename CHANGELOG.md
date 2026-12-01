@@ -68,7 +68,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Database / Crates
 
-- **Feature:** A database or crate track's `abspath`: its file's path as a `pathlib.Path`, beside `full_path`, which gives it as a `str`.
+- **Feature:** A database or crate track's `abspath` — its file's path as a `pathlib.Path`, beside `full_path`, which gives it as a `str`.
 - **Fix:** A database's or crate's `filepath`, a track's `path_key`, a tag's `tagfile`, and `Library.serato_dir` are read-only, as setting one never moved or reloaded the file.
   - To write a database or crate to another path, pass it to `save(file)`.
 
@@ -211,7 +211,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Track Beatgrid
 
-- **Feature:** Add `TrackBeatgrid.is_dynamic`, whether a beatgrid has more than one marker.
+- **Feature:** Add `TrackBeatgrid.is_dynamic` — whether a beatgrid has more than one marker.
 - **[BREAKING]** `TrackBeatgrid.find_nearest_beat` raises `NoBeatgridError` without a beatgrid, rather than returning None.
   - **Upgrading:** Catch `NoBeatgridError` where you checked for None.
 
@@ -245,7 +245,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** `get_entries` on the database, crates, and smart crates now takes an optional `track_matcher`, a regex, and then gives only the tracks whose path it matches, ignoring case.
   - **Deprecated:** `get_entries_filtered(track_matcher)`, in favor of `get_entries(track_matcher)`. It still works until 6.0 removes it.
-- **Feature:** Add a `full_path` property to a database or crate track: its absolute path.
+- **Feature:** Add a `full_path` property to a database or crate track — its absolute path.
   - **Deprecated:** A track's `get_full_path()`, in favor of `full_path`. It still works until 6.0 removes it.
 - **Feature:** `SmartCrate.delete_rule` now returns whether the crate had a rule on that field to remove.
 - **Fix:** A database or crate track's `relpath`, and a smart crate rule's `comparison`, `field`, and `value`, now read the track's or rule's current entries, so they no longer keep a value set through `set_value` or removed through `remove_field`. In particular, a `modify()` rule after one that changes a track's path now gets the new path. They're now read-only: change one through `set_path`, `set_value`, or the rule's setters.
@@ -323,7 +323,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 ### Track Tags
 
 - **Feature:** `TrackCuesV2.save()` and `Track.save()` take `delete_tags_v1` (default True), which deletes the legacy `Serato Markers_` tag when `Serato Markers2` is written, since a stale one stops the change from appearing in Serato. `Library.set_db_track_tags` and `set_db_tracks_tags` pass theirs to it.
-- **[BREAKING]** Any write of `Serato Markers2` now deletes `Serato Markers_` by default, not only one after `modify_entries`, `set_track_color`, `set_beatgrid_locked`, or `snap_positions_to_beat`: that includes the `serato_snap_cues_v2 --edit` CLI, a forced save, and saving a deleted `Serato Markers2`.
+- **[BREAKING]** Any write of `Serato Markers2` now deletes `Serato Markers_` by default, not only one after `modify_entries`, `set_track_color`, `set_beatgrid_locked`, or `snap_positions_to_beat` — that includes the `serato_snap_cues_v2 --edit` CLI, a forced save, and saving a deleted `Serato Markers2`.
   - **Upgrading:** Pass `delete_tags_v1=False` to `save()` where you need `Serato Markers_` kept.
 - **Fix:** Fix `TrackCuesV2.save()` skipping the save, and losing a change, when an edit that changed nothing followed one that did.
 - **Fix:** `TrackCuesV2` deletes the `Serato Markers_` tag only when it writes a change to `Serato Markers2`. An edit that changed nothing, or was changed back, used to delete it from the file in memory, and saving another tag in the same file would write the deletion.
@@ -431,7 +431,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### USB Export
 
-- **Performance:** Much faster USB export: Now scans each source directory once for `.serato-stems` files instead of globbing per track.
+- **Performance:** Much faster USB export — now scans each source directory once for `.serato-stems` files instead of globbing per track.
   - **Fix:** Fixes a track name containing glob characters like `[` breaking the stem lookup.
 - **Fix:** Fix the USB export writing a corrupted crate order file on every export.
 
