@@ -26,19 +26,21 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Pref Files
 
-- **Feature:** `serato_tools.pref_files`, which reads and writes the pref files where Serato lists crates by name:
+- **Feature:** `serato_tools.pref_files` — reads and writes the pref files where Serato lists crates by name:
   - `CrateOrder` — the crate order (`neworder.pref`).
     - You can reorder, add, or remove crates.
   - `CollapsedCrates` — which crates the sidebar shows collapsed (`collapsed.pref`).
-- **Feature (CLI):** The `serato_pref_files` CLI, which prints a library's crate order and collapsed crates, or those of a given file.
+- **Feature (CLI):** The `serato_pref_files` CLI — prints a library's crate order and collapsed crates, or those of a given file.
 
 ### Crates
 
-- **Feature:** `Crate.SUBCRATE_SEPARATOR` (`%%`) and `SmartCrate.SUBCRATE_SEPARATOR` (`≫≫`), which join a subcrate's name to its parents', and `split_crate_name` (`serato_tools.library`), which splits either kind's name into its parts.
+- **Feature:** Subcrate names:
+  - `Crate.SUBCRATE_SEPARATOR` (`%%`) and `SmartCrate.SUBCRATE_SEPARATOR` (`≫≫`) — join a subcrate's name to its parents'.
+  - `split_crate_name` (`serato_tools.library`) — splits either kind's name into its parts.
 
 ### Utils
 
-- **Feature:** `serato_is_running()` (`serato_tools.utils.serato_process`), which says whether Serato DJ is open, so a script can check before saving the library, which Serato overwrites when it closes.
+- **Feature:** `serato_is_running()` (`serato_tools.utils.serato_process`) — says whether Serato DJ is open, so a script can check before saving the library, which Serato overwrites when it closes.
 
 ## [6.1.0] - 2026-12-01
 
@@ -101,10 +103,10 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** `Library.set_db_track_tags` / `set_db_tracks_tags` now also set a track's metadata in its ID3 text frames and the database: `title`, `artist`, `album`, `genre`, `key`, `grouping`, `publisher`, `composer`, `year`, `remixer`, `track_number`, `disc_number`, and `comment`.
   - An empty value removes it from both.
-- **Feature:** `Library.save`, which writes each of the library's parsed files that has changed, and returns their paths.
+- **Feature:** `Library.save` — writes each of the library's parsed files that has changed, and returns their paths.
 - **Feature:** `Library.batch()` — a context manager inside which `Library`'s methods write each changed database and crate file once, when the block ends, rather than once per track.
   - It still saves if the block raises.
-- **Feature:** `Library.set_unanalyzed`, which deletes tracks' analysis from their files (waveform, beatgrid, autotags, and gain) and marks them not yet analyzed, so Serato analyzes them again.
+- **Feature:** `Library.set_unanalyzed` — deletes tracks' analysis from their files (waveform, beatgrid, autotags, and gain) and marks them not yet analyzed, so Serato analyzes them again.
   - A track with a locked beatgrid raises `ValueError`, unless `include_locked`, which unlocks it.
   - `Track.delete_analysis` does the files' part for one track, and `DatabaseV2.set_unanalyzed` the database's.
 - **[BREAKING]** `Library.set_db_track_tags` / `set_db_tracks_tags` return a `DbTrackTagsResult` rather than a bool: `database_changed`, as the bool was, and `files_written`, the paths of the track files written.
@@ -164,14 +166,14 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Track Text Frames
 
-- **Feature:** `TrackTextFrames` (`serato_tools.track_text_frames`), which reads and sets a track file's ID3 text frames, and `Track.text_frames`.
+- **Feature:** `TrackTextFrames` (`serato_tools.track_text_frames`) — reads and sets a track file's ID3 text frames, also as `Track.text_frames`.
   - `TrackTextFrames.Fields` names the frames Serato shows a column for (`Fields.TITLE`, `Fields.GENRE`, etc.).
   - `Fields.COMMENT` gets and sets the comment the way Serato does.
   - Setting a frame to `""` removes it.
 
 ### Track Cues
 
-- **Feature:** `Track.snap_cues_to_beats(tolerance_beats)`, which snaps a track's cues to its beatgrid in memory and returns each move, as a `SnappedCue`.
+- **Feature:** `Track.snap_cues_to_beats(tolerance_beats)` — snaps a track's cues to its beatgrid in memory and returns each move, as a `SnappedCue`.
   - `TrackCuesV2.snap_cues_to_beats(beatgrid, tolerance_beats)` does the same with the `TrackBeatgrid` passed to it.
   - `TrackBeatgrid.get_snapped_position` gives the position a single cue would snap to.
 - **[BREAKING] Removed:** `TrackCuesV2` no longer reads the beatgrid from its own file for cue snapping; its methods that did are removed: `snap_positions_to_beat`, `snap_positions_to_beat_rule`, `get_snapped_beat_ms`, and `get_beat_position`.
@@ -264,8 +266,8 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Database / Crates
 
-- **Feature:** `SmartCrate.to_regular_crate(file)`, which gives a regular crate of a smart crate's tracks, sort, and columns.
-- **Feature:** `SeratoBinFile.check_value(field, value)`, which raises for a value the field can't hold.
+- **Feature:** `SmartCrate.to_regular_crate(file)` — gives a regular crate of a smart crate's tracks, sort, and columns.
+- **Feature:** `SeratoBinFile.check_value(field, value)` — raises for a value the field can't hold.
 - **Feature:** Methods that took a list of track paths or rules now take any collection of them, such as a `set` or `tuple`, not just a `list`.
 - **Fix:** `remove_tracks` and `Library.remove_track_files` now match a track's path whatever its case.
 - **Fix:** `add_tracks_from_dir` now skips subfolders and hidden files, such as `.DS_Store`.
@@ -298,7 +300,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Database / Crates / Track Tags
 
-- **Feature:** A read-only `has_changed` property on the library database, crates, smart crates, each track tag class, and `Track`, which says whether saving would write a change, without saving.
+- **Feature:** A read-only `has_changed` property on the library database, crates, smart crates, each track tag class, and `Track` — says whether saving would write a change, without saving.
   - NOTE: For the database and crates, each check serializes the file for `has_changed`, as saving does, which takes time over many files.
 
 ### Track Tags
@@ -318,7 +320,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Library
 
-- **Feature:** `Library.set_db_track_tags` and `set_db_tracks_tags`, which set a track's color and beatgrid lock in its tags and in the database at once, so Serato shows the change right away, without rescanning file tags. Only ID3 files (.mp3, .aiff, .aif) are currently supported.
+- **Feature:** `Library.set_db_track_tags` and `set_db_tracks_tags` — set a track's color and beatgrid lock in its tags and in the database at once, so Serato shows the change right away, without rescanning file tags. Only ID3 files (.mp3, .aiff, .aif) are currently supported.
 - **Feature:** `Library.rename_track_file` returns whether it renamed the file. It returns False when a different file already exists at `dest`, which it still only logs.
 
 ### Database / Crates
@@ -344,8 +346,8 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Track Tags
 
-- **Feature:** `Track` (`serato_tools.track`), which reads a track file's Serato tags (`cues_v2`, `cues_v1`, `beatgrid`, `autotags`, `gain`, and, if asked for, `waveform`) from one open file, and saves all of their changes in a single write, skipping it when nothing changed.
-- **Feature:** `TrackCuesV2.set_beatgrid_locked`, which locks or unlocks the track's beatgrid.
+- **Feature:** `Track` (`serato_tools.track`) — reads a track file's Serato tags (`cues_v2`, `cues_v1`, `beatgrid`, `autotags`, `gain`, and, if asked for, `waveform`) from one open file, and saves all of their changes in a single write, skipping it when nothing changed.
+- **Feature:** `TrackCuesV2.set_beatgrid_locked` — locks or unlocks the track's beatgrid.
 - **Fix:** Updates to `TrackGain` setting, saving, and deleting.
 
 ## [5.3.2] - 2026-11-04
@@ -366,7 +368,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** Name more database track fields, so they're printed with a name instead of `Unknown Field`, and can be used in `DatabaseV2.modify`: `COMMENT`, `REMIXER`, `TRACK_NUMBER`, `DISC_NUMBER`, `PLAY_COUNT`, `COLOR` (the track color, as `0xRRGGBB`), `CORRUPT_REASON`, `READ_ONLY`, and `OVERVIEW_BUILT` (waveform created).
   - The smart crate field holding the on/off value of "match all" and "live update" is named too: `SmartCrate.RuleFields.SETTING_VALUE`.
-- **Feature:** `DatabaseV2.get_corrupt_tracks`, and `--list_corrupt` on the database CLI, which list the tracks Serato marked corrupt along with the reason Serato gives.
+- **Feature:** `DatabaseV2.get_corrupt_tracks`, and `--list_corrupt` on the database CLI — list the tracks Serato marked corrupt along with the reason Serato gives.
 
 ### Track Gain Tags
 
@@ -389,7 +391,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Library
 
-- **Feature:** `Library`, which renames or removes track files and updates the database, crates, and smart crates to match, so the track isn't left missing in Serato.
+- **Feature:** `Library` — renames or removes track files and updates the database, crates, and smart crates to match, so the track isn't left missing in Serato.
   - **Performance:** It also speeds up an app that makes many library changes: each file is parsed only once, the first time it's needed, then kept for every later change. Use `library.database` for other database changes too, so they share that one parse.
 
 ### Database / Crates
@@ -530,7 +532,7 @@ Each release groups its changes by the part of the package they're in. Within ea
   - **Upgrading:** Call the new methods, print the crate files yourself, and pass `set_path` the track's full path.
 - **Feature:** The database and crates refuse a file of a version that hasn't been tested, so one this package may misparse can't be written back.
 - **Feature:** `modify` and `modify_and_save` now work on crates and smart crates, `change_track_path(src, dest)` is added, and `DatabaseV2.rename_track_file` also updates the crates.
-- **Feature:** `find_missing()` on the database and crates, which asks for the new location of each track whose file is missing.
+- **Feature:** `find_missing()` on the database and crates — asks for the new location of each track whose file is missing.
 - **Feature:** The database and crates can be written to and loaded from JSON.
 
 ### USB Export
@@ -552,7 +554,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Database / Crates
 
-- **Feature (CLI):** The `serato_crate` and `serato_smartcrate` commands, which take a crate file, a folder of crates, or `--all`.
+- **Feature (CLI):** The `serato_crate` and `serato_smartcrate` commands — take a crate file, a folder of crates, or `--all`.
 - **[BREAKING] Removed (CLI):** The crate and smart crate CLIs' `-o` / `--output` option, which saved the crate to another file.
   - **Upgrading:** Call the crate's `save(file)`.
 
@@ -568,7 +570,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Smart Crates
 
-- **Feature:** `SmartCrate.modify_rules(func)`, which passes each rule to `func` as a `SmartCrate.Rule` and keeps the rule it returns.
+- **Feature:** `SmartCrate.modify_rules(func)` — passes each rule to `func` as a `SmartCrate.Rule` and keeps the rule it returns.
   - NOTE: In this version, it raises `AttributeError` for every rule Serato writes. 3.4.3 fixes it.
 
 ## [3.2.10] - 2025-06-11
@@ -616,7 +618,8 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Database / Crates
 
-- **Feature:** `list_folder()` on `Crate` and `SmartCrate`, which prints the library's crates, and `SERATO_FOLDER`, the default `_Serato_` folder.
+- **Feature:** `list_folder()` on `Crate` and `SmartCrate` — prints the library's crates.
+- **Feature:** `SERATO_FOLDER` — the default `_Serato_` folder.
 
 ## [2.5.0] - 2025-05-14
 
@@ -632,7 +635,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Smart Crates
 
-- **Feature:** `SmartCrate` (`serato_tools.smart_crate`), which reads and saves a smart crate, with a CLI that prints it.
+- **Feature:** `SmartCrate` (`serato_tools.smart_crate`) — reads and saves a smart crate, with a CLI that prints it.
 
 ## [2.4.0] - 2025-05-13
 
@@ -666,7 +669,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Track Tags
 
-- **Feature:** `delete()` on each tag class, which removes the tag without saving the file.
+- **Feature:** `delete()` on each tag class — removes the tag without saving the file.
 
 ## [2.0.0] - 2025-05-08
 
@@ -696,7 +699,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **[BREAKING]** `DatabaseV2.to_objects()` and `print_items()` are renamed `to_dicts()` and `print_data()`, and `modify_file` rejects two rules on one field.
   - **Upgrading:** Use the new names, and combine a field's rules into one.
-- **Feature:** `DatabaseV2.rename_track_file(src, dest)`, which renames a track's file and updates its path in the database.
+- **Feature:** `DatabaseV2.rename_track_file(src, dest)` — renames a track's file and updates its path in the database.
 - **Fix:** Fix database text outside Latin-1 being garbled.
 
 ### Track Tags
@@ -725,12 +728,12 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Crates
 
-- **Feature:** `Crate` (`serato_tools.crate`), which reads, changes, and saves a crate.
+- **Feature:** `Crate` (`serato_tools.crate`) — reads, changes, and saves a crate.
 
 ### Track Tags
 
-- **Feature:** `modify_file_entries` and `set_track_color` in `track_cues_v2`, which change and save a track's cues or color.
-- **Feature:** Beatgrid analysis (`track_beatgrid.analyze_and_write`, with the `beatgrid_analysis` extra), which writes a beatgrid from the track's detected beats.
+- **Feature:** `modify_file_entries` and `set_track_color` in `track_cues_v2` — change and save a track's cues or color.
+- **Feature:** Beatgrid analysis (`track_beatgrid.analyze_and_write`, with the `beatgrid_analysis` extra) — writes a beatgrid from the track's detected beats.
 
 ## [1.8.1] - 2025-04-11
 
