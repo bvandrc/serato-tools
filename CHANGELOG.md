@@ -12,9 +12,9 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Fix:** `Library.remove_track_files(delete_files=True)` deletes the tracks' stems files too, and lists them in `files_deleted`.
 - **Feature:** `Library` may also take the drive or folder its `_Serato_` folder is in (e.g. `Library("/Volumes/Music")`), and raises `FileNotFoundError` for one with no library, rather than failing when first used.
   - `find_serato_dir(path)` (`serato_tools.utils.serato_dir`) does the same lookup, giving the `_Serato_` folder, and `is_serato_dir(path)` says whether a folder is one.
-- **Feature:** `Library.find_crate_files(pattern)`, which finds the library's crate and smart crate files by name, with a glob or a regex.
-- **Feature:** `open_crate_file(file)` (`serato_tools.library`), which opens a crate or smart crate file as a `Crate` or `SmartCrate`, by its extension.
-- **Feature:** `Library.find_stems_files(track_path)`, which finds the stems files Serato keeps beside a track.
+- **Feature:** `Library.find_crate_files(pattern)` — finds the library's crate and smart crate files by name, with a glob or a regex.
+- **Feature:** `open_crate_file(file)` (`serato_tools.library`) — opens a crate or smart crate file as a `Crate` or `SmartCrate`, by its extension.
+- **Feature:** `Library.find_stems_files(track_path)` — finds the stems files Serato keeps beside a track.
   - For many tracks, pass `use_cached=True`, or keep one `StemsFinder`, to list each folder only once.
 - **Feature:** `Library.STEMS_CRATE_NAME` — the name Serato's crate order lists the Stems crate by (`Stems`).
 
