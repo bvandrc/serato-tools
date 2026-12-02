@@ -310,7 +310,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Database / Crates
 
-- **Feature:** `remove_field(field)` on a track entry (e.g. `DatabaseV2.Track`), which removes a field and returns whether it was there. It raises ValueError for the track's path.
+- **Feature:** `remove_field(field)` on a track entry (e.g. `DatabaseV2.Track`) — removes a field and returns whether it was there. It raises ValueError for the track's path.
 - **Fix:** Setting a track's field to `""`, through `modify()`, `modify_and_save()`, or a track entry's `set_value`, removes the field, as Serato does when a tag is cleared, rather than storing it empty.
 
 ### Documentation
