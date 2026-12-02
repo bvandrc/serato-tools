@@ -50,3 +50,5 @@ The same day, after #329 and #330, with the check making its changes through the
 - Second run, adding tracks named with accents in NFC and NFD, and `Straße` beside `STRASSE`: all 21 expected files, and every item passed again. The export matched each new pair as one name (#283), so the second of each went in a subfolder, and each loaded its own file.
 
 2026-12-01, on 6.0.3, with its version of this check (without collapsed crates or a second spelling, but with an earlier export on the drive), exported with Serato DJ Pro 3.3.5, checked in Serato DJ Pro 3.2.4 on another computer: all 15 expected files on the drive, and no others, with the earlier export's crate and collapsed crates replaced and its History kept, and every item on the checklist passed.
+
+2026-12-02, on 6.4.0, exported with Serato DJ Pro 3.3.5, checked in Serato DJ Pro 3.2.4 on another computer: passed, every item on the checklist.

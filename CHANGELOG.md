@@ -31,22 +31,13 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **[BREAKING]** `copy_crates_to_usb`'s arguments after `crate_files` are keyword-only, and three are renamed to say where each is on the drive:
   - `dest_drive_dir` → `dest_drive_root` — the drive's top-level folder.
-  - `dest_tracks_dir` → `dest_tracks_relpath` — a folder relative to it, which now defaults to `Tracks`, as the CLI uses.
+  - `dest_tracks_dir` → `dest_tracks_relpath` — a folder relative to it.
   - `root_crate` → `dest_root_crate` — the crate on the drive that every exported crate goes in (optional). The CLI's `--root_crate` is unchanged.
   - **Upgrading:** Pass them by name, under the new names.
 - **[BREAKING] Removed:** `usb_export.get_crate_files(pattern)`, deprecated in 6.3.0.
   - **Upgrading:** Use `Library().find_crate_files(pattern)`.
 - **[BREAKING] Removed (CLI):** The CLI's `--drive_dir` and `--crate_matcher` — the other names of `--drive` and `--crates`.
   - **Upgrading:** Use `--drive` (or `-d`) and `--crates` (or `-c`).
-- **Feature:** Export a library other than the home one: `copy_crates_to_usb` takes an optional `library`, and the CLI takes `--source`, the library's `_Serato_` folder or the drive it's on (e.g. `D` or `/Volumes/Music`).
-  - Call `library.save()` first to include its unsaved changes.
-- **Feature:** `delete_unused_tracks` on `copy_crates_to_usb`, and `--delete_unused_tracks` in the CLI, delete the other files in the drive's tracks folder, such as tracks no exported crate uses.
-- **Feature:** The drive keeps which crates are collapsed.
-- **Fix:** Stems files named with their separation's version, as Serato names them (`Track.1.2.serato-stems`), are copied with their track, and a track with more than one has them all copied, rather than failing the export.
-- **Fix:** A tracks folder given as an absolute path on the drive has its tracks' paths stored relative to the drive.
-  - Before, on macOS, `/Volumes/USB/Tracks` was stored as `Volumes/USB/Tracks/...`.
-  - A tracks folder that isn't on the drive raises `ValueError` before anything is written.
-- **Performance:** Exports are faster, and exporting again to a FAT32 or exFAT drive is much faster when few tracks have changed, since unchanged tracks are no longer read in full.
 
 ### Library
 
@@ -73,6 +64,23 @@ Each release groups its changes by the part of the package they're in. Within ea
   - `SERATO_DRIVE` is removed.
   - **Upgrading:** Import them from `serato_tools.utils.serato_dir`, under the new names. For `SERATO_DRIVE`, use `DEFAULT_SERATO_DIR.drive`.
 - **Feature:** `containing_serato_dir(path)` (`serato_tools.utils.serato_dir`) — finds the `_Serato_` folder that a file or folder is inside, if any.
+
+## [6.4.0] - 2026-12-01
+
+### USB Export
+
+- **Feature:** Export a library other than the home one: `copy_crates_to_usb` takes an optional `library`, and the CLI takes `--source`, the library's `_Serato_` folder or the drive it's on (e.g. `D` or `/Volumes/Music`).
+  - Call `library.save()` first to include its unsaved changes.
+- **Feature:** `delete_unused_tracks` on `copy_crates_to_usb`, and `--delete_unused_tracks` in the CLI, delete the other files in the drive's tracks folder, such as tracks no exported crate uses.
+- **Feature:** The drive keeps which crates are collapsed.
+- **Feature:** `copy_crates_to_usb`'s tracks folder defaults to `Tracks`, as the CLI's does.
+- **Fix:** Stems files named with their separation's version, as Serato names them (`Track.1.2.serato-stems`), are copied with their track, and a track with more than one has them all copied, rather than failing the export.
+  - NOTE: Stems on a USB drive are still untested in Serato.
+- **Fix:** A tracks folder given as an absolute path on the drive has its tracks' paths stored relative to the drive.
+  - Before, on macOS, `/Volumes/USB/Tracks` was stored as `Volumes/USB/Tracks/...`.
+  - A tracks folder that isn't on the drive raises `ValueError` before anything is written.
+- **Fix:** A track that crates list under paths differing only in case is copied to the drive once, rather than once per spelling.
+- **Performance:** Exports are faster, and exporting again to a FAT32 or exFAT drive is much faster when few tracks have changed, since unchanged tracks are no longer read in full.
 
 ## [6.3.0] - 2026-12-01
 
@@ -839,7 +847,8 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** First release on PyPI, for changing Serato's library database and track metadata.
 
-[Unreleased]: https://github.com/bvandrc/serato-tools/compare/v6.3.0...HEAD
+[Unreleased]: https://github.com/bvandrc/serato-tools/compare/v6.4.0...HEAD
+[6.4.0]: https://github.com/bvandrc/serato-tools/compare/v6.3.0...v6.4.0
 [6.3.0]: https://github.com/bvandrc/serato-tools/compare/v6.2.0...v6.3.0
 [6.2.0]: https://github.com/bvandrc/serato-tools/compare/v6.1.0...v6.2.0
 [6.1.0]: https://github.com/bvandrc/serato-tools/compare/v6.0.4...v6.1.0
