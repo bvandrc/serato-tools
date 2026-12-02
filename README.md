@@ -4,6 +4,7 @@
 - Serato library database parsing and modification
 - Serato crate parsing and modification
 - Serato smart crate parsing and rule modification
+- Serato crate order reading and modification
 - Dynamic beatgrid analysis that can be saved to a track's beatgrid.
 - Serato USB export that beats Serato's sync by putting all files in 1 folder (without duplicates) and only copying changed files, unlike Serato's sync which takes forever and creates many duplicate file locations
 
@@ -26,6 +27,7 @@
   - [Modifying a SmartCrate Rule](#modifying-a-smartcrate-rule)
   - [Crate details and adding a track](#crate-details-and-adding-a-track)
   - [Smart Crate details](#smart-crate-details)
+  - [Reordering crates](#reordering-crates)
 - [Track Tags](#track-tags)
 - [Sources](#sources)
 - [Contributing](#contributing)
@@ -88,7 +90,7 @@ That alone covers crates, smart crates, the library database, and USB export. Th
 
 It's also the fastest way for an app to work with the library. Each file is parsed only once, the first time it's needed, then kept for every later change, instead of re-parsing the whole library per change. Use `library.database` for other database changes too (like [modifying the database file](#modifying-the-database-file)), so they share that one parse. Keep one `Library` per library folder, since another copy's save would overwrite this one's changes.
 
-_NOTE: Close Serato first. It keeps the library in memory, and saves it over any changes made while it's open._
+_NOTE: Close Serato first. It keeps the library in memory, and saves it over any changes made while it's open. A script can check with `serato_is_running()`, from `serato_tools.utils.serato_process`, which finds Serato DJ Pro or Lite on Windows or macOS, and raises `NotImplementedError` elsewhere._
 
 ```python
 from serato_tools.library import Library
@@ -113,7 +115,7 @@ To save changes made through `library.database`'s or the crates' own methods, su
 
 ### Modifying the database file
 
-_NOTE: Close Serato first. It keeps the library in memory, and saves it over any changes made while it's open._
+_NOTE: Close Serato first. It keeps the library in memory, and saves it over any changes made while it's open. A script can check with `serato_is_running()`, from `serato_tools.utils.serato_process`, which finds Serato DJ Pro or Lite on Windows or macOS, and raises `NotImplementedError` elsewhere._
 
 ```python
 import time
@@ -411,6 +413,24 @@ from serato_tools.smart_crate import SmartCrate
 s_crate = SmartCrate("/Users/Username/Music/_Serato_/SmartCrates/Dubstep.scrate")
 print(s_crate)
 ```
+
+### Reordering crates
+
+`CrateOrder` reads and writes Serato's crate order file, `neworder.pref`. Its `crates` lists the crates and smart crates in the order Serato shows them, each name including its parents': `%%` (`Crate.SUBCRATE_SEPARATOR`) separates a regular crate's (e.g. `Bass%%DnB`), `≫≫` (`SmartCrate.SUBCRATE_SEPARATOR`) a smart crate's. `split_crate_name` (`serato_tools.library`) splits either kind's name into its parts (`["Bass", "DnB"]`).
+
+```python
+from serato_tools.library import split_crate_name
+from serato_tools.pref_files import CrateOrder
+
+order = CrateOrder()  # the default library's; or pass a path
+# sorted by each name's parts, so a crate's subcrates stay right after it
+order.crates.sort(key=lambda name: split_crate_name(name.casefold()))
+order.save()  # or save(path) to write it elsewhere
+```
+
+`CollapsedCrates` reads and writes which crates Serato's sidebar shows collapsed, `collapsed.pref`, the same way: change its `crates` and `save()`.
+
+To check them, `serato_pref_files` prints the library's crate order and collapsed crates.
 
 # Track Tags
 
