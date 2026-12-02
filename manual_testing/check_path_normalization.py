@@ -49,9 +49,11 @@ def track_file(title: str, form: Literal["NFC", "NFD"] = "NFC") -> str:
 def database_entries(title: str) -> list[str]:
     """The track's entries in the saved database: their stored paths, and the comment each has."""
     entries = []
-    for track in DatabaseV2().get_tracks():
+    database = DatabaseV2()
+    relpath = database.get_relative_path(track_file(title))
+    for track in database.get_tracks():
         # matched exactly, as Serato matches a path
-        if track.relpath == DatabaseV2.get_relative_path(track_file(title)):
+        if track.relpath == relpath:
             comment = track.get_value(DatabaseV2.Fields.COMMENT) if DatabaseV2.Fields.COMMENT in track.fields else None
             entries.append(f"comment {comment!r}")
     return entries

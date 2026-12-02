@@ -2,6 +2,23 @@
 
 Each release groups its changes by the part of the package they're in. Within each part, the most significant changes come first, and each **[BREAKING]** one says how to upgrade past it.
 
+## [6.6.0] - 2026-12-01
+
+### Library / Database / Crates / USB Export
+
+- **Feature:** Support libraries on an external drive (e.g. `E:\_Serato_` or `/Volumes/USB/_Serato_`), whose track paths Serato stores relative to that drive's root rather than the home library's drive.
+  - Each database and crate finds that root from where its file is, as `track_root`, and so does a `Library`.
+  - `Library`'s methods, and `copy_crates_to_usb` given such a library, find and change its tracks there.
+  - Such a library refuses a track that isn't on its drive, raising `ValueError`, since it can only point at tracks there.
+
+### Database / Crates
+
+- **Feature:** `get_abspath(path)` on a database or crate — resolves a track path as that file stores it from the file's `track_root`, as a `pathlib.Path`.
+
+### Utils
+
+- **Feature:** `containing_serato_dir(path)` (`serato_tools.utils.serato_dir`) — finds the `_Serato_` folder that a file or folder is inside, if any.
+
 ## [6.5.0] - 2026-12-01
 
 ### Library
@@ -793,6 +810,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** First release on PyPI, for changing Serato's library database and track metadata.
 
+[6.6.0]: https://github.com/bvandrc/serato-tools/compare/v6.5.0...v6.6.0
 [6.5.0]: https://github.com/bvandrc/serato-tools/compare/v6.4.0...v6.5.0
 [6.4.0]: https://github.com/bvandrc/serato-tools/compare/v6.3.0...v6.4.0
 [6.3.0]: https://github.com/bvandrc/serato-tools/compare/v6.2.0...v6.3.0

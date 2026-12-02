@@ -18,7 +18,7 @@ from serato_tools.library import Library
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.utils import StrPath, cli, files
 
-from test.helpers.bin_files import LibraryFolders
+from test.helpers.bin_files import LibraryFolders, home_relpath
 from test.helpers.cli import cli_args
 from test.helpers.files import copy_into, mock_files, read_bytes
 from test.helpers.platforms import POSIX_ONLY, WINDOWS_ONLY
@@ -83,6 +83,19 @@ def export(tmp_dir: str) -> Export:
         serato_dir=os.path.join(tmp_dir, "_Serato_"),
         music_dir=os.path.join(tmp_dir, "Music"),
         drive=os.path.join(tmp_dir, "Drive"),
+    )
+
+
+@pytest.fixture
+def external_export(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Export:
+    """A library at the root of a drive of its own, Source, as Serato keeps one on an external drive."""
+    # resolved, so the paths the library resolves its tracks to match the ones the test made them at
+    source = tmp_path.resolve() / "Source"
+    mounted = os.path.normcase(source)
+    # os.path.ismount, which Path.is_mount calls
+    monkeypatch.setattr(os.path, "ismount", lambda p: os.path.normcase(p) == mounted)
+    return Export(
+        serato_dir=str(source / "_Serato_"), music_dir=str(source / "Music"), drive=str(tmp_path.resolve() / "USB")
     )
 
 
@@ -425,7 +438,7 @@ def test_copy_crates_to_usb_copies_a_track_listed_in_two_cases_once(export: Expo
     crate = Crate.new(os.path.join(export.serato_dir, Crate.DIR, "House.crate"))
     # add_tracks skips a path the crate lists in another case
     crate._entries.extend(
-        (Crate.Fields.TRACK, [(Crate.Fields.TRACK_PATH, Crate.get_relative_path(path))]) for path in (track, other_case)
+        (Crate.Fields.TRACK, [(Crate.Fields.TRACK_PATH, home_relpath(path))]) for path in (track, other_case)
     )
     crate.save()
 
@@ -630,6 +643,21 @@ def test_copy_crates_to_usb_writes_a_smart_crate_as_a_regular_crate(export: Expo
     exported = Crate(export.on_drive("_Serato_", Crate.DIR, "Parent%%Dubstep.crate"))
     assert exported._version == Crate.DEFAULT_ENTRIES[0][1], "a regular crate, which Crate opens"
     assert exported.get_track_paths() == [f"{DEST_TRACKS}/A.mp3"]
+
+
+def test_copy_crates_to_usb_from_a_library_on_an_external_drive(external_export: Export):
+    a, b = external_export.make_track("A.mp3", b"a"), external_export.make_track("B.mp3", b"b")
+    external_export.add_to_database(a, b)
+    house = external_export.make_crate("House", [a, b])
+    assert Crate(house).get_track_paths() == ["Music/A.mp3", "Music/B.mp3"], "stored relative to its drive"
+
+    external_export.copy_to_drive([house])
+
+    on_drive = [f"{DEST_TRACKS}/A.mp3", f"{DEST_TRACKS}/B.mp3"]
+    assert Crate(external_export.on_drive("_Serato_", Crate.DIR, "House.crate")).get_track_paths() == on_drive
+    assert sorted(external_export.exported_database().get_track_paths()) == on_drive, "only the copied tracks"
+    assert read_bytes(external_export.on_drive(DEST_TRACKS, "A.mp3")) == b"a", "found on the source drive"
+    assert read_bytes(external_export.on_drive(DEST_TRACKS, "B.mp3")) == b"b", "found on the source drive"
 
 
 def test_copy_crates_to_usb_leaves_the_library_as_it_was(export: Export):
