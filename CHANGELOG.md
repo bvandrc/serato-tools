@@ -30,8 +30,8 @@ Each release groups its changes by the part of the package they're in. Within ea
   - **Upgrading:** Pass them by name, under the new names.
 - **[BREAKING] Removed:** `usb_export.get_crate_files(pattern)`.
   - **Upgrading:** Use `Library().find_crate_files(pattern)`.
-- **[BREAKING] Removed (CLI):** The CLI's `--drive_dir` and `--crate_matcher` — the other names of `--drive` and `--crates`.
-  - **Upgrading:** Use `--drive` (or `-d`) and `--crates` (or `-c`).
+- **[BREAKING] Removed (CLI):** The CLI's `--drive_dir`, `--source_dir`, and `--crate_matcher` — the other names of `--drive`, `--source`, and `--crates`.
+  - **Upgrading:** Use `--drive` (or `-d`), `--source` (or `-s`), and `--crates` (or `-c`).
 
 ### Library
 
