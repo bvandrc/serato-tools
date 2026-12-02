@@ -391,7 +391,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Library
 
-- **Feature:** `Library` — renames or removes track files and updates the database, crates, and smart crates to match, so the track isn't left missing in Serato.
+- **Feature:** New `Library` class — renames or removes track files and updates the database, crates, and smart crates to match, so the track isn't left missing in Serato.
   - **Performance:** It also speeds up an app that makes many library changes: each file is parsed only once, the first time it's needed, then kept for every later change. Use `library.database` for other database changes too, so they share that one parse.
 
 ### Database / Crates
@@ -465,7 +465,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Performance:** Editing a database or crate is now much faster.
 - **Performance:** `modify` is now much faster, and even faster when every rule is limited to certain `files`, such as when editing a single track.
-- **Feature:** A `files` parameter on `modify_tracks`, to only pass the given tracks to `func`.
+- **Feature:** `files` parameter on `modify_tracks`, to only pass the given tracks to `func`.
 - **Feature:** `modify`, `modify_tracks`, `change_track_path`, `filter_tracks`, `remove_track`, and `remove_duplicates` now return whether anything changed.
 - **Fix:** `modify_and_save`, `find_missing`, and `DatabaseV2.rename_track_file` now skip saving files that didn't change.
 - **Fix:** Loading a JSON file with an invalid value now raises an error right away instead of on save, and a failed save no longer leaves the file empty.
