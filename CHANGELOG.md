@@ -102,7 +102,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Feature:** `Library.set_db_track_tags` / `set_db_tracks_tags` now also set a track's metadata in its ID3 text frames and the database: `title`, `artist`, `album`, `genre`, `key`, `grouping`, `publisher`, `composer`, `year`, `remixer`, `track_number`, `disc_number`, and `comment`.
   - An empty value removes it from both.
 - **Feature:** Add `Library.save`, which writes each of the library's parsed files that has changed, and returns their paths.
-- **Feature:** Add `Library.batch()`, a context manager inside which `Library`'s methods write each changed database and crate file once, when the block ends, rather than once per track.
+- **Feature:** `Library.batch()` — a context manager inside which `Library`'s methods write each changed database and crate file once, when the block ends, rather than once per track.
   - It still saves if the block raises.
 - **Feature:** Add `Library.set_unanalyzed`, which deletes tracks' analysis from their files (waveform, beatgrid, autotags, and gain) and marks them not yet analyzed, so Serato analyzes them again.
   - A track with a locked beatgrid raises `ValueError`, unless `include_locked`, which unlocks it.
@@ -112,7 +112,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **[BREAKING]** `Library.rename_track_file` returns the paths of the database, crates, and smart crates it changed, rather than a bool, and raises `FileExistsError` when a different file already exists at `dest`, rather than logging an error and returning False.
   - **Upgrading:** Catch `FileExistsError` where you checked for False. It renamed the file whenever it returns, even with an empty list (when no library file held the track), so drop a check for True.
 - **Feature:** `Library.remove_track_files` now returns a `RemoveTrackFilesResult`, with the track files it deleted (`files_deleted`) and the library files it changed (`library_files_changed`).
-- **Feature:** Add `Library.crate_files`, the paths of the library's crate and smart crate files, listed without parsing them.
+- **Feature:** `Library.crate_files` — the paths of the library's crate and smart crate files, listed without parsing them.
 - **[BREAKING]** `Library.set_db_track_tags` / `set_db_tracks_tags` raise only `DataTypeError` for a color that isn't a `TrackCuesV2.TrackColors`, no longer also `AttributeError`.
   - **Upgrading:** Catch `DataTypeError`.
 
@@ -192,7 +192,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Track Beatgrid
 
-- **Feature:** Add `TrackBeatgrid.is_dynamic` — whether a beatgrid has more than one marker.
+- **Feature:** `TrackBeatgrid.is_dynamic` — whether a beatgrid has more than one marker.
 - **[BREAKING]** `TrackBeatgrid.find_nearest_beat` raises `NoBeatgridError` without a beatgrid, rather than returning None.
   - **Upgrading:** Catch `NoBeatgridError` where you checked for None.
 
@@ -226,7 +226,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** `get_entries` on the database, crates, and smart crates now takes an optional `track_matcher`, a regex, and then gives only the tracks whose path it matches, ignoring case.
   - **Deprecated:** `get_entries_filtered(track_matcher)`, in favor of `get_entries(track_matcher)`. It still works until 6.0 removes it.
-- **Feature:** Add a `full_path` property to a database or crate track — its absolute path.
+- **Feature:** A database or crate track's `full_path` property — its absolute path.
   - **Deprecated:** A track's `get_full_path()`, in favor of `full_path`. It still works until 6.0 removes it.
 - **Feature:** `SmartCrate.delete_rule` now returns whether the crate had a rule on that field to remove.
 - **Fix:** A database or crate track's `relpath`, and a smart crate rule's `comparison`, `field`, and `value`, now read the track's or rule's current entries, so they no longer keep a value set through `set_value` or removed through `remove_field`. In particular, a `modify()` rule after one that changes a track's path now gets the new path. They're now read-only: change one through `set_path`, `set_value`, or the rule's setters.
@@ -272,7 +272,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Track Tags
 
-- **Feature:** Add `GeobKeys`, each Serato tag's GEOB key.
+- **Feature:** `GeobKeys` — each Serato tag's GEOB key.
 - **Feature:** A track missing a tag that's needed, such as one Serato hasn't analyzed yet, now raises `NoCuesError`, `NoBeatgridError`, or `NoWaveformError`, naming the tag and file. They're `MissingTagError`s, in `serato_tools.utils.track_tags`, and still `ValueError`s.
 - **Feature (CLI):** The tag CLIs now read a file of the tag's own bytes, such as one `serato_tagdump` writes.
 - **Feature (CLI):** `serato_beatgrid` now prints which tag is missing, rather than a traceback.
@@ -323,7 +323,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Database / Crates
 
-- **Feature:** Add `ModifyFunc` (e.g. `DatabaseV2.ModifyFunc`), the type of a `ModifyRule`'s `func`, to annotate your own functions with.
+- **Feature:** `ModifyFunc` (e.g. `DatabaseV2.ModifyFunc`) — the type of a `ModifyRule`'s `func`, to annotate your own functions with.
 
 ### Track Cues
 
