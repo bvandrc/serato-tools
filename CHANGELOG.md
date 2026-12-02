@@ -16,7 +16,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Feature:** Add `open_crate_file(file)` (`serato_tools.library`), which opens a crate or smart crate file as a `Crate` or `SmartCrate`, by its extension.
 - **Feature:** Add `Library.find_stems_files(track_path)`, which finds the stems files Serato keeps beside a track.
   - For many tracks, pass `use_cached=True`, or keep one `StemsFinder`, to list each folder only once.
-- **Feature:** Add `Library.STEMS_CRATE_NAME`, the name Serato's crate order lists the Stems crate by (`Stems`).
+- **Feature:** `Library.STEMS_CRATE_NAME` — the name Serato's crate order lists the Stems crate by (`Stems`).
 
 ### USB Export
 
