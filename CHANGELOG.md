@@ -21,14 +21,14 @@ Each release groups its changes by the part of the package they're in. Within ea
   - `dest_drive_dir` → `dest_drive_root` — the drive's top-level folder.
   - `dest_tracks_dir` → `dest_tracks_relpath` — a folder relative to it.
   - `root_crate` → `dest_root_crate` — the crate on the drive that every exported crate goes in (optional). The CLI's `--root_crate` is unchanged.
-  - The old names still work, with a `DeprecationWarning`, until 7.0.
+  - The old names still work, with a `DeprecationWarning`, until the next major version.
 
 ## [6.3.0] - 2026-12-01
 
 ### Library
 
 - **Feature:** `Library.remove_track_files` takes `delete_files`: `True` deletes the track files, and `False` removes the tracks from the library but keeps their files.
-  - **Deprecated:** Leaving it out, which deletes them as before. 7.0 requires it.
+  - **Deprecated:** Leaving it out, which deletes them as before. Next major version will require it.
 - **Feature:** `Library.remove_track_files` takes `missing_ok`: with `delete_files=True, missing_ok=False`, it raises `FileNotFoundError` for track files that don't exist, before changing anything.
 - **Fix:** `Library.remove_track_files(delete_files=True)` deletes the tracks' stems files too, and lists them in `files_deleted`.
 - **Feature:** `Library` may also take the drive or folder its `_Serato_` folder is in (e.g. `Library("/Volumes/Music")`), and raises `FileNotFoundError` for one with no library, rather than failing when first used.
