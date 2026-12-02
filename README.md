@@ -28,6 +28,7 @@
   - [Crate details and adding a track](#crate-details-and-adding-a-track)
   - [Smart Crate details](#smart-crate-details)
   - [Reordering crates](#reordering-crates)
+  - [Having Serato analyze a track's stems again](#having-serato-analyze-a-tracks-stems-again)
 - [Track Tags](#track-tags)
 - [Sources](#sources)
 - [Contributing](#contributing)
@@ -47,7 +48,7 @@
  - Snap cue points to the nearest beat with a configurable tolerance (e.g. 1/16, 1/8, 1/4 of a beat).
 
 **Library:**
-- Rename or delete a track file while updating the database, crates, and smart crates as well, so that it doesn't go missing.
+- Rename or delete a track file while updating the database, crates, smart crates, and Stems crate as well, so that it doesn't go missing.
 - Set a track's color, beatgrid lock, or metadata (title, artist, grouping, ...) in its tags and the database at once, so Serato shows it right away.
 
 **Database:**
@@ -86,7 +87,7 @@ That alone covers crates, smart crates, the library database, and USB export. Th
 
 ### Renaming or removing track files across the library
 
-`Library` changes a track file and every place Serato points to it: the database, crates, and smart crates, so the track isn't left missing in Serato.
+`Library` changes a track file and every place Serato points to it: the database, crates, smart crates, and Stems crate, so the track isn't left missing in Serato.
 
 It's also the fastest way for an app to work with the library, since each file is parsed only the first time it's needed, then kept, instead of re-parsing the whole library per change. Use `library.database` for other database changes too (like [modifying the database file](#modifying-the-database-file)), and keep one `Library` and reuse it, since another copy's save would overwrite this one's changes.
 
@@ -103,7 +104,7 @@ library.rename_track_file(
 library.remove_track_files(["/Users/Username/Music/Dubstep/Raaket - ILL (Radio Edit).mp3"], delete_files=True)
 ```
 
-Each of those writes the library files that contain the track, and `delete_files=True` deletes the track's stems files too.
+Each of those writes the library files that contain the track, and does to the track's stems files what it does to the track's own.
 
 For many changes, put them in a `batch()`, which writes each changed file once, when the block ends. The track files themselves still change right away, so the library is saved even if the block raises:
 
@@ -434,6 +435,19 @@ order.save()  # or save(path) to write it elsewhere
 `CollapsedCrates` reads and writes which crates Serato's sidebar shows collapsed, `collapsed.pref`, the same way: change its `crates` and `save()`.
 
 To check them, `serato_pref_files` prints the library's crate order and collapsed crates.
+
+### Having Serato analyze a track's stems again
+
+For a track whose audio changed, since Serato otherwise keeps using the stems it analyzed from the old audio. Delete the track's stems files, and leave the track in the Stems crate:
+
+```python
+from serato_tools.library import Library
+
+for stems_file in Library().find_stems_files("/Users/Username/Music/Dubstep/Raaket - ILL.mp3"):
+    stems_file.unlink()
+```
+
+Serato then analyzes them again the next time the track is loaded. [`docs/stems.md`](https://github.com/bvandrc/serato-tools/blob/main/docs/stems.md) covers how Serato keeps stems, and what doesn't get it to analyze them sooner.
 
 # Track Tags
 

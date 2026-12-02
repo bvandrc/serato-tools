@@ -35,6 +35,9 @@ FIXTURE_COLOR = b"\xbb\xbb\xbb"
 PURPLE_IN_DB = 0xBB99FF
 RED_IN_DB = 0xFF9999
 BLUE1_IN_DB = 0x99BBFF
+# the Stems crate's name for LibraryFolders.make_crate, which makes it in its own folder in Subcrates
+# the Stems crate, named as make_crate takes a crate's name: its path in Subcrates, without the extension
+STEMS_CRATE_NAME = os.path.splitext(os.path.relpath(Crate.SERATO_STEMS_CRATE_PATH, Crate.DIR))[0]
 
 
 @pytest.fixture
@@ -54,7 +57,7 @@ def set_genre(database: DatabaseV2, track: str):
 
 def file_paths_named(library: Library, names: list[str]) -> list[str]:
     """The paths of the library's database and crates whose file names are in `names`, sorted."""
-    files = [library.database, *library.crates, *library.smart_crates]
+    files = [library.database, *library.crates, *library.smart_crates, *filter(None, [library.stems_crate])]
     return sorted(f.filepath for f in files if os.path.basename(f.filepath) in names)
 
 
@@ -68,6 +71,7 @@ def test_files_are_parsed_when_first_needed(folders: LibraryFolders):
     library = Library(folders.serato_dir)
     assert library.crates == [], "no Subcrates folder means no crates"
     assert library.smart_crates == [], "no SmartCrates folder means no smart crates"
+    assert library.stems_crate is None, "no Stems crate file means no Stems crate"
     assert library.database is library.database, "database parsed once"
 
 
@@ -233,6 +237,7 @@ def test_rename_track_file(folders: LibraryFolders, file_writes: list[str]):
     folders.make_crate("With", [src])
     folders.make_crate("Without", [])
     folders.make_crate("Smart", [src], SmartCrate)
+    folders.make_crate(STEMS_CRATE_NAME, [src])
     file_writes.clear()
 
     library = Library(folders.serato_dir)
@@ -240,7 +245,9 @@ def test_rename_track_file(folders: LibraryFolders, file_writes: list[str]):
 
     assert os.path.exists(dest), "file at its new path"
     assert not os.path.exists(src), "file gone from its old path"
-    assert sorted(file_writes) == sorted([DatabaseV2.FILENAME, "With.crate", "Smart.scrate"]), "only those with it"
+    assert sorted(file_writes) == sorted([DatabaseV2.FILENAME, "With.crate", "Smart.scrate", "Stems.crate"]), (
+        "only those with it"
+    )
     assert sorted(changed) == file_paths_named(library, file_writes), "returns those files"
     old_path, new_path = relpath(src), relpath(dest)
     db_paths = track_paths(library.database)
@@ -249,6 +256,11 @@ def test_rename_track_file(folders: LibraryFolders, file_writes: list[str]):
     crates = {os.path.basename(c.filepath): c for c in [*library.crates, *library.smart_crates]}
     assert track_paths(crates["With.crate"]) == [new_path], "crate path updated"
     assert track_paths(crates["Smart.scrate"]) == [new_path], "smart crate path updated"
+    assert library.stems_crate is not None
+    assert track_paths(library.stems_crate) == [new_path], "Stems crate path updated"
+    assert library.stems_crate.filepath not in [c.filepath for c in library.crates], (
+        "the Stems crate kept apart from the user's crates"
+    )
 
     with mock.patch.object(SeratoBinFile, "__init__", autospec=True, side_effect=SeratoBinFile.__init__) as parse:
         library.rename_track_file(dest, src)
@@ -297,6 +309,64 @@ def test_rename_track_file_refuses_to_overwrite(
     assert relpath(src) in track_paths(DatabaseV2(folders.db_file)), "db unchanged"
 
 
+@pytest.mark.parametrize(
+    "track, dest, stems, renamed",
+    [
+        pytest.param(
+            "Old.mp3",
+            "New.mp3",
+            ["Old.1.2.serato-stems", "OLD.2.0.SERATO-STEMS", "Old.serato-stems"],
+            ["New.1.2.serato-stems", "New.2.0.SERATO-STEMS", "New.serato-stems"],
+            id="each version and extension kept, whatever its case",
+        ),
+        # its stems file named for it without a version, which would be Old.mp3's with one
+        pytest.param("Old.1.2.mp3", "New.mp3", ["Old.1.2.serato-stems"], ["New.serato-stems"], id="no version"),
+        pytest.param(
+            "Old.mp3",
+            os.path.join("Moved", "New.mp3"),
+            ["Old.1.2.serato-stems"],
+            [os.path.join("Moved", "New.1.2.serato-stems")],
+            id="to another folder",
+        ),
+    ],
+)
+def test_rename_track_file_renames_its_stems_files(
+    folders: LibraryFolders, track: str, dest: str, stems: list[str], renamed: list[str]
+):
+    src, dest_path = folders.make_track(track), folders.music_path(dest)
+    os.makedirs(os.path.dirname(dest_path), exist_ok=True)
+    stems_files = list(map(folders.make_track, stems))
+    other = folders.make_track("Other.1.2.serato-stems")
+    library = Library(folders.serato_dir)
+    assert library.find_stems_files(src, use_cached=True) == sorted(map(Path, stems_files))
+
+    library.rename_track_file(src, dest_path)
+
+    renamed_files = list(map(folders.music_path, renamed))
+    assert os.path.exists(dest_path), "the track at its new name"
+    assert all(map(os.path.exists, renamed_files)), "stems files at their new names"
+    assert not any(map(os.path.exists, stems_files)), "and gone from their old ones"
+    assert os.path.exists(other), "another track's stems file left as it was"
+    assert library.find_stems_files(dest_path, use_cached=True) == sorted(map(Path, renamed_files)), (
+        "a cached lookup sees them"
+    )
+
+
+def test_rename_track_file_refuses_to_overwrite_a_stems_file(folders: LibraryFolders, file_writes: list[str]):
+    src, dest = folders.make_track("Old.mp3"), folders.music_path("New.mp3")
+    stems = folders.make_track("Old.1.2.serato-stems")
+    taken = folders.make_track("New.1.2.serato-stems")
+    folders.add_to_database(src)
+    file_writes.clear()
+
+    with pytest.raises(FileExistsError, match=re.escape(taken)):
+        Library(folders.serato_dir).rename_track_file(src, dest)
+
+    assert os.path.exists(src), "the track left in place"
+    assert os.path.exists(stems), "its stems file left in place"
+    assert file_writes == [], "nothing saved"
+
+
 def test_rename_track_file_not_in_the_library(folders: LibraryFolders, file_writes: list[str]):
     src, dest = folders.make_track("Unimported.mp3"), folders.music_path("New.mp3")
 
@@ -314,6 +384,7 @@ def test_remove_track_files(folders: LibraryFolders, file_writes: list[str]):
     folders.make_crate("With", [removed, kept])
     folders.make_crate("Without", [kept])
     folders.make_crate("Smart", [missing], SmartCrate)
+    folders.make_crate(STEMS_CRATE_NAME, [removed, kept])
     os.remove(missing)
     file_writes.clear()
 
@@ -323,7 +394,9 @@ def test_remove_track_files(folders: LibraryFolders, file_writes: list[str]):
     assert not os.path.exists(removed), "file deleted"
     assert os.path.exists(kept), "other file kept"
     assert result.files_deleted == [removed], "lists only the file that was there to delete"
-    assert sorted(file_writes) == sorted([DatabaseV2.FILENAME, "With.crate", "Smart.scrate"]), "only those with it"
+    assert sorted(file_writes) == sorted([DatabaseV2.FILENAME, "With.crate", "Smart.scrate", "Stems.crate"]), (
+        "only those with it"
+    )
     assert sorted(result.library_files_changed) == file_paths_named(library, file_writes)
     kept_path = relpath(kept)
     db_paths = track_paths(library.database)
@@ -333,6 +406,8 @@ def test_remove_track_files(folders: LibraryFolders, file_writes: list[str]):
     for crate in library.crates:
         assert track_paths(crate) == [kept_path], f"{crate.filepath} has only the kept track"
     assert track_paths(library.smart_crates[0]) == [], "missing track removed from smart crate"
+    assert library.stems_crate is not None
+    assert track_paths(library.stems_crate) == [kept_path], "removed track removed from the Stems crate"
 
 
 def test_remove_track_files_from_the_library_only(folders: LibraryFolders, file_writes: list[str]):
