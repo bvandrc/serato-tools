@@ -49,7 +49,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Database / Crates
 
-- **Feature:** A database or crate track's `abspath` — its file's path as a `pathlib.Path`, beside `full_path`, which gives it as a `str`.
+- **Feature:** A track's `abspath` — its file's path as a `pathlib.Path`, beside `full_path`, which gives it as a `str`.
 - **Fix:** A database's or crate's `filepath`, a track's `path_key`, a tag's `tagfile`, and `Library.serato_dir` are read-only, as setting one never moved or reloaded the file.
   - To write a database or crate to another path, pass it to `save(file)`.
 
@@ -226,7 +226,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** `get_entries` on the database, crates, and smart crates now takes an optional `track_matcher`, a regex, and then gives only the tracks whose path it matches, ignoring case.
   - **Deprecated:** `get_entries_filtered(track_matcher)`, in favor of `get_entries(track_matcher)`. It still works until 6.0 removes it.
-- **Feature:** A database or crate track's `full_path` property — its absolute path.
+- **Feature:** A track's `full_path` property — its absolute path.
   - **Deprecated:** A track's `get_full_path()`, in favor of `full_path`. It still works until 6.0 removes it.
 - **Feature:** `SmartCrate.delete_rule` now returns whether the crate had a rule on that field to remove.
 - **Fix:** A database or crate track's `relpath`, and a smart crate rule's `comparison`, `field`, and `value`, now read the track's or rule's current entries, so they no longer keep a value set through `set_value` or removed through `remove_field`. In particular, a `modify()` rule after one that changes a track's path now gets the new path. They're now read-only: change one through `set_path`, `set_value`, or the rule's setters.
