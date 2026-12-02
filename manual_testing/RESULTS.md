@@ -43,6 +43,8 @@ The same day, the two checks this one replaced found the same: `check_duplicate_
 
 The same day, after #329 and #330, with the check making its changes through the fixed `rename_track_file` and `remove_track_files`: the same results, line for line. "Stems renamed, Stems crate too", renamed by `rename_track_file` alone, used its stems file when loaded, with no missing track left behind.
 
+2026-12-02, on 6.5.0, Serato DJ Pro 3.3.5, Windows: passed, as above.
+
 ## `check_usb_export`
 
 2026-11-30, exported on Windows 11 with Serato DJ Pro 3.3.5, checked in Serato DJ Pro 3.2.4 on another computer, twice:
