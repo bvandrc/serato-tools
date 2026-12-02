@@ -348,9 +348,7 @@ def main():
     args = Args(**vars(parser.parse_args()))
 
     library = Library(LOCAL_SERATO_DIR)
-    crate_files: list[str] = []
-    for cm in args.crate_matcher:
-        crate_files += map(str, library.find_crate_files(cm))
+    crate_files = list(itertools.chain.from_iterable(map(library.find_crate_files, args.crate_matcher)))
 
     if platform.system() == "Windows" and len(args.dest_dir) == 1:
         args.dest_dir += ":\\"
