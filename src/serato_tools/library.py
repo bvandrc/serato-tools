@@ -1,7 +1,9 @@
 """A Serato library folder as a whole, for changes that have to reach its database and every crate together."""
 
+import fnmatch
 import os
 import re
+from collections import defaultdict
 from collections.abc import Callable, Collection, Generator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -16,9 +18,14 @@ from serato_tools.utils import SERATO_DIR, StrPath, logger, path_keys
 from serato_tools.utils.bin_file_base import SeratoBinFile
 from serato_tools.utils.crate_base import CrateBase
 from serato_tools.utils.files import path_match_key
+from serato_tools.utils.serato_dir import find_serato_dir
+from serato_tools.utils.warn import warn_deprecated
 
 if TYPE_CHECKING:
     from serato_tools.db_track_props import DbTrackTags
+
+# the extension of the file Serato keeps a track's stems in, beside the track
+STEMS_EXTENSION = ".serato-stems"
 
 _SUBCRATE_SEPARATOR_RE = re.compile("|".join(map(re.escape, (Crate.SUBCRATE_SEPARATOR, SmartCrate.SUBCRATE_SEPARATOR))))
 
@@ -40,7 +47,8 @@ class RemoveTrackFilesResult:
 
     # TODO(breaking): change to list[Path], with every other path result
     files_deleted: list[str]
-    """The track files deleted, as their paths were passed, in the order given. A file already gone isn't listed."""
+    """The track files deleted, as their paths were passed, in the order given, each followed by its stems files. A
+    file already gone isn't listed, and none are with `delete_files=False`."""
     # TODO(breaking): change to list[Path], with every other path result
     library_files_changed: list[str]
     """The paths of the database, crates, and smart crates that held one of the tracks, so had it removed.
@@ -84,12 +92,17 @@ class Library:
     Keep one Library per library folder: another copy's save would overwrite this one's changes, and the reverse.
     """
 
-    def __init__(self, serato_dir: StrPath = SERATO_DIR, database: DatabaseV2 | None = None):
-        """The library in `serato_dir`, its library folder (`_Serato_`).
+    STEMS_CRATE_NAME = "Stems"
+    """The name Serato's pref files list the Stems crate (`Crate.SERATO_STEMS_CRATE_PATH`) by, which Serato shows above
+    the other crates wherever the crate order lists it."""
 
-        Pass `database` to use one already loaded, along with any unsaved changes it has, instead of parsing it.
+    def __init__(self, serato_dir: StrPath = SERATO_DIR, database: DatabaseV2 | None = None):
+        """The library in `serato_dir`: its library folder (`_Serato_`), or a drive or folder that holds one.
+
+        Raises FileNotFoundError if there's no library there. Pass `database` to use one already loaded, along with any
+        unsaved changes it has, instead of parsing it.
         """
-        self._serato_path = Path(serato_dir)
+        self._serato_path = find_serato_dir(serato_dir)
         self._database = database
         # how many batch() blocks are open; while any is, this class's methods leave saving to the outermost one
         self._batch_depth = 0
@@ -115,6 +128,18 @@ class Library:
         """The library's smart crates, from its `SmartCrates` folder."""
         return list(map(SmartCrate, self._get_crate_paths(SmartCrate)))
 
+    @cached_property
+    def _stems_finder(self) -> "StemsFinder":
+        """The folder listings `find_stems_files(use_cached=True)` keeps, made on its first such call."""
+        return StemsFinder()
+
+    def _reset_stems_finder(self):
+        """Resets `_stems_finder`, whose listings may hold stems files the Library has since deleted, so the next
+        `find_stems_files(use_cached=True)` makes a new one, listing the folders afresh."""
+        # cached_property keeps it in the instance's vars. Dropped whole rather than forgetting the changed folders,
+        # since a folder can be listed under other forms of its path.
+        vars(self).pop("_stems_finder", None)
+
     @property
     def crate_files(self) -> list[str]:
         """The paths of the library's crate and smart crate files, crates first, without parsing them.
@@ -122,6 +147,40 @@ class Library:
         Read from disk on each access, so it includes crates made since the Library was.
         """
         return list(map(str, self._crate_paths()))
+
+    def find_crate_files(self, pattern: str) -> list[Path]:
+        """The paths of the library's crate and smart crate files whose name matches `pattern`, crates first.
+
+        The name is the filename without its extension, so `"*crate*"` matches only crates with "crate" in their name. A
+        subcrate's name includes its parents' (`Bass%%DnB`), so `"Bass*"` matches a crate and its subcrates. `pattern` is
+        tried as a glob, and if nothing matches it, as a regex.
+        """
+        names = {path: path.stem for path in self._crate_paths()}
+
+        # try the pattern as a glob first: most globs (e.g. "house*") are also valid regexes, so
+        # checking re.compile first would silently give glob-looking patterns regex semantics
+        files = [f for f, name in names.items() if fnmatch.fnmatch(name, pattern)]
+        if not files:
+            try:
+                regex = re.compile(pattern)
+            except re.error:
+                return []
+            files = [f for f, name in names.items() if regex.search(name)]
+        return files
+
+    def find_stems_files(self, track_path: StrPath, *, use_cached: bool = False) -> list[Path]:
+        """The stems files Serato keeps beside the track at `track_path`, named as on disk and sorted, or none.
+
+        Serato names one after the track without its extension, with the version of the separation before the
+        extension: `A.1.2.serato-stems` for `A.mp3`. A track separated again with a newer version can have more than
+        one. A name without the version (`A.serato-stems`) counts too. Lists the track's folder, so it finds them whether
+        or not the track's own file exists.
+
+        Lists the folder again on each call. With `use_cached=True`, it lists each folder once for this Library instead,
+        the first time one of its tracks is looked up, which is much faster for many tracks. Then a stems file added to a
+        folder after that, by Serato or anything else, isn't found, though the Library's own deletes are seen.
+        """
+        return (self._stems_finder if use_cached else StemsFinder()).find(track_path)
 
     def _crate_paths(self) -> list[Path]:
         """The library's crate and smart crate files, crates first."""
@@ -217,25 +276,50 @@ class Library:
 
         return self._change_bin_files(lambda file: file.change_track_path(src, dest))
 
-    def remove_track_files(self, filepaths: Collection[StrPath]) -> RemoveTrackFilesResult:
-        """Removes the tracks from the database and crates, then deletes their files.
+    def remove_track_files(
+        self, filepaths: Collection[StrPath], *, delete_files: bool | None = None, missing_ok: bool = True
+    ) -> RemoveTrackFilesResult:
+        """Removes the tracks from the database and crates, then, with `delete_files=True`, deletes their files.
+
+        With `delete_files=False`, the files are left as they are, so the tracks are only gone from the library.
+        Otherwise each track's stems files (see `find_stems_files`) are deleted too, even when the track's own file is
+        already gone. Leaving `delete_files` out deletes the files, as before it was added, but is deprecated, with a
+        `DeprecationWarning`: a future major release will require it.
 
         Returns which files it deleted, and which library files it changed (see RemoveTrackFilesResult). Paths whose
-        file is already gone are still removed from the library, which cleans up missing tracks. Only the files that
-        contain one of the tracks are saved, or, inside `batch()`, left for it to save once.
+        file is already gone are still removed from the library, which cleans up missing tracks. With
+        `delete_files=True` and `missing_ok=False`, it raises `FileNotFoundError` naming them instead, before changing
+        anything. Only the files that contain one of the tracks are saved, or, inside `batch()`, left for it to save
+        once.
         """
-        # as the caller spelled them, which each file deleted is reported as, and a Path would rewrite
+        # TODO(breaking): require delete_files, as deprecated when left out
+        if delete_files is None:
+            warn_deprecated(
+                "calling Library.remove_track_files without delete_files is deprecated, and a future major version will "
+                "require it: pass delete_files=True to delete the track files, as it does without it"
+            )
+            delete_files = True
+        # as the caller spelled them, which each track's own file deleted is reported as, and a Path would rewrite
         # a comprehension, since pyright can't pick os.fspath's overload when it's passed to map
         given = [os.fspath(p) for p in filepaths]
+        # os.path.exists, which is False for a path it can't stat, where Path.exists raises on Python 3.12 and 3.13 for
+        # one in a folder the user may not read, or with too long a name
+        if delete_files and not missing_ok and (missing := [p for p in given if not os.path.exists(p)]):  # noqa: PTH110
+            raise FileNotFoundError(f"Track files not found: {', '.join(missing)}")
         changed = self._change_bin_files(lambda file: file.remove_tracks(filepaths))
         deleted: list[str] = []
-        for filepath in given:
-            # os.path.exists, which is False for a path it can't stat, where Path.exists raises on Python 3.12 and 3.13
-            # for one in a folder the user may not read, or with too long a name
-            if os.path.exists(filepath):  # noqa: PTH110
-                Path(filepath).unlink()
-                logger.info(f"deleted {filepath}")
-                deleted.append(filepath)
+        if delete_files:
+            # one for every track, so each folder is listed once, however many of its tracks there are
+            stems = StemsFinder()
+            for filepath in given:
+                track = Path(filepath)
+                for path in (track, *stems.find(filepath)):
+                    if os.path.exists(path):  # noqa: PTH110
+                        path.unlink()
+                        logger.info(f"deleted {path}")
+                        # the track's own file as the caller spelled it, which str(Path) would rewrite
+                        deleted.append(filepath if path is track else str(path))
+            self._reset_stems_finder()
         return RemoveTrackFilesResult(files_deleted=deleted, library_files_changed=changed)
 
     def set_db_track_tags(
@@ -342,6 +426,21 @@ class Library:
         return DeleteAnalysisResult(database_changed=changed, files_written=files_written)
 
 
+def open_crate_file(file: StrPath) -> Crate | SmartCrate:
+    """The crate or smart crate in `file`, opened as its extension says: a `Crate` for `.crate`, a `SmartCrate` for
+    `.scrate`.
+
+    Raises ValueError for a file with another extension, and FileNotFoundError if it doesn't exist.
+    """
+    match Path(file).suffix:
+        case Crate.EXTENSION:
+            return Crate(file)
+        case SmartCrate.EXTENSION:
+            return SmartCrate(file)
+        case _:
+            raise ValueError(f"not a crate file, should end with {Crate.EXTENSION} or {SmartCrate.EXTENSION}: {file}")
+
+
 def split_crate_name(name: str) -> list[str]:
     """A crate's or smart crate's name split into its parents' names and its own, top-level first: `"Bass%%DnB"` (or
     `"Bass≫≫DnB"`) gives `["Bass", "DnB"]`.
@@ -350,3 +449,54 @@ def split_crate_name(name: str) -> list[str]:
     whichever kind of crate it names.
     """
     return _SUBCRATE_SEPARATOR_RE.split(name)
+
+
+class StemsFinder:
+    """Finds tracks' stems files, listing each folder once, the first time one of its tracks is looked up.
+
+    Keep one for a pass over many tracks, which otherwise lists each track's folder once for every track in it. A
+    folder's files are read only once, so a stems file added to it later isn't found.
+    """
+
+    # a stems file's name without its extension, as the track's name and the separation's version after it. The
+    # version is two numbers, so another track's never matches: A.1.mp3's A.1.1.2.serato-stems has three after "A".
+    _VERSIONED_NAME = re.compile(r"(.*)\.\d+\.\d+")
+
+    def __init__(self):
+        # each folder's stems files, by the path_match_key of the name of each track they can belong to
+        self._folders: dict[str, dict[str, list[Path]]] = {}
+
+    def find(self, track_path: StrPath) -> list[Path]:
+        """The stems files beside the track at `track_path`, as `Library.find_stems_files` finds them."""
+        # split as a str, rather than with a Path, since a caller may call find_stems_files for every track
+        folder, filename = os.path.split(os.fspath(track_path))
+        if folder not in self._folders:
+            self._folders[folder] = self._stems_by_track_name(folder)
+        name = os.path.splitext(filename)[0]  # noqa: PTH122
+        return sorted(self._folders[folder].get(path_match_key(name), []))
+
+    @staticmethod
+    def _stems_by_track_name(folder: str) -> dict[str, list[Path]]:
+        """Each stems file in `folder`, under the `path_match_key` of the name of each track it can belong to."""
+        try:
+            # listdir's names, rather than iterdir's Paths: a Path for every file in each track's folder made exporting
+            # a 12,000-track library twice as slow, so only a stems file gets one
+            filenames = os.listdir(folder or os.curdir)  # noqa: PTH208
+        except OSError:
+            # its folder is gone, so it has none
+            return {}
+        by_name: defaultdict[str, list[Path]] = defaultdict(list)
+        for filename in filenames:
+            name, extension = os.path.splitext(filename)  # noqa: PTH122
+            # ignoring case, since Serato runs on case-insensitive filesystems, where the library's path for a track may
+            # differ in case from its file's
+            if extension.lower() != STEMS_EXTENSION:
+                continue
+            # a Path only for a stems file, rather than for every file in the folder
+            path = Path(folder, filename)
+            by_name[path_match_key(name)].append(path)
+            # Serato names it with the separation's version, `A.1.2.serato-stems` for `A.mp3`, so it's also the stems
+            # of the track named without the version
+            if versioned := StemsFinder._VERSIONED_NAME.fullmatch(name):
+                by_name[path_match_key(versioned[1])].append(path)
+        return by_name

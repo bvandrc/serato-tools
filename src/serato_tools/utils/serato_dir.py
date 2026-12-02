@@ -1,0 +1,24 @@
+"""Where Serato keeps a library, and finding one."""
+
+from pathlib import Path
+
+from serato_tools.utils import SERATO_DIR_NAME, StrPath
+from serato_tools.utils.files import path_match_key
+
+
+def is_serato_dir(path: StrPath) -> bool:
+    """Whether `path` is named as a library folder is, `_Serato_`, in any case, as NTFS, FAT32, and exFAT match names."""
+    return path_match_key(Path(path).name) == path_match_key(SERATO_DIR_NAME)
+
+
+def find_serato_dir(path: StrPath) -> Path:
+    """The library folder, `_Serato_`, that `path` names: either that folder itself, or the drive or folder it's in.
+
+    Raises FileNotFoundError if there's no such folder.
+    """
+    serato_dir = Path(path)
+    if not is_serato_dir(serato_dir):
+        serato_dir /= SERATO_DIR_NAME
+    if not serato_dir.is_dir():
+        raise FileNotFoundError(f"no Serato library folder: {serato_dir}")
+    return serato_dir
