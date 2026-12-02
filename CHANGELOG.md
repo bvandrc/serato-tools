@@ -21,12 +21,6 @@ Each release groups its changes by the part of the package they're in. Within ea
   - Removed: a track's `full_path` — the `str` form of its `abspath`, added in 6.1.0.
   - **Upgrading:** Use the new names, and `abspath` for `full_path`. Most uses of a path work unchanged, such as `open()`, `os.path` functions, and f-strings. Compare a path with a `Path`, since a `Path` never equals a `str`, and wrap it in `str()` where you need a string, as for `+` or `.endswith()`.
 
-### Library / Database / Crates / USB Export
-
-- **Feature:** Support libraries on an external drive (e.g. `E:\_Serato_` or `/Volumes/USB/_Serato_`), whose track paths Serato stores relative to that drive's root rather than the home library's drive.
-  - Each database and crate finds that root from where its file is, as `track_root`, and so does a `Library`.
-  - `Library`'s methods, and `copy_crates_to_usb` given such a library, find and change its tracks there.
-
 ### USB Export
 
 - **[BREAKING]** `copy_crates_to_usb`'s arguments after `crate_files` are keyword-only, and three are renamed to say where each is on the drive:
@@ -48,7 +42,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Database / Crates
 
-- **[BREAKING]** `get_relative_path` and `get_full_path` are now methods of a database or crate, converting a track path as that file stores it, rather than static methods, and `get_full_path` is renamed `get_abspath`.
+- **[BREAKING]** `get_relative_path` is only a method of a database or crate, converting a track path as that file stores it — calling it on the class was deprecated in 6.6.0. `get_full_path` is removed in favor of `get_abspath`, a method since 6.6.0.
   - **Upgrading:** Call them on the database or crate the path is for (`database.get_abspath(path)`), rather than on its class (`DatabaseV2.get_full_path(path)`).
 - **[BREAKING]** Renamed to say they name a field: a track's `path_key` → `path_field` (and `Track`'s argument of that name), and `TRACK_PATH_KEY` → `TRACK_PATH_FIELD`.
   - **Upgrading:** Use the new names.
@@ -60,6 +54,24 @@ Each release groups its changes by the part of the package they're in. Within ea
   - `SERATO_DIR_NAME` keeps its name.
   - `SERATO_DRIVE` is removed.
   - **Upgrading:** Import them from `serato_tools.utils.serato_dir`, under the new names. For `SERATO_DRIVE`, use `DEFAULT_SERATO_DIR.drive`.
+
+## [6.6.0] - 2026-12-01
+
+### Library / Database / Crates / USB Export
+
+- **Feature:** Support libraries on an external drive (e.g. `E:\_Serato_` or `/Volumes/USB/_Serato_`), whose track paths Serato stores relative to that drive's root rather than the home library's drive.
+  - Each database and crate finds that root from where its file is, as `track_root`, and so does a `Library`.
+  - `Library`'s methods, and `copy_crates_to_usb` given such a library, find and change its tracks there.
+  - Such a library refuses a track that isn't on its drive, raising `ValueError`, since it can only point at tracks there.
+
+### Database / Crates
+
+- **Feature:** `get_abspath(path)` on a database or crate — resolves a track path as that file stores it from the file's `track_root`, as a `pathlib.Path`.
+- **Deprecated:** Calling `get_relative_path` on the class (`DatabaseV2.get_relative_path(path)`), which converts as for the home library. The next major version will make it only a method of a database or crate.
+  - Call it on the database or crate the path is for, which converts it relative to that file's `track_root`.
+
+### Utils
+
 - **Feature:** `containing_serato_dir(path)` (`serato_tools.utils.serato_dir`) — finds the `_Serato_` folder that a file or folder is inside, if any.
 
 ## [6.5.0] - 2026-12-01
@@ -854,7 +866,8 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** First release on PyPI, for changing Serato's library database and track metadata.
 
-[Unreleased]: https://github.com/bvandrc/serato-tools/compare/v6.5.0...HEAD
+[Unreleased]: https://github.com/bvandrc/serato-tools/compare/v6.6.0...HEAD
+[6.6.0]: https://github.com/bvandrc/serato-tools/compare/v6.5.0...v6.6.0
 [6.5.0]: https://github.com/bvandrc/serato-tools/compare/v6.4.0...v6.5.0
 [6.4.0]: https://github.com/bvandrc/serato-tools/compare/v6.3.0...v6.4.0
 [6.3.0]: https://github.com/bvandrc/serato-tools/compare/v6.2.0...v6.3.0
