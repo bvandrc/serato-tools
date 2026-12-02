@@ -71,7 +71,7 @@ def test_paths_relative_to_the_files_drive(drive: Path, as_mount: AsMount):
     crate = drive_crate(drive / "_Serato_")
     track = drive / "Music" / "Track.mp3"
     assert crate.track_root == drive
-    assert crate.get_relative_path(track) == "Music/Track.mp3"
+    assert crate._relpath(track) == "Music/Track.mp3"
     assert crate.get_abspath("Music/Track.mp3") == track
 
 
@@ -81,13 +81,13 @@ def test_path_in_a_sibling_of_the_drive_is_outside_it(drive: Path, as_mount: AsM
     # a sibling folder whose name starts with the drive's isn't inside it
     sibling_track = drive.with_name(drive.name + "2") / "Music" / "Track.mp3"
     with pytest.raises(ValueError, match="isn't on the library's drive"):
-        crate.get_relative_path(sibling_track)
+        crate._relpath(sibling_track)
 
 
 def test_relative_path_is_taken_as_relative_to_the_drive(drive: Path, as_mount: AsMount):
     as_mount(drive)
     crate = drive_crate(drive / "_Serato_")
-    assert crate.get_relative_path(Path("Music", "Track.mp3")) == "Music/Track.mp3"
+    assert crate._relpath(Path("Music", "Track.mp3")) == "Music/Track.mp3"
 
 
 @WINDOWS_ONLY
@@ -95,7 +95,7 @@ def test_home_library_drops_another_drive(new_crate: Crate):
     # only Windows has paths outside the home library's root, on another drive; unlike an external library, the home
     # library keeps the old behavior for one
     other_drive = "Z:" if not str(DEFAULT_TRACK_ROOT).upper().startswith("Z") else "Y:"
-    assert new_crate.get_relative_path(f"{other_drive}\\Music\\Track.mp3") == "Music/Track.mp3"
+    assert new_crate._relpath(f"{other_drive}\\Music\\Track.mp3") == "Music/Track.mp3"
 
 
 @pytest.mark.parametrize(
@@ -117,7 +117,7 @@ def test_external_drive_paths(as_mount: AsMount, drive_root: str, track: str, se
     as_mount(Path(drive_root))
     assert get_track_root(serato_file) == Path(drive_root)
     crate = drive_crate(Path(serato_file).parent)
-    assert crate.get_relative_path(track) == "Music/Track.mp3"
+    assert crate._relpath(track) == "Music/Track.mp3"
     assert crate.get_abspath("Music/Track.mp3") == Path(track)
 
 

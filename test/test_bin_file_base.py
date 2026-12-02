@@ -55,9 +55,7 @@ def db_file(tmp_dir: str) -> str:
     ],
 )
 def test_relative_path(path: str, expected: str):
-    assert DatabaseV2(TEST_DATABASE).get_relative_path(path) == expected
-    with pytest.warns(DeprecationWarning, match="get_relative_path on SeratoBinFile"):
-        assert SeratoBinFile.get_relative_path(path) == expected, "on the class too, deprecated"
+    assert SeratoBinFile.get_relative_path(path) == expected
 
 
 @WINDOWS_ONLY

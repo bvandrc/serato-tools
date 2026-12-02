@@ -28,7 +28,6 @@ from typing import (
 from serato_tools.utils import SERATO_DRIVE, StrPath, logger
 from serato_tools.utils.files import dir_prefix, is_definite_abspath, path_match_key
 from serato_tools.utils.serato_dir import containing_serato_dir
-from serato_tools.utils.warn import warn_deprecated
 
 # the folder the default library's track paths are relative to, as Serato stores them: the root of the drive it's on
 DEFAULT_TRACK_ROOT = Path(SERATO_DRIVE, os.sep)
@@ -90,29 +89,6 @@ def _abspath_str(filepath: StrPath, root: StrPath) -> str:
     # with no drive, splitdrive's path half is the whole of filepath, so filepath serves both branches
     drive = os.path.splitdrive(path)[0]
     return os.path.normpath(path if drive else os.path.join(root, path))  # noqa: PTH118
-
-
-class _RelativePathMethod:
-    """`get_relative_path`, a method of a database or crate that converts a path relative to its `track_root`.
-
-    Called on a class (`DatabaseV2.get_relative_path(path)`), as it was a static method before 6.6, it converts relative
-    to the home library's root instead, as it did then, with a `DeprecationWarning`: 7.0 makes it only a method.
-    """
-
-    def __get__(self, instance: "SeratoBinFile | None", owner: type["SeratoBinFile"]) -> Callable[[StrPath], str]:
-        if instance is None:
-
-            def on_class(filepath: StrPath) -> str:
-                warn_deprecated(
-                    f"calling get_relative_path on {owner.__name__}, rather than on a database or crate, is deprecated,"
-                    " and 7.0 removes it: call it on the file the path is for, which converts it relative to that"
-                    " library's drive"
-                )
-                return _relpath_str(filepath, DEFAULT_TRACK_ROOT)
-
-            return on_class
-        track_root = instance._track_root  # noqa: SLF001  # pyright: ignore[reportPrivateUsage]
-        return lambda filepath: _relpath_str(filepath, track_root)
 
 
 class DataTypeError(Exception):
@@ -587,7 +563,8 @@ class SeratoBinFile:
         def set_path(self, path: StrPath):
             """Points the track at `path`, stored relative to `track_root`, as Serato stores paths.
 
-            A relative path is taken as already relative to it. Raises as `SeratoBinFile.get_relative_path` does.
+            A relative path is taken as already relative to it. Raises ValueError for an absolute path that isn't on
+            the drive of a library on an external drive.
             """
             self.set_value(self.path_key, _relpath_str(path, self._track_root))
 
@@ -791,7 +768,7 @@ class SeratoBinFile:
         raises for any track, no track is changed.
         """
         # case, as NTFS, FAT32, and exFAT ignore it, and normalization, as macOS gives names decomposed
-        relpaths = None if files is None else {path_match_key(self.get_relative_path(f)) for f in files}
+        relpaths = None if files is None else {path_match_key(self._relpath(f)) for f in files}
         replaced: list[tuple[int, SeratoBinFile.EntryList]] = []
         for i, value in self._entry_lists(SeratoBinFile.Fields.TRACK):
             if relpaths is not None:
@@ -822,7 +799,7 @@ class SeratoBinFile:
 
         Paths match whatever their case or Unicode normalization, as `modify_tracks` matches its `files`.
         """
-        relpaths = {path_match_key(self.get_relative_path(f)) for f in filepaths}
+        relpaths = {path_match_key(self._relpath(f)) for f in filepaths}
         return self.filter_tracks(lambda track: path_match_key(track.relpath) not in relpaths)
 
     def remove_duplicates(self) -> bool:
@@ -877,12 +854,20 @@ class SeratoBinFile:
                 f"invalid field: {field} must be one of: {', '.join(sorted(cls.FIELDS))}\n(see {__file__} for what these keys map to)"
             )
 
-    # `filepath` as this file stores a track path: relative to its `track_root`, and `/`-separated. A relative path is
-    # taken as already relative to it. Raises ValueError for an absolute path that isn't on the drive of a library on an
-    # external drive, since that library can only point at tracks on its own drive. In the home library, a path on
-    # another drive just has its drive dropped. Called on the class, deprecated, it converts as for the home library.
-    # TODO(breaking): make it a plain method, as calling it on the class is deprecated
-    get_relative_path = _RelativePathMethod()
+    def _relpath(self, filepath: StrPath) -> str:
+        """`filepath` as this file stores a track path: relative to its `track_root`, and `/`-separated.
+
+        A relative path is taken as already relative to it. Raises ValueError for an absolute path that isn't on the
+        drive of a library on an external drive, since that library can only point at tracks on its own drive. In the
+        home library, a path on another drive just has its drive dropped.
+        """
+        return _relpath_str(filepath, self._track_root)
+
+    # TODO(breaking): make it a method converting relative to the file's track_root, as _relpath does
+    @staticmethod
+    def get_relative_path(filepath: StrPath) -> str:
+        """`filepath` as the home library stores a track path: without its drive or leading slash, and `/`-separated."""
+        return _relpath_str(filepath, DEFAULT_TRACK_ROOT)
 
     def get_abspath(self, filepath: StrPath) -> Path:
         """The absolute, normalized path of a track file, given its path as this file stores it or any other.
@@ -957,7 +942,7 @@ class SeratoBinFile:
         rules = [cast("SeratoBinFile.ModifyRule", dict(rule)) for rule in rules]
         for rule in rules:
             if "files" in rule:
-                rule["files"] = [path_match_key(self.get_relative_path(file)) for file in rule["files"]]
+                rule["files"] = [path_match_key(self._relpath(file)) for file in rule["files"]]
 
         # if every rule is limited to certain files, no other track can change, so skip them entirely
         every_rule_limited = all("files" in rule for rule in rules)
@@ -988,7 +973,7 @@ class SeratoBinFile:
                     # a str rather than a Path, as modify is often called in a caller's own loop over tracks
                     if not os.path.exists(_abspath_str(maybe_new_val, self._track_root)):  # noqa: PTH110
                         raise FileNotFoundError(f"set track location to {maybe_new_val}, but doesn't exist")
-                    maybe_new_val = self.get_relative_path(maybe_new_val)
+                    maybe_new_val = self._relpath(maybe_new_val)
 
                 logger.info(
                     f"Set {field}({self.get_field_name(field)})={maybe_new_val!s} in library for {track.relpath}"

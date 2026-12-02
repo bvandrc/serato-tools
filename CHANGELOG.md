@@ -14,8 +14,6 @@ Each release groups its changes by the part of the package they're in. Within ea
 ### Database / Crates
 
 - **Feature:** `get_abspath(path)` on a database or crate — resolves a track path as that file stores it from the file's `track_root`, as a `pathlib.Path`.
-- **Deprecated:** Calling `get_relative_path` on the class (`DatabaseV2.get_relative_path(path)`), which converts as for the home library. The next major version will make it only a method of a database or crate.
-  - Call it on the database or crate the path is for, which converts it relative to that file's `track_root`.
 
 ### Utils
 

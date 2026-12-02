@@ -77,7 +77,7 @@ class LibraryFolders:
         """Adds `tracks` to the database, in order, each with `fields` beside its path."""
         db = DatabaseV2(self.db_file)
         for track in tracks:
-            entries = [(DatabaseV2.Fields.FILE_PATH, db.get_relative_path(track)), *(fields or [])]
+            entries = [(DatabaseV2.Fields.FILE_PATH, db._relpath(track)), *(fields or [])]
             # the database has no method that adds a track
             db._entries.append((DatabaseV2.Fields.TRACK, entries))
         db.save()
@@ -85,7 +85,7 @@ class LibraryFolders:
     def db_track(self, track: str) -> SeratoBinFile.Track:
         """`track`'s entry in the saved database."""
         db = DatabaseV2(self.db_file)
-        path = db.get_relative_path(track)
+        path = db._relpath(track)
         saved = next((t for t in db.get_tracks() if t.relpath == path), None)
         assert saved is not None, f"{path} isn't in the saved database"
         return saved

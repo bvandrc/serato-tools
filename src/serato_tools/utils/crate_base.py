@@ -80,7 +80,7 @@ class CrateBase(SeratoBinFile):
         # the whole crate per file
         existing = set(map(path_match_key, self.get_track_paths()))
         for filepath in filepaths:
-            relpath = self.get_relative_path(filepath)
+            relpath = self._relpath(filepath)
             if (key := path_match_key(relpath)) not in existing:
                 self._entries.append((CrateBase.Fields.TRACK, [(CrateBase.Fields.TRACK_PATH, relpath)]))
                 existing.add(key)
@@ -89,7 +89,7 @@ class CrateBase(SeratoBinFile):
         """Adds every file directly in `dir` but hidden ones, such as `.DS_Store`; with `replace`, first removes every
         track that isn't one of them."""
         dir_tracks = [
-            self.get_relative_path(path)
+            self._relpath(path)
             for path in Path(dir).iterdir()
             # not a subfolder, which isn't a track
             if not path.name.startswith(".") and path.is_file()
