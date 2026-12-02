@@ -72,6 +72,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Feature:** The drive keeps which crates are collapsed.
 - **Feature:** `copy_crates_to_usb`'s tracks folder defaults to `Tracks`, as the CLI's does.
 - **Fix:** Stems files named with their separation's version, as Serato names them (`Track.1.2.serato-stems`), are copied with their track, and a track with more than one has them all copied, rather than failing the export.
+  - NOTE: Stems on a USB drive are still untested in Serato.
 - **Fix:** A tracks folder given as an absolute path on the drive has its tracks' paths stored relative to the drive.
   - Before, on macOS, `/Volumes/USB/Tracks` was stored as `Volumes/USB/Tracks/...`.
   - A tracks folder that isn't on the drive raises `ValueError` before anything is written.
