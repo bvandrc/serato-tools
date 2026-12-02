@@ -42,7 +42,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Database / Crates
 
-- **[BREAKING]** `get_relative_path` is only a method of a database or crate, converting a track path as that file stores it — calling it on the class was deprecated in 6.6.0. `get_full_path` is removed in favor of `get_abspath`, a method since 6.6.0.
+- **[BREAKING]** `get_relative_path` is now a method of a database or crate, converting a track path relative to that file's `track_root`, rather than a static method, and `get_full_path` is removed in favor of `get_abspath`, a method since 6.6.0.
   - **Upgrading:** Call them on the database or crate the path is for (`database.get_abspath(path)`), rather than on its class (`DatabaseV2.get_full_path(path)`).
 - **[BREAKING]** Renamed to say they name a field: a track's `path_key` → `path_field` (and `Track`'s argument of that name), and `TRACK_PATH_KEY` → `TRACK_PATH_FIELD`.
   - **Upgrading:** Use the new names.
@@ -67,8 +67,6 @@ Each release groups its changes by the part of the package they're in. Within ea
 ### Database / Crates
 
 - **Feature:** `get_abspath(path)` on a database or crate — resolves a track path as that file stores it from the file's `track_root`, as a `pathlib.Path`.
-- **Deprecated:** Calling `get_relative_path` on the class (`DatabaseV2.get_relative_path(path)`), which converts as for the home library. The next major version will make it only a method of a database or crate.
-  - Call it on the database or crate the path is for, which converts it relative to that file's `track_root`.
 
 ### Utils
 
