@@ -2,7 +2,7 @@
 
 Each release groups its changes by the part of the package they're in. Within each part, the most significant changes come first, and each **[BREAKING]** one says how to upgrade past it.
 
-## [Unreleased]
+## [7.0.0] - 2026-12-02
 
 ### General
 
@@ -30,8 +30,8 @@ Each release groups its changes by the part of the package they're in. Within ea
   - **Upgrading:** Pass them by name, under the new names.
 - **[BREAKING] Removed:** `usb_export.get_crate_files(pattern)`.
   - **Upgrading:** Use `Library().find_crate_files(pattern)`.
-- **[BREAKING] Removed (CLI):** The CLI's `--drive_dir` and `--crate_matcher` — the other names of `--drive` and `--crates`.
-  - **Upgrading:** Use `--drive` (or `-d`) and `--crates` (or `-c`).
+- **[BREAKING] Removed (CLI):** The CLI's `--drive_dir`, `--source_dir`, and `--crate_matcher` — the other names of `--drive`, `--source`, and `--crates`.
+  - **Upgrading:** Use `--drive` (or `-d`), `--source` (or `-s`), and `--crates` (or `-c`).
 
 ### Library
 
@@ -863,7 +863,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** First release on PyPI, for changing Serato's library database and track metadata.
 
-[Unreleased]: https://github.com/bvandrc/serato-tools/compare/v6.6.0...HEAD
+[7.0.0]: https://github.com/bvandrc/serato-tools/compare/v6.6.0...v7.0.0
 [6.6.0]: https://github.com/bvandrc/serato-tools/compare/v6.5.0...v6.6.0
 [6.5.0]: https://github.com/bvandrc/serato-tools/compare/v6.4.0...v6.5.0
 [6.4.0]: https://github.com/bvandrc/serato-tools/compare/v6.3.0...v6.4.0
