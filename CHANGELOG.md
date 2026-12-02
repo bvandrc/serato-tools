@@ -18,7 +18,7 @@ Each release groups its changes by the part of the package they're in. Within ea
     - The tag classes' (`TrackCuesV2`, ...) and `MissingTagError`'s `filename` → `filepath`.
     - `Crate.SERATO_STEMS_CRATE_PATH` → `Library.STEMS_CRATE_RELPATH`, relative to any library folder, beside a new `Library.stems_crate_file`, the file in that library's folder.
   - Track paths as Serato stores them are still `str`s, such as a track's `relpath`, but `get_track_paths()` is renamed `get_track_relpaths()`.
-  - Removed: a track's `full_path` — the `str` form of its `abspath`, added in 6.1.0.
+  - Removed: a track's `full_path` — the `str` form of its `abspath`.
   - **Upgrading:** Use the new names, and `abspath` for `full_path`. Most uses of a path work unchanged, such as `open()`, `os.path` functions, and f-strings. Compare a path with a `Path`, since a `Path` never equals a `str`, and wrap it in `str()` where you need a string, as for `+` or `.endswith()`.
 
 ### USB Export
@@ -28,7 +28,7 @@ Each release groups its changes by the part of the package they're in. Within ea
   - `dest_tracks_dir` → `dest_tracks_relpath` — a folder relative to it.
   - `root_crate` → `dest_root_crate` — the crate on the drive that every exported crate goes in (optional). The CLI's `--root_crate` is unchanged.
   - **Upgrading:** Pass them by name, under the new names.
-- **[BREAKING] Removed:** `usb_export.get_crate_files(pattern)`, deprecated in 6.3.0.
+- **[BREAKING] Removed:** `usb_export.get_crate_files(pattern)`.
   - **Upgrading:** Use `Library().find_crate_files(pattern)`.
 - **[BREAKING] Removed (CLI):** The CLI's `--drive_dir` and `--crate_matcher` — the other names of `--drive` and `--crates`.
   - **Upgrading:** Use `--drive` (or `-d`) and `--crates` (or `-c`).
@@ -42,7 +42,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Database / Crates
 
-- **[BREAKING]** `get_relative_path` is now a method of a database or crate, converting a track path relative to that file's `track_root`, rather than a static method, and `get_full_path` is removed in favor of `get_abspath`, a method since 6.6.0.
+- **[BREAKING]** `get_relative_path` is now a method of a database or crate, converting a track path relative to that file's `track_root`, rather than a static method, and `get_full_path` is removed in favor of `get_abspath`.
   - **Upgrading:** Call them on the database or crate the path is for (`database.get_abspath(path)`), rather than on its class (`DatabaseV2.get_full_path(path)`).
 - **[BREAKING]** Renamed to say they name a field: a track's `path_key` → `path_field` (and `Track`'s argument of that name), and `TRACK_PATH_KEY` → `TRACK_PATH_FIELD`.
   - **Upgrading:** Use the new names.
