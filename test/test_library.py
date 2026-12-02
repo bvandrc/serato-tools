@@ -19,7 +19,7 @@ from serato_tools.track_text_frames import TrackTextFrames
 from serato_tools.utils.bin_file_base import DataTypeError, SeratoBinFile
 from serato_tools.utils.track_tags import GeobKeys
 
-from test.helpers.bin_files import LibraryFolders
+from test.helpers.bin_files import LibraryFolders, home_relpath
 from test.helpers.files import mock_files, read_bytes
 from test.helpers.track_tags import copy_mp3, copy_mp3_without_cues, has_tags_v1
 
@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from serato_tools.db_track_props import DbTrackTags
     from serato_tools.utils import StrPath
 
-relpath = DatabaseV2.get_relative_path
+relpath = home_relpath
 Colors = TrackCuesV2.TrackColors
 # the test mp3's track color
 FIXTURE_COLOR = b"\xbb\xbb\xbb"

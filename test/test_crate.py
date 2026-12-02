@@ -4,7 +4,7 @@ import pytest
 
 from serato_tools.crate import Crate, main
 
-from test.helpers.bin_files import MP3_FILENAMES, TEST_CRATE, TRACKS_DIR
+from test.helpers.bin_files import MP3_FILENAMES, TEST_CRATE, TRACKS_DIR, home_relpath
 from test.helpers.cli import cli_args
 from test.helpers.files import copy_into, mock_files, read_bytes, read_text
 
@@ -53,8 +53,8 @@ def test_add_tracks_from_dir(new_crate: Crate, tmp_dir: str):
     music = os.path.join(tmp_dir, "Music")
     # a hidden file, which isn't a track any more than the subfolder is
     a, b, _ = mock_files({music: ["A.mp3", "B.mp3", ".DS_Store", {"Subfolder": []}]})
-    in_music = list(map(Crate.get_relative_path, [a, b]))
-    elsewhere = Crate.get_relative_path(os.path.join(tmp_dir, "Elsewhere.mp3"))
+    in_music = list(map(home_relpath, [a, b]))
+    elsewhere = home_relpath(os.path.join(tmp_dir, "Elsewhere.mp3"))
 
     new_crate.add_tracks([elsewhere, a])
     new_crate.add_tracks_from_dir(music)
@@ -72,7 +72,7 @@ def test_add_tracks_from_dir_replacing_keeps_a_track_there_in_another_case(new_c
 
     new_crate.add_tracks_from_dir(music, replace=True)
 
-    assert new_crate.get_track_paths() == [Crate.get_relative_path(in_crate)], "kept, not removed and added again"
+    assert new_crate.get_track_paths() == [home_relpath(in_crate)], "kept, not removed and added again"
 
 
 def test_saving_needs_the_crate_extension(new_crate: Crate, tmp_dir: str):

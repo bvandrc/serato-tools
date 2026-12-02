@@ -15,7 +15,7 @@ from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.utils import SERATO_DIR, StrPath, logger, path_keys
-from serato_tools.utils.bin_file_base import SeratoBinFile
+from serato_tools.utils.bin_file_base import SeratoBinFile, get_track_root
 from serato_tools.utils.crate_base import CrateBase
 from serato_tools.utils.files import path_match_key
 from serato_tools.utils.serato_dir import find_serato_dir
@@ -106,6 +106,7 @@ class Library:
         unsaved changes it has, instead of parsing it.
         """
         self._serato_path = find_serato_dir(serato_dir)
+        self._track_root = get_track_root(self._serato_path)
         self._database = database
         # how many batch() blocks are open; while any is, this class's methods leave saving to the outermost one
         self._batch_depth = 0
@@ -114,6 +115,15 @@ class Library:
     def serato_dir(self) -> str:
         """The library folder."""
         return str(self._serato_path)
+
+    @property
+    def track_root(self) -> Path:
+        """The folder the library's track paths are relative to, which each of its files shares as its `track_root`.
+
+        That's the drive's mount point for a library on an external drive (`E:\\`, `/Volumes/USB`), otherwise the root
+        of the system drive, the home library's. Found from the library folder, without parsing any file.
+        """
+        return self._track_root
 
     @cached_property
     def database(self) -> DatabaseV2:
@@ -383,7 +393,7 @@ class Library:
         str_tracks = path_keys(tracks)
         # converted and checked before any file is written, so a value the database can't hold changes nothing
         db_values = {
-            path_match_key(DatabaseV2.get_relative_path(filepath)): props.to_db_values(tags)
+            path_match_key(self.database.get_relative_path(filepath)): props.to_db_values(tags)
             for filepath, tags in str_tracks.items()
         }
         for values in db_values.values():
@@ -403,7 +413,7 @@ class Library:
 
         changed = self.database.modify_tracks(set_values, files=str_tracks)
         for filepath in str_tracks:
-            if path_match_key(DatabaseV2.get_relative_path(filepath)) not in found:
+            if path_match_key(self.database.get_relative_path(filepath)) not in found:
                 logger.warning(f"track isn't in the database, so only its file's tags were set: {filepath}")
         if changed:
             self._save_unless_batching(self.database)
