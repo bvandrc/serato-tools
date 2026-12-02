@@ -43,11 +43,8 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **[BREAKING]** `Library.remove_track_files` now requires `delete_files` kwarg.
   - **Upgrading:** Pass `delete_files=True` where you left it out, which deletes the track files, as it did without it.
-- **Fix:** `Library.rename_track_file` renames a track's stems files with it, and it and `remove_track_files` update Serato's Stems crate too.
-  - So Serato no longer separates a renamed track's stems again, or adds the old or removed track back to the library.
 - **[BREAKING]** `Library.rename_track_file` returns a `RenameTrackFileResult` rather than a list: the list as `library_files_changed`, and the files it renamed as `files_renamed`.
   - **Upgrading:** Read `.library_files_changed` where you used the list.
-- **Feature:** `Library.stems_crate` — the library's Stems crate.
 
 ### Database / Crates
 
@@ -64,6 +61,16 @@ Each release groups its changes by the part of the package they're in. Within ea
   - `SERATO_DRIVE` is removed.
   - **Upgrading:** Import them from `serato_tools.utils.serato_dir`, under the new names. For `SERATO_DRIVE`, use `DEFAULT_SERATO_DIR.drive`.
 - **Feature:** `containing_serato_dir(path)` (`serato_tools.utils.serato_dir`) — finds the `_Serato_` folder that a file or folder is inside, if any.
+
+## [6.5.0] - 2026-12-01
+
+### Library
+
+- **Fix:** `Library.rename_track_file` renames the track's stems files with it, and it and `remove_track_files` update Serato's Stems crate too.
+  - So Serato keeps a renamed track's stems rather than separating them again, and no longer adds the old or removed track back to the library.
+  - `rename_track_file` raises `FileExistsError`, changing nothing, if a stems file's new name is taken.
+- **Feature:** `Library.stems_crate` — the library's Stems crate, which `Library.save()` saves with the rest.
+- **Docs:** Show how to have Serato analyze a track's stems again, and how Serato keeps them (`docs/stems.md`).
 
 ## [6.4.0] - 2026-12-01
 
@@ -847,7 +854,8 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** First release on PyPI, for changing Serato's library database and track metadata.
 
-[Unreleased]: https://github.com/bvandrc/serato-tools/compare/v6.4.0...HEAD
+[Unreleased]: https://github.com/bvandrc/serato-tools/compare/v6.5.0...HEAD
+[6.5.0]: https://github.com/bvandrc/serato-tools/compare/v6.4.0...v6.5.0
 [6.4.0]: https://github.com/bvandrc/serato-tools/compare/v6.3.0...v6.4.0
 [6.3.0]: https://github.com/bvandrc/serato-tools/compare/v6.2.0...v6.3.0
 [6.2.0]: https://github.com/bvandrc/serato-tools/compare/v6.1.0...v6.2.0
