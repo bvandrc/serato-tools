@@ -18,11 +18,6 @@ Each release groups its changes by the part of the package they're in. Within ea
   - A tracks folder that isn't on the drive raises `ValueError` before anything is written.
 - **Fix:** A track that crates list under paths differing only in case is copied to the drive once, rather than once per spelling.
 - **Performance:** Exports are faster, and exporting again to a FAT32 or exFAT drive is much faster when few tracks have changed, since unchanged tracks are no longer read in full.
-- **Deprecated:** `copy_crates_to_usb`'s `dest_drive_dir`, `dest_tracks_dir`, and `root_crate`, renamed to say where each is on the drive:
-  - `dest_drive_dir` → `dest_drive_root` — the drive's top-level folder.
-  - `dest_tracks_dir` → `dest_tracks_relpath` — a folder relative to it.
-  - `root_crate` → `dest_root_crate` — the crate on the drive that every exported crate goes in (optional). The CLI's `--root_crate` is unchanged.
-  - The old names still work, with a `DeprecationWarning`, until the next major version.
 
 ## [6.3.0] - 2026-12-01
 

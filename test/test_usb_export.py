@@ -57,16 +57,16 @@ class Export(LibraryFolders):
         crate_files: Iterable[StrPath],
         tracks_dir: StrPath = DEST_TRACKS,
         *,
-        dest_root_crate: str | None = None,
+        root_crate: str | None = None,
         delete_unused_tracks: bool = False,
     ):
         """Exports `crate_files` from the local library to the drive, with its tracks in `tracks_dir`."""
         usb_export.copy_crates_to_usb(
             library=self.library,
             crate_files=crate_files,
-            dest_drive_root=self.drive,
-            dest_tracks_relpath=tracks_dir,
-            dest_root_crate=dest_root_crate,
+            dest_drive_dir=self.drive,
+            dest_tracks_dir=tracks_dir,
+            root_crate=root_crate,
             delete_unused_tracks=delete_unused_tracks,
         )
 
@@ -96,7 +96,7 @@ def test_copy_crates_to_usb(export: Export):
         {export.on_drive("_Serato_"): [{Crate.DIR: ["Old.crate"], "History": ["history.database"]}]}
     )
 
-    export.copy_to_drive(crates, dest_root_crate="Root")
+    export.copy_to_drive(crates, root_crate="Root")
 
     # as Serato stores paths on a drive: from its root
     on_drive = [f"{DEST_TRACKS}/A.mp3", f"{DEST_TRACKS}/B.mp3"]
@@ -138,7 +138,7 @@ def fixture_crates(export: Export) -> list[str]:
 
 @pytest.mark.parametrize("root", [None, "Root"])
 def test_copy_crates_to_usb_copies_the_crate_order(export: Export, fixture_crates: list[str], root: str | None):
-    export.copy_to_drive(fixture_crates, dest_root_crate=root)
+    export.copy_to_drive(fixture_crates, root_crate=root)
 
     prefix = f"{root}%%" if root else ""
     assert read_pref_file(export.on_drive("_Serato_", "neworder.pref")) == [
@@ -162,7 +162,7 @@ def test_copy_crates_to_usb_copies_the_crate_order(export: Export, fixture_crate
 
 @pytest.mark.parametrize("root", [None, "Root"])
 def test_copy_crates_to_usb_copies_the_collapsed_crates(export: Export, fixture_crates: list[str], root: str | None):
-    export.copy_to_drive(fixture_crates, dest_root_crate=root)
+    export.copy_to_drive(fixture_crates, root_crate=root)
 
     prefix = f"{root}%%" if root else ""
     assert read_pref_file(export.on_drive("_Serato_", "collapsed.pref")) == [
@@ -317,8 +317,8 @@ def test_copy_crates_to_usb_takes_path_objects(export: Export):
     usb_export.copy_crates_to_usb(
         library=export.library,
         crate_files=[Path(crate)],
-        dest_drive_root=Path(export.drive),
-        dest_tracks_relpath=Path(DEST_TRACKS),
+        dest_drive_dir=Path(export.drive),
+        dest_tracks_dir=Path(DEST_TRACKS),
     )
     assert export.exported_database().get_track_paths() == [f"{DEST_TRACKS}/A.mp3"]
 
@@ -328,8 +328,8 @@ def test_copy_crates_to_usb_needs_the_drive_to_exist(export: Export):
         usb_export.copy_crates_to_usb(
             library=export.library,
             crate_files=[],
-            dest_drive_root=os.path.join(export.drive, "Missing"),
-            dest_tracks_relpath=DEST_TRACKS,
+            dest_drive_dir=os.path.join(export.drive, "Missing"),
+            dest_tracks_dir=DEST_TRACKS,
         )
 
 
@@ -542,8 +542,8 @@ def test_copy_crates_to_usb_stores_a_tracks_folders_paths_relative_to_a_drive_gi
     usb_export.copy_crates_to_usb(
         library=export.library,
         crate_files=[crate],
-        dest_drive_root=link,
-        dest_tracks_relpath=export.on_drive("DJ", "Tracks"),
+        dest_drive_dir=link,
+        dest_tracks_dir=export.on_drive("DJ", "Tracks"),
     )
 
     assert Crate(export.on_drive("_Serato_", Crate.DIR, "House.crate")).get_track_paths() == ["DJ/Tracks/A.mp3"]
@@ -641,7 +641,7 @@ def test_copy_crates_to_usb_leaves_the_library_as_it_was(export: Export):
     database, crates = library.database, library.crates
 
     usb_export.copy_crates_to_usb(
-        library=library, crate_files=[crate], dest_drive_root=export.drive, dest_tracks_relpath=DEST_TRACKS
+        library=library, crate_files=[crate], dest_drive_dir=export.drive, dest_tracks_dir=DEST_TRACKS
     )
 
     assert not database.has_changed, "the Library's database still points at the local tracks"
@@ -680,7 +680,7 @@ def test_cli_exports_to_the_drive(source_library: tuple[str, str], drive: str, s
     _, serato_dir = source_library
     exported = run_cli("--drive", drive, "--source", serato_dir, system=system)
     # compared as Paths, since the drive's separators are the OS's
-    assert Path(exported["dest_drive_root"]) == Path(dest)
+    assert Path(exported["dest_drive_dir"]) == Path(dest)
 
 
 @pytest.mark.parametrize(

@@ -12,7 +12,7 @@ import shutil
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Final, overload
+from typing import Final
 
 from tqdm import tqdm
 
@@ -42,50 +42,20 @@ from serato_tools.utils.warn import warn_deprecated
 DEFAULT_DEST_TRACKS_RELPATH = "Tracks"
 
 
-# TODO(breaking): take the arguments after crate_files only by name (a `*` after it)
-@overload
+# TODO(breaking): take the arguments after crate_files only by name (a `*` after it), renamed to say where each is on
+# the drive: dest_drive_root, dest_tracks_relpath, and dest_root_crate
 def copy_crates_to_usb(
     crate_files: Iterable[StrPath],
-    dest_drive_root: StrPath,
-    dest_tracks_relpath: StrPath = DEFAULT_DEST_TRACKS_RELPATH,
-    dest_root_crate: str | None = None,
-    *,
-    delete_unused_tracks: bool = False,
-    library: Library | None = None,
-) -> None: ...
-
-
-# a call by the names until 6.3.0, deprecated, so that a type checker still accepts one. They're keyword-only since by
-# position the old and new names are the same arguments, which the overload above covers.
-# TODO(breaking): remove this overload, and those names from the implementation below
-@overload
-def copy_crates_to_usb(
-    crate_files: Iterable[StrPath],
-    *,
     dest_drive_dir: StrPath,
     dest_tracks_dir: StrPath = DEFAULT_DEST_TRACKS_RELPATH,
     root_crate: str | None = None,
-    delete_unused_tracks: bool = False,
-    library: Library | None = None,
-) -> None: ...
-
-
-def copy_crates_to_usb(
-    crate_files: Iterable[StrPath],
-    dest_drive_root: StrPath | None = None,
-    dest_tracks_relpath: StrPath | None = None,
-    dest_root_crate: str | None = None,
     *,
     delete_unused_tracks: bool = False,
     library: Library | None = None,
-    # the names until 6.3.0, deprecated
-    dest_drive_dir: StrPath | None = None,
-    dest_tracks_dir: StrPath | None = None,
-    root_crate: str | None = None,
 ) -> None:
-    """Copies the crates in `crate_files`, and their tracks, to the drive whose top-level folder is `dest_drive_root`.
+    """Copies the crates in `crate_files`, and their tracks, to the drive whose top-level folder is `dest_drive_dir`.
 
-    - Every track goes in `dest_tracks_relpath`, a folder relative to `dest_drive_root` (or an absolute path on it),
+    - Every track goes in `dest_tracks_dir`, a folder relative to `dest_drive_dir` (or an absolute path on it),
       `Tracks` by default. Of tracks that share a filename, a later one goes in a subfolder named after its own folder.
       Raises ValueError, before writing anything, if it isn't on the drive.
     - The drive's library (its database, crates, crate order, and collapsed crates) is replaced by one holding these
@@ -94,44 +64,22 @@ def copy_crates_to_usb(
     - Smart crates become regular crates of the tracks they hold, keeping their sort, columns, and place in the crate
       order but not their rules, since Serato can't use a smart crate on a drive.
     - A track whose file is already on the drive, unchanged, isn't copied again. Its stems files are copied too.
-    - Given `dest_root_crate`, every crate goes inside a crate of that name on the drive.
-    - Given `delete_unused_tracks`, every other file under `dest_tracks_relpath`, such as a track since taken out of
-      the crates, is deleted. Raises ValueError, before writing anything, if `dest_tracks_relpath` isn't a folder inside
+    - Given `root_crate`, every crate goes inside a crate of that name on the drive.
+    - Given `delete_unused_tracks`, every other file under `dest_tracks_dir`, such as a track since taken out of
+      the crates, is deleted. Raises ValueError, before writing anything, if `dest_tracks_dir` isn't a folder inside
       the drive or there's no track to export, since that would delete more than unused tracks.
     - A track whose file is missing is skipped, logging an error. Raises FileNotFoundError if every one is missing, such
       as when the library's music is on a drive that isn't plugged in.
     - The database, stems crate, crate order, and collapsed crates are `library`'s, the default library if not given,
       as saved in its folder: call `library.save()` first to export changes it holds that aren't saved. The export
       changes only the copies it writes to the drive, never `library` or its files.
-
-    The names these arguments had until 6.3.0 (`dest_drive_dir`, `dest_tracks_dir`, and `root_crate`) still work, by
-    keyword, with a `DeprecationWarning`, until the next major release. Raises TypeError for an argument given by both
-    names, or a drive given by neither.
     """
-
-    def renamed_arg[T](name: str, value: T | None, old_name: str, old_value: T | None) -> T | None:
-        """The argument `name`, given by it or by its deprecated `old_name`, warning for the old one."""
-        if old_value is None:
-            return value
-        if value is not None:
-            raise TypeError(f"copy_crates_to_usb() got {name} and its deprecated name, {old_name}: pass only {name}")
-        warn_deprecated(
-            f"copy_crates_to_usb's {old_name} is deprecated and will be removed in the next major version, "
-            f"pass {name} instead"
-        )
-        return old_value
-
-    dest_drive_root = renamed_arg("dest_drive_root", dest_drive_root, "dest_drive_dir", dest_drive_dir)
-    dest_tracks_relpath = renamed_arg("dest_tracks_relpath", dest_tracks_relpath, "dest_tracks_dir", dest_tracks_dir)
-    dest_root_crate = renamed_arg("dest_root_crate", dest_root_crate, "root_crate", root_crate)
-    if dest_drive_root is None:
-        raise TypeError("copy_crates_to_usb() missing required argument: 'dest_drive_root'")
     _UsbExport(
         library=library or Library(LOCAL_SERATO_DIR),
         crate_files=crate_files,
-        dest_drive_root=dest_drive_root,
-        dest_tracks_relpath=DEFAULT_DEST_TRACKS_RELPATH if dest_tracks_relpath is None else dest_tracks_relpath,
-        dest_root_crate=dest_root_crate,
+        dest_drive_root=dest_drive_dir,
+        dest_tracks_relpath=dest_tracks_dir,
+        dest_root_crate=root_crate,
         delete_unused_tracks=delete_unused_tracks,
     ).write()
 
@@ -530,8 +478,8 @@ def main():
     copy_crates_to_usb(
         library=library,
         crate_files=crate_files,
-        dest_drive_root=args.dest_dir,
-        dest_root_crate=args.root_crate,
+        dest_drive_dir=args.dest_dir,
+        root_crate=args.root_crate,
         delete_unused_tracks=args.delete_unused_tracks,
     )
     # ruff: enable[PLC0415]
