@@ -11,8 +11,6 @@ Each run of a manual check (see [README.md](README.md)): its date, Serato versio
 
 2026-12-01, on 6.0.3, Windows, editing a cue's color: `TrackCuesV2` matched every tag Serato rewrote. Content of 470 and 469 bytes in a 470-byte tag grown to 982 bytes, 468 and 464 kept at 470, and a 982-byte tag that lost a cue kept at 982.
 
-2026-12-02, on 6.4.0, exported with Serato DJ Pro 3.3.5, checked in Serato DJ Pro 3.2.4 on another computer: passed, every item on the checklist.
-
 ## `check_pref_files`
 
 2026-11-30, Serato DJ Pro 3.3.5, Windows 11:
@@ -43,3 +41,5 @@ The same day, the two checks this one replaced found the same: `check_duplicate_
 - Second run, adding tracks named with accents in NFC and NFD, and `Straße` beside `STRASSE`: all 21 expected files, and every item passed again. The export matched each new pair as one name (#283), so the second of each went in a subfolder, and each loaded its own file.
 
 2026-12-01, on 6.0.3, exported with Serato DJ Pro 3.3.5, checked in Serato DJ Pro 3.2.4 on another computer: all 15 expected files on the drive, and no others, with the earlier export's crate and collapsed crates replaced and its History kept, and every item on the checklist passed.
+
+2026-12-02, on 6.4.0, exported with Serato DJ Pro 3.3.5, checked in Serato DJ Pro 3.2.4 on another computer: passed, every item on the checklist.
