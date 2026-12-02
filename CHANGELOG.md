@@ -38,7 +38,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Library
 
-- **[BREAKING]** `Library.remove_track_files` requires `delete_files`, which leaving out was deprecated in 6.3.0.
+- **[BREAKING]** `Library.remove_track_files` now requires `delete_files` kwarg.
   - **Upgrading:** Pass `delete_files=True` where you left it out, which deletes the track files, as it did without it.
 - **Fix:** `Library.rename_track_file` renames a track's stems files with it, and it and `remove_track_files` update Serato's Stems crate too.
   - So Serato no longer separates a renamed track's stems again, or adds the old or removed track back to the library.
@@ -88,7 +88,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 ### Library
 
 - **Feature:** `Library.remove_track_files` takes `delete_files`: `True` deletes the track files, and `False` removes the tracks from the library but keeps their files.
-  - **Deprecated:** Leaving it out, which deletes them as before. 7.0 requires it.
+  - **Deprecated:** Leaving it out, which deletes them as before. Next major version will require it.
 - **Feature:** `Library.remove_track_files` takes `missing_ok`: with `delete_files=True, missing_ok=False`, it raises `FileNotFoundError` for track files that don't exist, before changing anything.
 - **Fix:** `Library.remove_track_files(delete_files=True)` deletes the tracks' stems files too, and lists them in `files_deleted`.
 - **Feature:** `Library` may also take the drive or folder its `_Serato_` folder is in (e.g. `Library("/Volumes/Music")`), and raises `FileNotFoundError` for one with no library, rather than failing when first used.
