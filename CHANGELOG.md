@@ -2,6 +2,16 @@
 
 Each release groups its changes by the part of the package they're in. Within each part, the most significant changes come first, and each **[BREAKING]** one says how to upgrade past it.
 
+## [6.5.0] - 2026-12-01
+
+### Library
+
+- **Fix:** `Library.rename_track_file` renames the track's stems files with it, and it and `remove_track_files` update Serato's Stems crate too.
+  - So Serato keeps a renamed track's stems rather than separating them again, and no longer adds the old or removed track back to the library.
+  - `rename_track_file` raises `FileExistsError`, changing nothing, if a stems file's new name is taken.
+- **Feature:** `Library.stems_crate` — the library's Stems crate, which `Library.save()` saves with the rest.
+- **Docs:** Show how to have Serato analyze a track's stems again, and how Serato keeps them (`docs/stems.md`).
+
 ## [6.4.0] - 2026-12-01
 
 ### USB Export
@@ -784,6 +794,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** First release on PyPI, for changing Serato's library database and track metadata.
 
+[6.5.0]: https://github.com/bvandrc/serato-tools/compare/v6.4.0...v6.5.0
 [6.4.0]: https://github.com/bvandrc/serato-tools/compare/v6.3.0...v6.4.0
 [6.3.0]: https://github.com/bvandrc/serato-tools/compare/v6.2.0...v6.3.0
 [6.2.0]: https://github.com/bvandrc/serato-tools/compare/v6.1.0...v6.2.0

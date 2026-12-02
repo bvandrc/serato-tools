@@ -30,6 +30,17 @@ Each run of a manual check (see [README.md](README.md)): its date, Serato versio
 
 The same day, the two checks this one replaced found the same: `check_duplicate_paths` (the same path twice, and in lower case) and `check_unicode_paths` (NFC and NFD).
 
+## `check_stems_rename`
+
+2026-12-01, Serato DJ Pro 3.3.5, Windows 11:
+- **A stems file** holds no track name or path: a `head` chunk, then a `stem` chunk per stem. Serato names it as `Library.find_stems_files` expects (`Unchanged.1.2.serato-stems` for `Unchanged.mp3`).
+- **Serato finds a track's stems by filename alone** (#257). A track renamed with its stems files used them when loaded, whether or not the Stems crate was updated. One renamed without them was separated again on load, and Serato wrote a new stems file under the new name, leaving the old one behind.
+- **A path the Stems crate lists, but the database doesn't,** is added back to the database: as a missing "?" track if its file is gone (a renamed track's old path), and as a normal track if it's there (a track `remove_track_files` removed). So `Library` has to update the Stems crate too (#276). When Serato next saves the Stems crate, it drops the paths whose files are gone, but the "?" tracks stay in the database.
+- **Adding a track to the Stems crate** is what starts separating its stems. A track stays in the crate unanalyzed if separating it fails. Loading a track that has stems, but isn't in the crate, adds it.
+- **Neither the Stems crate's analyzed icon nor the database's `bstm`** shows whether Serato will find a renamed track's stems: both stay as they were through a rename, with or without the stems files.
+
+The same day, after #329 and #330, with the check making its changes through the fixed `rename_track_file` and `remove_track_files`: the same results, line for line. "Stems renamed, Stems crate too", renamed by `rename_track_file` alone, used its stems file when loaded, with no missing track left behind.
+
 ## `check_path_normalization`
 
 2026-12-01, on 6.0.4, Serato DJ Pro 3.3.5, Windows: passed. serato-tools found each track by its path with the accents decomposed, where Serato stored them composed, and Serato showed the comment it set, the track it removed gone, and the crate listing the track it added twice once.
