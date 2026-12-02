@@ -129,9 +129,16 @@ class Library:
         return list(map(SmartCrate, self._get_crate_paths(SmartCrate)))
 
     @cached_property
-    def _stems(self) -> "StemsFinder":
+    def _stems_finder(self) -> "StemsFinder":
         """The folder listings `find_stems_files(use_cached=True)` keeps, made on its first such call."""
         return StemsFinder()
+
+    def _reset_stems_finder(self):
+        """Resets `_stems_finder`, whose listings may hold stems files the Library has since deleted, so the next
+        `find_stems_files(use_cached=True)` makes a new one, listing the folders afresh."""
+        # cached_property keeps it in the instance's vars. Dropped whole rather than forgetting the changed folders,
+        # since a folder can be listed under other forms of its path.
+        vars(self).pop("_stems_finder", None)
 
     @property
     def crate_files(self) -> list[str]:
@@ -173,7 +180,7 @@ class Library:
         the first time one of its tracks is looked up, which is much faster for many tracks. Then a stems file added to a
         folder after that, by Serato or anything else, isn't found, though the Library's own deletes are seen.
         """
-        return (self._stems if use_cached else StemsFinder()).find(track_path)
+        return (self._stems_finder if use_cached else StemsFinder()).find(track_path)
 
     def _crate_paths(self) -> list[Path]:
         """The library's crate and smart crate files, crates first."""
@@ -312,10 +319,7 @@ class Library:
                         logger.info(f"deleted {path}")
                         # the track's own file as the caller spelled it, which str(Path) would rewrite
                         deleted.append(filepath if path is track else str(path))
-            # its listings may hold the stems files just deleted, so it's dropped from the instance's vars, where
-            # cached_property keeps it, for the next cached call to make a new one. Dropped rather than forgetting their
-            # folders, since a folder can be listed under other forms of its path.
-            vars(self).pop("_stems", None)
+            self._reset_stems_finder()
         return RemoveTrackFilesResult(files_deleted=deleted, library_files_changed=changed)
 
     def set_db_track_tags(
