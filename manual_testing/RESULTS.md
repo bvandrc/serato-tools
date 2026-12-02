@@ -18,6 +18,8 @@ Each run of a manual check (see [README.md](README.md)): its date, Serato versio
 - `collapsed.pref` with an expanded crate added: shown collapsed.
 - Both files kept as written.
 
+2026-12-01, on 6.2.0, Serato DJ Pro 3.3.5, Windows: passed, as above, except that Serato rewrote `collapsed.pref` with the same crates, the added one moved from the end to the start.
+
 ## `check_path_spellings`
 
 2026-11-30, Serato DJ Pro 3.3.5, Windows 11. Serato matches track paths exactly, where serato-tools ignores case and Unicode normalization:
