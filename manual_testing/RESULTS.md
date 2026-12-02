@@ -18,6 +18,11 @@ Each run of a manual check (see [README.md](README.md)): its date, Serato versio
 - `collapsed.pref` with an expanded crate added: shown collapsed.
 - Both files kept as written.
 
+2026-12-01, on 6.2.0, Serato DJ Pro 3.3.5, Windows: passed.
+- `neworder.pref` with "bangrz" moved first: listed first in the sidebar, above "Mashups".
+- `collapsed.pref` with "MarcusLands" added: shown collapsed, hiding its subcrates.
+- `neworder.pref` kept as written. Serato rewrote `collapsed.pref` with the same crates, moving "MarcusLands" from the end, where `CollapsedCrates` added it, to the start.
+
 ## `check_path_spellings`
 
 2026-11-30, Serato DJ Pro 3.3.5, Windows 11. Serato matches track paths exactly, where serato-tools ignores case and Unicode normalization:
