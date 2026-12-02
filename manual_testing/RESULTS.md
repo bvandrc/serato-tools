@@ -11,6 +11,8 @@ Each run of a manual check (see [README.md](README.md)): its date, Serato versio
 
 2026-12-01, on 6.0.3, Windows, editing a cue's color: `TrackCuesV2` matched every tag Serato rewrote. Content of 470 and 469 bytes in a 470-byte tag grown to 982 bytes, 468 and 464 kept at 470, and a 982-byte tag that lost a cue kept at 982.
 
+2026-12-02, on 6.4.0, exported with Serato DJ Pro 3.3.5, checked in Serato DJ Pro 3.2.4 on another computer: passed, every item on the checklist.
+
 ## `check_pref_files`
 
 2026-11-30, Serato DJ Pro 3.3.5, Windows 11:
