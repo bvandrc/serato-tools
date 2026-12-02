@@ -2,12 +2,29 @@
 
 Each release groups its changes by the part of the package they're in. Within each part, the most significant changes come first, and each **[BREAKING]** one says how to upgrade past it.
 
+## [6.4.0] - 2026-12-01
+
+### USB Export
+
+- **Feature:** Export a library other than the home one: `copy_crates_to_usb` takes an optional `library`, and the CLI takes `--source`, the library's `_Serato_` folder or the drive it's on (e.g. `D` or `/Volumes/Music`).
+  - Call `library.save()` first to include its unsaved changes.
+- **Feature:** `delete_unused_tracks` on `copy_crates_to_usb`, and `--delete_unused_tracks` in the CLI, delete the other files in the drive's tracks folder, such as tracks no exported crate uses.
+- **Feature:** The drive keeps which crates are collapsed.
+- **Feature:** `copy_crates_to_usb`'s tracks folder defaults to `Tracks`, as the CLI's does.
+- **Fix:** Stems files named with their separation's version, as Serato names them (`Track.1.2.serato-stems`), are copied with their track, and a track with more than one has them all copied, rather than failing the export.
+  - NOTE: Stems on a USB drive are still untested in Serato.
+- **Fix:** A tracks folder given as an absolute path on the drive has its tracks' paths stored relative to the drive.
+  - Before, on macOS, `/Volumes/USB/Tracks` was stored as `Volumes/USB/Tracks/...`.
+  - A tracks folder that isn't on the drive raises `ValueError` before anything is written.
+- **Fix:** A track that crates list under paths differing only in case is copied to the drive once, rather than once per spelling.
+- **Performance:** Exports are faster, and exporting again to a FAT32 or exFAT drive is much faster when few tracks have changed, since unchanged tracks are no longer read in full.
+
 ## [6.3.0] - 2026-12-01
 
 ### Library
 
 - **Feature:** `Library.remove_track_files` takes `delete_files`: `True` deletes the track files, and `False` removes the tracks from the library but keeps their files.
-  - **Deprecated:** Leaving it out, which deletes them as before. 7.0 requires it.
+  - **Deprecated:** Leaving it out, which deletes them as before. Next major version will require it.
 - **Feature:** `Library.remove_track_files` takes `missing_ok`: with `delete_files=True, missing_ok=False`, it raises `FileNotFoundError` for track files that don't exist, before changing anything.
 - **Fix:** `Library.remove_track_files(delete_files=True)` deletes the tracks' stems files too, and lists them in `files_deleted`.
 - **Feature:** `Library` may also take the drive or folder its `_Serato_` folder is in (e.g. `Library("/Volumes/Music")`), and raises `FileNotFoundError` for one with no library, rather than failing when first used.
@@ -767,6 +784,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** First release on PyPI, for changing Serato's library database and track metadata.
 
+[6.4.0]: https://github.com/bvandrc/serato-tools/compare/v6.3.0...v6.4.0
 [6.3.0]: https://github.com/bvandrc/serato-tools/compare/v6.2.0...v6.3.0
 [6.2.0]: https://github.com/bvandrc/serato-tools/compare/v6.1.0...v6.2.0
 [6.1.0]: https://github.com/bvandrc/serato-tools/compare/v6.0.4...v6.1.0
