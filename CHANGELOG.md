@@ -34,7 +34,7 @@ Each release groups its changes by the part of the package they're in. Within ea
   - `dest_tracks_dir` → `dest_tracks_relpath` — a folder relative to it, which now defaults to `Tracks`, as the CLI uses.
   - `root_crate` → `dest_root_crate` — the crate on the drive that every exported crate goes in (optional). The CLI's `--root_crate` is unchanged.
   - **Upgrading:** Pass them by name, under the new names.
-- **[BREAKING] Removed:** `usb_export.get_crate_files(pattern)`.
+- **[BREAKING] Removed:** `usb_export.get_crate_files(pattern)`, deprecated in 6.3.0.
   - **Upgrading:** Use `Library().find_crate_files(pattern)`.
 - **[BREAKING] Removed (CLI):** The CLI's `--drive_dir` and `--crate_matcher` — the other names of `--drive` and `--crates`.
   - **Upgrading:** Use `--drive` (or `-d`) and `--crates` (or `-c`).
@@ -50,20 +50,13 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Library
 
-- **[BREAKING]** `Library.remove_track_files` requires `delete_files`: `True` deletes the track files, as it did before, and `False` removes the tracks from the library but keeps their files.
-  - **Upgrading:** Pass `delete_files=True` where you left it out.
-- **Feature:** `Library.remove_track_files` takes `missing_ok`: with `delete_files=True, missing_ok=False`, it raises `FileNotFoundError` for track files that don't exist, before changing anything.
-- **Fix:** A track's stems go with it: `Library.rename_track_file` renames its stems files, and `remove_track_files(delete_files=True)` deletes them, listing them in `files_deleted`.
-  - Both update Serato's Stems crate too, so Serato no longer separates a renamed track's stems again, or adds the old or removed track back to the library.
+- **[BREAKING]** `Library.remove_track_files` now requires `delete_files` kwarg.
+  - **Upgrading:** Pass `delete_files=True` where you left it out, which deletes the track files, as it did without it.
+- **Fix:** `Library.rename_track_file` renames a track's stems files with it, and it and `remove_track_files` update Serato's Stems crate too.
+  - So Serato no longer separates a renamed track's stems again, or adds the old or removed track back to the library.
 - **[BREAKING]** `Library.rename_track_file` returns a `RenameTrackFileResult` rather than a list: the list as `library_files_changed`, and the files it renamed as `files_renamed`.
   - **Upgrading:** Read `.library_files_changed` where you used the list.
-- **Feature:** `Library` may also take the drive or folder its `_Serato_` folder is in (e.g. `Library("/Volumes/Music")`), and raises `FileNotFoundError` for one with no library, rather than failing when first used.
-  - `find_serato_dir(path)` (`serato_tools.utils.serato_dir`) does the same lookup, giving the `_Serato_` folder.
-- **Feature:** `Library.find_crate_files(pattern)` — finds the library's crate and smart crate files by name, with a glob or a regex.
-- **Feature:** `open_crate_file(file)` (`serato_tools.library`) — opens a crate or smart crate file as a `Crate` or `SmartCrate`, by its extension.
-- **Feature:** `Library.find_stems_files(track_path)` — finds the stems files Serato keeps beside a track.
-  - For many tracks, pass `use_cached=True`, or keep one `StemsFinder`, to list each folder only once.
-- **Feature:** `Library.stems_crate` — the library's Stems crate, and `Library.STEMS_CRATE_NAME`, the name Serato's crate order lists it by (`Stems`).
+- **Feature:** `Library.stems_crate` — the library's Stems crate.
 
 ### Database / Crates
 
@@ -79,9 +72,27 @@ Each release groups its changes by the part of the package they're in. Within ea
   - `SERATO_DIR_NAME` keeps its name.
   - `SERATO_DRIVE` is removed.
   - **Upgrading:** Import them from `serato_tools.utils.serato_dir`, under the new names. For `SERATO_DRIVE`, use `DEFAULT_SERATO_DIR.drive`.
-- **Feature:** `is_serato_dir(path)` and `containing_serato_dir(path)` (`serato_tools.utils.serato_dir`).
-  - `is_serato_dir` says whether a folder is a library's `_Serato_` folder.
-  - `containing_serato_dir` finds the `_Serato_` folder that a file or folder is inside, if any.
+- **Feature:** `containing_serato_dir(path)` (`serato_tools.utils.serato_dir`) — finds the `_Serato_` folder that a file or folder is inside, if any.
+
+## [6.3.0] - 2026-12-01
+
+### Library
+
+- **Feature:** `Library.remove_track_files` takes `delete_files`: `True` deletes the track files, and `False` removes the tracks from the library but keeps their files.
+  - **Deprecated:** Leaving it out, which deletes them as before. Next major version will require it.
+- **Feature:** `Library.remove_track_files` takes `missing_ok`: with `delete_files=True, missing_ok=False`, it raises `FileNotFoundError` for track files that don't exist, before changing anything.
+- **Fix:** `Library.remove_track_files(delete_files=True)` deletes the tracks' stems files too, and lists them in `files_deleted`.
+- **Feature:** `Library` may also take the drive or folder its `_Serato_` folder is in (e.g. `Library("/Volumes/Music")`), and raises `FileNotFoundError` for one with no library, rather than failing when first used.
+  - `find_serato_dir(path)` (`serato_tools.utils.serato_dir`) does the same lookup, giving the `_Serato_` folder, and `is_serato_dir(path)` says whether a folder is one.
+- **Feature:** `Library.find_crate_files(pattern)` — finds the library's crate and smart crate files by name, with a glob or a regex.
+- **Feature:** `open_crate_file(file)` (`serato_tools.library`) — opens a crate or smart crate file as a `Crate` or `SmartCrate`, by its extension.
+- **Feature:** `Library.find_stems_files(track_path)` — finds the stems files Serato keeps beside a track.
+  - For many tracks, pass `use_cached=True`, or keep one `StemsFinder`, to list each folder only once.
+- **Feature:** `Library.STEMS_CRATE_NAME` — the name Serato's crate order lists the Stems crate by (`Stems`).
+
+### USB Export
+
+- **Deprecated:** `usb_export.get_crate_files(pattern)`, in favor of `Library().find_crate_files(pattern)`.
 
 ## [6.2.0] - 2026-12-01
 
@@ -828,7 +839,8 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** First release on PyPI, for changing Serato's library database and track metadata.
 
-[Unreleased]: https://github.com/bvandrc/serato-tools/compare/v6.2.0...HEAD
+[Unreleased]: https://github.com/bvandrc/serato-tools/compare/v6.3.0...HEAD
+[6.3.0]: https://github.com/bvandrc/serato-tools/compare/v6.2.0...v6.3.0
 [6.2.0]: https://github.com/bvandrc/serato-tools/compare/v6.1.0...v6.2.0
 [6.1.0]: https://github.com/bvandrc/serato-tools/compare/v6.0.4...v6.1.0
 [6.0.4]: https://github.com/bvandrc/serato-tools/compare/v6.0.3...v6.0.4
