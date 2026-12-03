@@ -20,6 +20,7 @@ from test.helpers.bin_files import (
     TEST_DATABASE,
     TEST_SMART_CRATE,
     TRACKS_DIR,
+    LibraryFolders,
     home_abspath,
     home_relpath,
 )
@@ -434,7 +435,9 @@ def test_remove_tracks_matches_a_path_in_another_unicode_normalization():
 def test_remove_duplicates():
     db = DatabaseV2("test/data/database_v2_duplicates.bin")
     assert db.__str__() == Path("test/data/database_v2_duplicates_output.txt").read_text(encoding="utf-8"), "original"
-    assert db.remove_duplicates() is True, "reports removal"
+    with mock.patch("serato_tools.utils.files.os.listdir", wraps=os.listdir) as listdir:
+        assert db.remove_duplicates() is True, "reports removal"
+    assert listdir.call_count == 0, "a repeat of the same path needs no folder listed to find its file's spelling"
     assert db.__str__() == Path("test/data/database_v2_duplicates_output_deduped.txt").read_text(encoding="utf-8"), (
         "deduped"
     )
@@ -447,7 +450,29 @@ def test_remove_duplicates_removes_a_repeat_in_another_case():
     db._entries.append((DatabaseV2.Fields.TRACK, [(DatabaseV2.Fields.FILE_PATH, paths[0].upper())]))
 
     assert db.remove_duplicates() is True
-    assert db.get_track_relpaths() == paths, "the first kept"
+    assert db.get_track_relpaths() == paths, "the first kept, as the track's file isn't found"
+
+
+@pytest.mark.parametrize(
+    "filename, other_spelling",
+    [
+        pytest.param("Track.mp3", "TRACK.MP3", id="case"),
+        pytest.param(
+            "Cafe\N{COMBINING ACUTE ACCENT}.mp3", "Caf\N{LATIN SMALL LETTER E WITH ACUTE}.mp3", id="normalization"
+        ),
+    ],
+)
+def test_remove_duplicates_keeps_the_entry_spelled_as_its_file(tmp_path: Path, filename: str, other_spelling: str):
+    folders = LibraryFolders(tmp_path / "_Serato_", tmp_path / "Music")
+    spelled = folders.make_track(filename)
+    folders.add_to_database(folders.music_path(other_spelling), spelled)
+    db = DatabaseV2(folders.db_file)
+    paths = db.get_track_relpaths()
+
+    assert db.remove_duplicates() is True
+    assert db.get_track_relpaths() == [*paths[:-2], home_relpath(spelled)], (
+        "the later entry kept, as the first isn't spelled as the file is"
+    )
 
 
 def test_get_entries_matching_tracks():

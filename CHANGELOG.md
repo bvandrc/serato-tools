@@ -2,6 +2,17 @@
 
 Each release groups its changes by the part of the package they're in. Within each part, the most significant changes come first, and each **[BREAKING]** one says how to upgrade past it.
 
+## [Unreleased]
+
+### Library
+
+- **Feature:** `Library.match_track_paths_to_files()` changes each track path in the database and crates to its file's own spelling, its case and Unicode normalization as the drive names it, so Serato shows a track listed under paths differing only in those as one track.
+
+### Database / Crates
+
+- **Feature:** `remove_duplicates` keeps, of a track listed under paths differing in case or Unicode normalization, the entry spelled as its file is, rather than the first.
+- **Performance:** `remove_duplicates` is about 3 times faster.
+
 ## [7.0.0] - 2026-12-02
 
 ### General
@@ -863,6 +874,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** First release on PyPI, for changing Serato's library database and track metadata.
 
+[Unreleased]: https://github.com/bvandrc/serato-tools/compare/v7.0.0...HEAD
 [7.0.0]: https://github.com/bvandrc/serato-tools/compare/v6.6.0...v7.0.0
 [6.6.0]: https://github.com/bvandrc/serato-tools/compare/v6.5.0...v6.6.0
 [6.5.0]: https://github.com/bvandrc/serato-tools/compare/v6.4.0...v6.5.0

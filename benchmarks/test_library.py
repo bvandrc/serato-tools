@@ -64,6 +64,17 @@ def test_remove_track_files(benchmark: BenchmarkFixture, library: SyntheticLibra
     )
 
 
+def test_match_track_paths_to_files(
+    benchmark: BenchmarkFixture, library: SyntheticLibrary, fresh_library: Callable[[], Path]
+):
+    # each track's file there, so each path is looked up in its folders' listings rather than given up on, as in a
+    # library whose paths are already spelled as their files are, the usual case
+    library.make_track_files()
+    benchmark.pedantic(
+        lambda lib: lib.match_track_paths_to_files(), setup=lambda: target_args(Library(fresh_library()))
+    )
+
+
 def test_set_db_tracks_tags(benchmark: BenchmarkFixture, library: SyntheticLibrary, fresh_library: Callable[[], Path]):
     tracks = library.track_paths[::BATCH_STEP]
     tags = {track: {"comment": "Benchmarked", "color": TrackCuesV2.TrackColors.RED} for track in tracks}

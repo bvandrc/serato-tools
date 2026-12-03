@@ -14,6 +14,7 @@
 - [Installation](#installation)
 - [Examples](#examples)
   - [Renaming or removing track files across the library](#renaming-or-removing-track-files-across-the-library)
+  - [Matching track paths to their files' spelling](#matching-track-paths-to-their-files-spelling)
   - [Modifying the database file](#modifying-the-database-file)
   - [Listing corrupt tracks](#listing-corrupt-tracks)
   - [Having Serato analyze tracks again](#having-serato-analyze-tracks-again)
@@ -115,6 +116,16 @@ with library.batch():
 ```
 
 To save changes made through `library.database`'s or the crates' own methods, such as `modify`, call `library.save()`, which writes each file that changed.
+
+### Matching track paths to their files' spelling
+
+A drive that ignores case opens a track's file under a path in any case, so a library can list one file as both `Dubstep/Raaket - ILL.mp3` and `DUBSTEP/raaket - ill.mp3`. Serato shows each spelling as a track of its own, with its own cues and plays. This changes every track path in the database and crates to its file's own spelling, merging those into one track, kept as the entry already spelled as the file is:
+
+```python
+from serato_tools.library import Library
+
+Library().match_track_paths_to_files()
+```
 
 ### Modifying the database file
 

@@ -17,7 +17,7 @@ from serato_tools.smart_crate import SmartCrate
 from serato_tools.utils import StrPath, logger, path_keys
 from serato_tools.utils.bin_file_base import SeratoBinFile, get_track_root
 from serato_tools.utils.crate_base import CrateBase
-from serato_tools.utils.files import path_match_key
+from serato_tools.utils.files import SpellingFinder, path_match_key
 from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR, find_serato_dir
 
 if TYPE_CHECKING:
@@ -356,6 +356,33 @@ class Library:
                         deleted.append(path)
             self._reset_stems_finder()
         return RemoveTrackFilesResult(files_deleted=deleted, library_files_changed=changed)
+
+    def match_track_paths_to_files(self) -> list[Path]:
+        """Changes each track path in the database and crates to its file's own spelling, its case and Unicode
+        normalization as the drive names it, and returns the paths of the library files changed.
+
+        Serato keys a track by its exact path, so a path in another spelling is its own track to it, though the drive
+        opens the same file for both. Changing the database and every crate together keeps each track one track. A
+        library file holding a track under more than one spelling keeps one entry for it, as `remove_duplicates` keeps
+        one, which also removes any repeat of the same path. A track whose file isn't found keeps its path.
+
+        Lists each folder holding a track once. Only the files changed are saved, or, inside `batch()`, left for it to
+        save once.
+        """
+        # one for every file, since they share the library's track root, so each folder is listed once
+        finder = SpellingFinder()
+        track_root = os.fspath(self.track_root)
+
+        def respell(track: SeratoBinFile.Track) -> SeratoBinFile.Track:
+            on_drive = finder.find(track_root, track.relpath)
+            if on_drive is not None and on_drive != track.relpath:
+                logger.info(f"changed {track.relpath} to its file's spelling, {on_drive}")
+                track.set_value(track.path_field, on_drive)
+            return track
+
+        # duplicates removed first, so of a track under several spellings the entry already spelled as its file is the
+        # one kept, rather than whichever came first once all were respelled alike. | rather than or, to run both
+        return self._change_bin_files(lambda file: file.remove_duplicates() | file.modify_tracks(respell))
 
     def set_db_track_tags(
         self, filepath: StrPath, *, delete_tags_v1: bool = True, **tags: Unpack["DbTrackTags"]

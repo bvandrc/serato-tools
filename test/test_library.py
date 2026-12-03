@@ -474,6 +474,50 @@ def test_remove_track_files_skips_a_file_it_cant_stat(folders: LibraryFolders):
     assert home_relpath(too_long) not in track_paths(DatabaseV2(folders.db_file)), "removed from the db"
 
 
+def test_match_track_paths_to_files(folders: LibraryFolders, file_writes: list[str]):
+    track, other = folders.make_track("Track.mp3"), folders.make_track("Other.mp3")
+    # spelled otherwise from the music folder down
+    shouted, quiet, missing = (
+        folders.music_dir.parent / name for name in ["MUSIC/TRACK.MP3", "music/other.mp3", "MUSIC/GONE.MP3"]
+    )
+    folders.add_to_database(shouted, quiet, missing)
+    folders.make_crate("Respelled", [shouted])
+    folders.make_crate("Spelled", [track])
+    file_writes.clear()
+
+    library = Library(folders.serato_dir)
+    with mock.patch("serato_tools.utils.files.os.listdir", wraps=os.listdir) as listdir:
+        changed = library.match_track_paths_to_files()
+
+    assert sorted(file_writes) == sorted([DatabaseV2.FILENAME, "Respelled.crate"]), "only the files it changed"
+    assert sorted(changed) == file_paths_named(library, file_writes), "returns those files"
+    db_paths = track_paths(library.database)
+    assert home_relpath(track) in db_paths, "the db's path spelled as its file is"
+    assert home_relpath(other) in db_paths, "a path in lower case too"
+    assert home_relpath(missing) in db_paths, "a track whose file isn't found kept as it was"
+    crates = {c.filepath.name: c for c in library.crates}
+    assert track_paths(crates["Respelled.crate"]) == [home_relpath(track)], "the crate's path spelled alike"
+    listed = [call.args[0] for call in listdir.call_args_list]
+    assert len(listed) == len(set(listed)), "each folder listed once, for every track and library file"
+
+
+def test_match_track_paths_to_files_keeps_the_entry_spelled_as_its_file(folders: LibraryFolders):
+    track = folders.make_track("Track.mp3")
+    folders.add_to_database(folders.music_path("TRACK.MP3"), fields=[(DatabaseV2.Fields.GENRE, "Shouted")])
+    folders.add_to_database(track, fields=[(DatabaseV2.Fields.GENRE, "Spelled")])
+
+    Library(folders.serato_dir).match_track_paths_to_files()
+
+    saved = [
+        (t.relpath, t.get_value(DatabaseV2.Fields.GENRE))
+        for t in DatabaseV2(folders.db_file).get_tracks()
+        if t.relpath.upper() == home_relpath(track).upper()
+    ]
+    assert saved == [(home_relpath(track), "Spelled")], (
+        "one entry left, the one already spelled as its file, rather than the first once both were respelled"
+    )
+
+
 def test_batch_writes_each_changed_file_once(folders: LibraryFolders, file_writes: list[str]):
     first, second, removed = map(folders.make_track, ["First.mp3", "Second.mp3", "Removed.mp3"])
     folders.add_to_database(first, second, removed)
