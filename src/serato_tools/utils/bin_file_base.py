@@ -803,13 +803,19 @@ class SeratoBinFile:
         """
         seen_track_paths: set[str] = set()
 
-        def filter_track(track: "SeratoBinFile.Track") -> bool:
-            relpath = path_match_key(track.relpath)
+        # from just each track's path, rather than a Track per entry, which costs far more on a large library
+        def keep_track(value: SeratoBinFile.EntryList) -> bool:
+            relpath = path_match_key(self._get_track_relpath(value))
             is_new = relpath not in seen_track_paths
             seen_track_paths.add(relpath)
             return is_new
 
-        return self.filter_tracks(filter_track)
+        return self._filter_entry_lists(SeratoBinFile.Fields.TRACK, keep_track)
+
+    def _get_track_relpath(self, entries: EntryList) -> str:
+        """A track entry's path, as its `Track`'s `relpath` reads it, without building the `Track`."""
+        # checked rather than cast for a track with no path, which Track.relpath raises for too
+        return expect_type(self._get_entry_value(entries, self.TRACK_PATH_FIELD), str, self.TRACK_PATH_FIELD)
 
     def save(self, file: StrPath | None = None, force: bool = False) -> bool:
         """Writes the file's bytes to `file`, or to the path it was loaded from, and returns whether it wrote them.
