@@ -117,6 +117,20 @@ with library.batch():
 
 To save changes made through `library.database`'s or the crates' own methods, such as `modify`, call `library.save()`, which writes each file that changed.
 
+Serato leaves a track's stems files behind when it's deleted, or renamed without them, outside Serato or `Library`. To find them, beside the library's tracks:
+
+```python
+for stems_file in library.find_orphaned_stems_files():
+    print(stems_file)
+```
+
+Or from the command line, for the home library or another (`--source`):
+
+```cmd
+>>> serato_library --find-orphaned-stems
+>>> serato_library --delete-orphaned-stems --source "D:\_Serato_"
+```
+
 ### Matching track paths to their files' spelling
 
 A drive that ignores case opens a track's file under a path in any case, so a library can list one file as both `Dubstep/Raaket - ILL.mp3` and `DUBSTEP/raaket - ill.mp3`. Serato shows each spelling as a track of its own, with its own cues and plays. This changes every track path in the database and crates to its file's own spelling, merging those into one track, kept as the entry already spelled as the file is:

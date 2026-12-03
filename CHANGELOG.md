@@ -6,6 +6,8 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Library
 
+- **Feature:** `Library.find_orphaned_stems_files()` — finds the stems files whose track is gone, such as those Serato leaves behind when a track is renamed outside it.
+  - **Feature (CLI):** `serato_library`, whose `--find-orphaned-stems` lists them, and `--delete-orphaned-stems` deletes them.
 - **Feature:** `Library.match_track_paths_to_files()` changes each track path in the database and crates to its file's own spelling, its case and Unicode normalization as the drive names it, so Serato shows a track listed under paths differing only in those as one track.
 
 ### Database / Crates
