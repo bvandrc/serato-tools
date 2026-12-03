@@ -2,6 +2,13 @@
 
 Each release groups its changes by the part of the package they're in. Within each part, the most significant changes come first, and each **[BREAKING]** one says how to upgrade past it.
 
+## [Unreleased]
+
+### Library
+
+- **Feature:** `Library.find_orphaned_stems_files()` — finds the stems files whose track is gone, such as those Serato leaves behind when a track is renamed outside it.
+  - **Feature (CLI):** `serato_library`, whose `--find-orphaned-stems` lists them, and `--delete-orphaned-stems` deletes them.
+
 ## [7.0.0] - 2026-12-02
 
 ### General
@@ -863,6 +870,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** First release on PyPI, for changing Serato's library database and track metadata.
 
+[Unreleased]: https://github.com/bvandrc/serato-tools/compare/v7.0.0...HEAD
 [7.0.0]: https://github.com/bvandrc/serato-tools/compare/v6.6.0...v7.0.0
 [6.6.0]: https://github.com/bvandrc/serato-tools/compare/v6.5.0...v6.6.0
 [6.5.0]: https://github.com/bvandrc/serato-tools/compare/v6.4.0...v6.5.0

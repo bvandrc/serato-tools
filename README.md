@@ -116,6 +116,20 @@ with library.batch():
 
 To save changes made through `library.database`'s or the crates' own methods, such as `modify`, call `library.save()`, which writes each file that changed.
 
+Serato leaves a track's stems files behind when it's deleted, or renamed without them, outside Serato or `Library`. To find them, beside the library's tracks:
+
+```python
+for stems_file in library.find_orphaned_stems_files():
+    print(stems_file)
+```
+
+Or from the command line, for the home library or another (`--source`):
+
+```cmd
+>>> serato_library --find-orphaned-stems
+>>> serato_library --delete-orphaned-stems --source "D:\_Serato_"
+```
+
 ### Modifying the database file
 
 _NOTE: Close Serato first. It keeps the library in memory, and saves it over any changes made while it's open. A script can check with `serato_is_running()`, from `serato_tools.utils.serato_process`._

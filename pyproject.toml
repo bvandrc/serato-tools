@@ -56,6 +56,7 @@ serato_analyze_beatgrid = "serato_tools.track_beatgrid:main_analyze"
 serato_usb_export = "serato_tools.usb_export:main"
 serato_smartcrate = "serato_tools.smart_crate:main"
 serato_crate = "serato_tools.crate:main"
+serato_library = "serato_tools.library:main"
 serato_pref_files = "serato_tools.pref_files:main"
 serato_snap_cues_v2 = "serato_tools.track_cues_v2:main"
 
