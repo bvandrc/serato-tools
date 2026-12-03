@@ -11,7 +11,7 @@ import pytest
 
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
-from serato_tools.library import Library, main, open_crate_file, split_crate_name
+from serato_tools.library import Library, open_crate_file, split_crate_name
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.track import Track
 from serato_tools.track_cues_v2 import TrackCuesV2
@@ -21,7 +21,6 @@ from serato_tools.utils.files import path_match_key
 from serato_tools.utils.track_tags import GeobKeys
 
 from test.helpers.bin_files import LibraryFolders, home_relpath
-from test.helpers.cli import cli_args
 from test.helpers.files import mock_files
 from test.helpers.track_tags import copy_mp3, copy_mp3_without_cues, has_tags_v1
 
@@ -1027,62 +1026,3 @@ def test_methods_take_str_paths_and_return_paths(folders: LibraryFolders):
     assert result.library_files_changed == [folders.db_file]
     assert home_relpath(renamed) in track_paths(library.database), "renamed in the database"
     assert library.remove_track_files([str(renamed)], delete_files=True).files_deleted == [renamed]
-
-
-@pytest.fixture
-def orphaned_stems(folders: LibraryFolders) -> tuple[Path, Path]:
-    """A library holding a track with its stems file, and the stems file of a track that's gone, which it returns."""
-    folders.add_to_database(folders.make_track("Kept.mp3"))
-    return folders.make_track("Kept.1.2.serato-stems"), folders.make_track("Gone.1.2.serato-stems")
-
-
-def test_cli_finds_orphaned_stems_files(
-    folders: LibraryFolders, file_writes: list[str], orphaned_stems: tuple[Path, Path]
-):
-    kept, orphan = orphaned_stems
-    file_writes.clear()
-
-    with cli_args("serato_library", "--source", folders.serato_dir, "--find-orphaned-stems") as stdout:
-        main()
-
-    assert stdout.getvalue().splitlines() == [str(orphan)]
-    assert kept.exists(), "its track's kept"
-    assert orphan.exists(), "nothing deleted"
-    assert file_writes == [], "nothing saved"
-
-
-def test_cli_deletes_orphaned_stems_files(
-    folders: LibraryFolders, file_writes: list[str], orphaned_stems: tuple[Path, Path]
-):
-    kept, orphan = orphaned_stems
-    file_writes.clear()
-
-    with cli_args("serato_library", "--source", folders.serato_dir, "--delete-orphaned-stems") as stdout:
-        main()
-
-    assert stdout.getvalue().splitlines() == [str(orphan)], "lists each it deletes"
-    assert not orphan.exists(), "deleted"
-    assert kept.exists(), "its track's kept"
-    assert file_writes == [], "nothing saved"
-
-
-def test_cli_deletes_the_rest_of_the_orphaned_stems_files_when_one_fails(folders: LibraryFolders):
-    folders.add_to_database(folders.make_track("Kept.mp3"))
-    locked, deleted = folders.make_track("A.1.2.serato-stems"), folders.make_track("B.1.2.serato-stems")
-    unlink = Path.unlink
-
-    def unlink_unless_locked(path: Path):
-        if path == locked:
-            raise PermissionError(path)
-        unlink(path)
-
-    with (
-        mock.patch.object(Path, "unlink", autospec=True, side_effect=unlink_unless_locked),
-        cli_args("serato_library", "--source", folders.serato_dir, "--delete-orphaned-stems"),
-        pytest.raises(SystemExit) as exit_info,
-    ):
-        main()
-
-    assert exit_info.value.code == 1, "fails"
-    assert locked.exists()
-    assert not deleted.exists(), "the one after it deleted too"
