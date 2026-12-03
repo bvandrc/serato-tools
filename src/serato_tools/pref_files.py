@@ -5,9 +5,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from serato_tools.utils import StrPath
-from serato_tools.utils.files import content_hash, file_stamp, is_same_file, read_with_stamp, written_since
 from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR
-from serato_tools.utils.warn import warn_changed_on_disk
+from serato_tools.utils.serato_process import check_serato_closed
 
 
 class _SeratoPrefFile:
@@ -34,10 +33,7 @@ class _SeratoPrefFile:
         self._filepath = Path(file) if file else self.DEFAULT_FILE
         # read and written in binary, since Serato's \n line endings would be written as \r\n on Windows: one byte that
         # misaligns every UTF-16 character after it
-        data, self._saved_stamp = read_with_stamp(self._filepath)
-        # the file's bytes and stamp as loaded or last saved, for save() to tell whether something else wrote it since
-        self._saved_hash = content_hash(data)
-        self._parse(data.decode(self._ENCODING).split("\n"))
+        self._parse(self._filepath.read_bytes().decode(self._ENCODING).split("\n"))
 
     @property
     def filepath(self) -> Path:
@@ -47,20 +43,11 @@ class _SeratoPrefFile:
     def save(self, file: StrPath | None = None):
         """Writes the file to `file`, or to the path it was loaded from.
 
-        Before writing the path it was loaded from, warns with `FileChangedOnDiskWarning` if something else changed the
-        file on disk since it was loaded or last saved, such as Serato when it closes, since writing overwrites those
-        changes.
+        Raises `SeratoRunningError`, writing nothing, while Serato is open, which saves its library over the file when it
+        closes; see `serato_tools.utils.serato_process` to save anyway.
         """
-        path = Path(file) if file else self._filepath
-        data = "\n".join(self._to_lines()).encode(self._ENCODING)
-        own_path = is_same_file(path, self._filepath)
-        # warned before writing, so a caller that made the warning an error keeps the other writer's changes
-        if own_path and written_since(self._filepath, self._saved_stamp, self._saved_hash):
-            warn_changed_on_disk(self._filepath)
-        path.write_bytes(data)
-        if own_path:
-            self._saved_hash = content_hash(data)
-            self._saved_stamp = file_stamp(self._filepath)
+        check_serato_closed()
+        (Path(file) if file else self._filepath).write_bytes("\n".join(self._to_lines()).encode(self._ENCODING))
 
     def _parse(self, lines: list[str]):
         """Sets the subclass's fields from the file's lines."""

@@ -91,7 +91,7 @@ That alone covers crates, smart crates, the library database, and USB export. Th
 
 It's also the fastest way for an app to work with the library, since each file is parsed only the first time it's needed, then kept, instead of re-parsing the whole library per change. Use `library.database` for other database changes too (like [modifying the database file](#modifying-the-database-file)), and keep one `Library` and reuse it, since another copy's save would overwrite this one's changes.
 
-_NOTE: Close Serato first. It keeps the library in memory, and saves it over any changes made while it's open. A script can check with `serato_is_running()`, from `serato_tools.utils.serato_process`. A file loaded while Serato was open, then saved after it closed, would overwrite what Serato saved, so the save warns with `FileChangedOnDiskWarning`, from `serato_tools.utils`; make it an error (`warnings.simplefilter("error", FileChangedOnDiskWarning)`) to stop the save instead._
+_NOTE: Close Serato first. It keeps the library in memory, and saves it over any changes made while it's open, so saving raises `SeratoRunningError` while it's open. To save anyway, save inside `with allow_serato_running():`. Both are from `serato_tools.utils.serato_process`._
 
 ```python
 from serato_tools.library import Library
@@ -132,7 +132,7 @@ Or from the command line, for the home library or another (`--source`):
 
 ### Modifying the database file
 
-_NOTE: Close Serato first. It keeps the library in memory, and saves it over any changes made while it's open. A script can check with `serato_is_running()`, from `serato_tools.utils.serato_process`. A file loaded while Serato was open, then saved after it closed, would overwrite what Serato saved, so the save warns with `FileChangedOnDiskWarning`, from `serato_tools.utils`; make it an error (`warnings.simplefilter("error", FileChangedOnDiskWarning)`) to stop the save instead._
+_NOTE: Close Serato first. It keeps the library in memory, and saves it over any changes made while it's open, so saving raises `SeratoRunningError` while it's open. To save anyway, save inside `with allow_serato_running():`. Both are from `serato_tools.utils.serato_process`._
 
 ```python
 import time

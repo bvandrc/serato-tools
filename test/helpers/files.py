@@ -1,6 +1,5 @@
-"""Copies of fixtures, mock files, and writes as another program makes them."""
+"""Copies of fixtures, and mock files."""
 
-import os
 import shutil
 from pathlib import Path
 
@@ -10,14 +9,6 @@ def copy_into(folder: Path, src: Path, name: str | None = None) -> Path:
     path = folder / (name or src.name)
     shutil.copy(src, path)
     return path
-
-
-def write_later(path: Path, data: bytes):
-    """Writes `data` to `path` with a modification time a second after its last, as another program writing it later
-    would, rather than one a filesystem with coarse times might give an earlier write too."""
-    mtime_ns = path.stat().st_mtime_ns + 10**9
-    path.write_bytes(data)
-    os.utime(path, ns=(mtime_ns, mtime_ns))
 
 
 # a folder's contents: file names and dicts of subfolders, or just a dict of subfolders, each name to its own contents

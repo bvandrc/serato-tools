@@ -4,11 +4,12 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ## [Unreleased]
 
-### Database / Crates / Pref Files
+### Library / Database / Crates / Pref Files / USB Export
 
-- **Feature:** Saving a file warns, with the new `FileChangedOnDiskWarning` (`serato_tools.utils`), if something else changed it on disk since it was loaded or last saved, such as Serato saving its library when it closes.
-  - The save still writes, overwriting those changes, unless the warning is made an error, which raises before writing.
-  - It doesn't see a Serato that's still open, which saves over the file later, when it closes.
+- **[BREAKING]** Saving the database, a crate, or a pref file raises the new `SeratoRunningError` while Serato is open, since Serato saves its library over them when it closes.
+  - `Library`'s methods that rename, delete, or tag track files, and `copy_crates_to_usb`, raise it before changing anything.
+  - It checks only on Windows and macOS, where `serato_is_running()` can tell, and only once for a `Library.save()`, a `batch()`, or an export.
+  - **Upgrading:** Close Serato first, or save inside `with allow_serato_running():` (from `serato_tools.utils.serato_process`) to save anyway.
 
 ### Library
 

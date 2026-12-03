@@ -1,10 +1,21 @@
 """The fixtures every test module can ask for. Helpers that aren't fixtures are in test/helpers/."""
 
 from pathlib import Path
+from unittest import mock
 
 import pytest
 
 from serato_tools.crate import Crate
+from serato_tools.utils import serato_process
+
+
+@pytest.fixture(autouse=True)
+def serato_running(monkeypatch: pytest.MonkeyPatch) -> mock.Mock:
+    """Stands in for `serato_is_running`, which every save of a library file calls, so no test lists this machine's
+    processes: it returns False, Serato closed, unless a test sets its `return_value` to True, and counts its calls."""
+    is_running = mock.Mock(return_value=False)
+    monkeypatch.setattr(serato_process, "serato_is_running", is_running)
+    return is_running
 
 
 @pytest.fixture

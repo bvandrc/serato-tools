@@ -1,12 +1,12 @@
-import warnings
 from pathlib import Path
+from unittest import mock
 
 import pytest
 
 from serato_tools.pref_files import CollapsedCrates, CrateOrder
-from serato_tools.utils import FileChangedOnDiskWarning
+from serato_tools.utils.serato_process import SeratoRunningError
 
-from test.helpers.files import copy_into, write_later
+from test.helpers.files import copy_into
 
 # Serato's crate order file, trimmed from a real library's: UTF-16-BE with \n line endings, and a smart crate's
 # subcrates separated with ≫≫
@@ -67,19 +67,13 @@ def test_crates_added_to_an_order_with_none_go_after_its_first_line(order_file: 
     assert saved_lines(order_file) == ["[begin record]", "[crate]House", "[end record]", ""]
 
 
-def test_saving_warns_if_something_else_changed_its_own_file_since_loading(tmp_path: Path, order_file: Path):
+def test_saving_raises_while_serato_is_open_writing_nothing(order_file: Path, serato_running: mock.Mock):
     order = CrateOrder(order_file)
     order.crates.reverse()
-    with warnings.catch_warnings():
-        warnings.simplefilter("error", FileChangedOnDiskWarning)
-        order.save(tmp_path / "Copy.pref")
-    write_later(order_file, order_file.read_bytes() + "\n[crate]Added".encode("utf-16-be"))
-    with pytest.warns(FileChangedOnDiskWarning, match=order_file.name):
+    serato_running.return_value = True
+    with pytest.raises(SeratoRunningError):
         order.save()
-    assert CrateOrder(order_file).crates == order.crates, "written"
-    with warnings.catch_warnings():
-        warnings.simplefilter("error", FileChangedOnDiskWarning)
-        order.save()
+    assert CrateOrder(order_file).crates == order.crates[::-1], "as it was"
 
 
 def test_collapsed_crates_are_the_files_crate_names():

@@ -5,6 +5,7 @@ A file is a list of entries, each a named, typed value, which may itself be a ne
 
 import base64
 import copy
+import hashlib
 import io
 import json
 import os
@@ -25,19 +26,9 @@ from typing import (
 )
 
 from serato_tools.utils import StrPath, logger
-from serato_tools.utils.files import (
-    FileStamp,
-    content_hash,
-    dir_prefix,
-    file_stamp,
-    is_definite_abspath,
-    is_same_file,
-    path_match_key,
-    read_with_stamp,
-    written_since,
-)
+from serato_tools.utils.files import dir_prefix, is_definite_abspath, path_match_key
 from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR, containing_serato_dir
-from serato_tools.utils.warn import warn_changed_on_disk
+from serato_tools.utils.serato_process import check_serato_closed
 
 # the folder the default library's track paths are relative to, as Serato stores them: the root of the drive it's on
 DEFAULT_TRACK_ROOT = Path(DEFAULT_SERATO_DIR.drive, os.sep)
@@ -253,9 +244,6 @@ class SeratoBinFile:
 
     # a hash of the file's bytes as loaded or last saved to its own path, for has_changed; None if it didn't exist
     _saved_hash: bytes | None = None
-    # the file's stamp as loaded or last saved, for save() to tell whether something else wrote it since; None if it
-    # didn't exist, and for a file loaded from JSON, which can't be saved to its own path
-    _saved_stamp: FileStamp = None
 
     def __init_subclass__(cls, **kwargs: Any):
         super().__init_subclass__(**kwargs)
@@ -297,13 +285,13 @@ class SeratoBinFile:
                 with path.open(encoding="utf-8") as f:
                     self.from_json_object(json.load(f))
                 # what saving the entries as loaded would write
-                self._saved_hash = content_hash(self.to_bytes())
+                self._saved_hash = self._hash(self.to_bytes())
             else:
-                data, self._saved_stamp = read_with_stamp(path)
+                data = path.read_bytes()
                 self._entries = list(self._parse_item(data))
                 # hashes the bytes already read rather than copying the entries, so a load that only reads pays
                 # next to nothing for has_changed
-                self._saved_hash = content_hash(data)
+                self._saved_hash = self._hash(data)
         else:
             raise FileNotFoundError(f"file does not exist: {path}")
 
@@ -691,6 +679,10 @@ class SeratoBinFile:
         """
         return self._serialize_entries(self._entries)
 
+    @staticmethod
+    def _hash(data: bytes) -> bytes:
+        return hashlib.sha256(data).digest()
+
     @property
     def filepath(self) -> Path:
         """The file's absolute path."""
@@ -718,11 +710,18 @@ class SeratoBinFile:
 
     def _differs_from_saved(self, data: bytes) -> bool:
         """Whether `data` differs from the bytes loaded or last saved, or there were none, as for a new file."""
-        return self._saved_hash is None or content_hash(data) != self._saved_hash
+        return self._saved_hash is None or self._hash(data) != self._saved_hash
 
     def _is_own_path(self, file: Path) -> bool:
         """Whether `file` is the file this was loaded from, by any path to it."""
-        return is_same_file(file, self.filepath)
+        # abspath, as filepath was made with; Path equality ignores case only on Windows, as os.path.normcase does
+        if Path(os.path.abspath(file)) == self.filepath:  # noqa: PTH100
+            return True
+        # the same file by another name: a symlink or hard link, or another case on a case-insensitive filesystem
+        try:
+            return file.samefile(self.filepath)
+        except OSError:  # either doesn't exist, so they can't be the same file
+            return False
 
     def _entry_lists(self, field: str) -> Generator[tuple[int, EntryList], None, None]:
         """The index in `_entries` and the value of each top-level entry named `field`, which holds an entry list."""
@@ -819,13 +818,10 @@ class SeratoBinFile:
         Saving to its own path writes only if the file changed since it was loaded or last saved (`has_changed`), unless
         `force`; saving to any other path always writes. Serializes the file once, to check it and to write it.
 
-        Before writing its own path, warns with `FileChangedOnDiskWarning` if something else changed the file on disk
-        since it was loaded or last saved, such as Serato saving its library when it closes, since writing overwrites
-        those changes. Checking stats the file, and reads it only when its modification time changed but its size
-        didn't.
-
-        Raises RuntimeError if called before the initial parse has finished, e.g. from a subclass's __init__ before
-        it calls super().__init__(), and ValueError for a path the class can't save to, such as a `.json` file.
+        Raises `SeratoRunningError`, writing nothing, if it would write while Serato is open, which saves its library
+        over the file when it closes; see `serato_tools.utils.serato_process` to save anyway. Raises RuntimeError if
+        called before the initial parse has finished, e.g. from a subclass's __init__ before it calls
+        super().__init__(), and ValueError for a path the class can't save to, such as a `.json` file.
         """
         if not self._parsed:
             raise RuntimeError(f"cannot save a {type(self).__name__} before it has finished parsing")
@@ -835,18 +831,14 @@ class SeratoBinFile:
         # serialize before opening, since opening truncates and a serialization error would leave the file empty
         data = self.to_bytes()
         own_path = self._is_own_path(path)
-        if own_path:
-            if not force and not self._differs_from_saved(data):
-                return False
-            # warned before writing, so a caller that made the warning an error keeps the other writer's changes
-            if written_since(self.filepath, self._saved_stamp, self._saved_hash):
-                warn_changed_on_disk(self.filepath)
+        if own_path and not force and not self._differs_from_saved(data):
+            return False
+        # only once it's going to write, since listing the processes takes as long as a small save
+        check_serato_closed()
         path.write_bytes(data)
         # saving a copy elsewhere leaves this file's own changes unsaved
         if own_path:
-            self._saved_hash = content_hash(data)
-            # stamped once written: another write between the two would go unnoticed, but only within this call
-            self._saved_stamp = file_stamp(self.filepath)
+            self._saved_hash = self._hash(data)
         return True
 
     @classmethod
