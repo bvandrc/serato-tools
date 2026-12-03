@@ -28,7 +28,7 @@ class Crate(CrateBase):
 def main():
     """The `serato_crate` CLI: prints crates, lists their tracks, or finds tracks whose files are missing."""
     # ruff: disable[PLC0415, T201]
-    import argparse
+    from serato_tools.utils.cli import ArgumentParser
 
     @dataclass
     class Args:
@@ -38,7 +38,7 @@ def main():
         filenames_only: bool
         find_missing: bool
 
-    parser = argparse.ArgumentParser()
+    parser = ArgumentParser()
     parser.add_argument(
         "file_or_dir", nargs="?", type=Path, help="Set the crate file, or a directory to do all files in it"
     )

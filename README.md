@@ -83,6 +83,8 @@ That alone covers crates, smart crates, the library database, and USB export. Th
 | `beatgrid_analysis` | `pip install "serato-tools[beatgrid_analysis]"` | Beatgrid analysis (installs `mutagen`, `librosa`, and `numpy`) |
 | `all` | `pip install "serato-tools[all]"` | Everything above |
 
+Each command-line tool's options take hyphens or underscores between words, either way: `--delete_unused_tracks` or `--delete-unused-tracks`.
+
 # Examples
 
 ### Renaming or removing track files across the library
@@ -126,8 +128,8 @@ for stems_file in library.find_orphaned_stems_files():
 Or from the command line, for the home library or another (`--source`):
 
 ```cmd
->>> serato_library --find-orphaned-stems
->>> serato_library --delete-orphaned-stems --source "D:\_Serato_"
+>>> serato_library --find_orphaned_stems
+>>> serato_library --delete_orphaned_stems --source "D:\_Serato_"
 ```
 
 ### Modifying the database file
