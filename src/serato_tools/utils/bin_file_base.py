@@ -746,7 +746,8 @@ class SeratoBinFile:
 
     def get_track_relpaths(self) -> list[str]:
         """Each track's path as Serato stores it: with no drive, `/`-separated (see `get_abspath` for a file's)."""
-        return [t.relpath for t in self.get_tracks()]
+        # from just each track's path, rather than a Track per entry, which costs far more on a large library
+        return [self._get_track_relpath(value) for _, value in self._entry_lists(SeratoBinFile.Fields.TRACK)]
 
     def get_track_abspaths(self) -> list[Path]:
         """Each track file's absolute path, as `get_abspath` gives it."""
@@ -794,7 +795,9 @@ class SeratoBinFile:
         Paths match whatever their case or Unicode normalization, as `modify_tracks` matches its `files`.
         """
         relpaths = {path_match_key(self.get_relative_path(f)) for f in filepaths}
-        return self.filter_tracks(lambda track: path_match_key(track.relpath) not in relpaths)
+        return self._filter_entry_lists(
+            SeratoBinFile.Fields.TRACK, lambda value: path_match_key(self._get_track_relpath(value)) not in relpaths
+        )
 
     def remove_duplicates(self) -> bool:
         """Removes every repeat of an earlier track's path, and returns whether any were removed.
@@ -803,13 +806,19 @@ class SeratoBinFile:
         """
         seen_track_paths: set[str] = set()
 
-        def filter_track(track: "SeratoBinFile.Track") -> bool:
-            relpath = path_match_key(track.relpath)
+        # from just each track's path, rather than a Track per entry, which costs far more on a large library
+        def keep_track(value: SeratoBinFile.EntryList) -> bool:
+            relpath = path_match_key(self._get_track_relpath(value))
             is_new = relpath not in seen_track_paths
             seen_track_paths.add(relpath)
             return is_new
 
-        return self.filter_tracks(filter_track)
+        return self._filter_entry_lists(SeratoBinFile.Fields.TRACK, keep_track)
+
+    def _get_track_relpath(self, entries: EntryList) -> str:
+        """A track entry's path, as its `Track`'s `relpath` reads it, without building the `Track`."""
+        # checked rather than cast for a track with no path, which Track.relpath raises for too
+        return expect_type(self._get_entry_value(entries, self.TRACK_PATH_FIELD), str, self.TRACK_PATH_FIELD)
 
     def save(self, file: StrPath | None = None, force: bool = False) -> bool:
         """Writes the file's bytes to `file`, or to the path it was loaded from, and returns whether it wrote them.
@@ -878,7 +887,7 @@ class SeratoBinFile:
                 if (
                     track_matcher
                     and field == SeratoBinFile.Fields.TRACK
-                    and not re.search(track_matcher, self._get_track(value).relpath, re.IGNORECASE)
+                    and not re.search(track_matcher, self._get_track_relpath(value), re.IGNORECASE)
                 ):
                     continue
                 named: list[SeratoBinFile.EntryFull] = []

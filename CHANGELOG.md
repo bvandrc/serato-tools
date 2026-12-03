@@ -13,6 +13,11 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Feature:** `Library.find_orphaned_stems_files()` — finds the stems files whose track is gone, such as those Serato leaves behind when a track is renamed outside it.
   - **Feature (CLI):** `serato_library`, whose `--find_orphaned_stems` lists them, and `--delete_orphaned_stems` deletes them.
 
+### Database / Crates
+
+- **Performance:** `get_track_relpaths`, `remove_tracks`, and `remove_duplicates` are 10 to 25 times faster.
+  - `get_entries` given a `track_matcher` is about 5 times faster, and a crate's `add_tracks` faster too.
+
 ## [7.0.0] - 2026-12-02
 
 ### General

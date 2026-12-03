@@ -97,7 +97,9 @@ class CrateBase(SeratoBinFile):
             # one filter pass instead of a full scan per removed track; matched as add_tracks matches them, so a track
             # in the crate in another case or Unicode normalization is kept rather than removed and added again
             dir_track_set = set(map(path_match_key, dir_tracks))
-            self.filter_tracks(lambda track: path_match_key(track.relpath) in dir_track_set)
+            self._filter_entry_lists(
+                CrateBase.Fields.TRACK, lambda value: path_match_key(self._get_track_relpath(value)) in dir_track_set
+            )
 
         self.add_tracks(dir_tracks)
 
