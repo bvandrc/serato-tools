@@ -2,7 +2,8 @@ import copy
 import json
 import os
 import struct
-from collections.abc import Iterable
+import warnings
+from collections.abc import Callable, Iterable
 from enum import StrEnum, unique
 from pathlib import Path
 from unittest import mock
@@ -12,6 +13,7 @@ import pytest
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.smart_crate import SmartCrate
+from serato_tools.utils import FileChangedOnDiskWarning
 from serato_tools.utils.bin_file_base import DataTypeError, DeeplyNestedListError, SeratoBinFile
 
 from test.helpers.bin_files import (
@@ -23,7 +25,7 @@ from test.helpers.bin_files import (
     home_abspath,
     home_relpath,
 )
-from test.helpers.files import copy_into, mock_files
+from test.helpers.files import copy_into, mock_files, write_later
 from test.helpers.platforms import POSIX_ONLY, WINDOWS_ONLY
 
 
@@ -604,6 +606,74 @@ def test_save_writes_its_own_file_only_when_changed(tmp_path: Path, crate_file: 
     assert Crate(crate_file).get_track_relpaths() == crate.get_track_relpaths(), "written"
     assert not crate.has_changed, "saved"
     assert crate.save() is False, "not written again"
+
+
+def flip_last_byte(path: Path):
+    data = path.read_bytes()
+    write_later(path, data[:-1] + bytes([data[-1] ^ 1]))
+
+
+@pytest.mark.parametrize(
+    "change, warns, reads",
+    [
+        pytest.param(lambda _path: None, False, 0, id="unchanged"),
+        pytest.param(lambda path: write_later(path, path.read_bytes()), False, 1, id="rewritten with the same bytes"),
+        pytest.param(flip_last_byte, True, 1, id="rewritten with other bytes of the same size"),
+        pytest.param(lambda path: write_later(path, path.read_bytes() + b"x"), True, 0, id="rewritten longer"),
+        pytest.param(Path.unlink, True, 0, id="deleted"),
+    ],
+)
+def test_saving_warns_if_something_else_changed_its_own_file_since_loading(
+    crate_file: Path, change: Callable[[Path], None], warns: bool, reads: int
+):
+    crate = Crate(crate_file)
+    crate.add_tracks(["/music/track1.mp3"])
+    change(crate_file)
+    with (
+        warnings.catch_warnings(record=True) as caught,
+        mock.patch.object(Path, "read_bytes", autospec=True, side_effect=Path.read_bytes) as read_bytes,
+    ):
+        warnings.simplefilter("always")
+        assert crate.save() is True, "written either way"
+    assert [w.category for w in caught] == ([FileChangedOnDiskWarning] if warns else [])
+    assert all(w.filename == __file__ for w in caught), "pointed at the code that saved"
+    assert read_bytes.call_count == reads, "read only when its size is unchanged but its time isn't"
+    assert Crate(crate_file).get_track_relpaths() == crate.get_track_relpaths(), "written"
+
+
+def test_saving_doesnt_warn_for_its_own_saves_or_a_copy_elsewhere(tmp_path: Path, crate_file: Path):
+    crate = Crate(crate_file)
+    other = Crate(crate_file)
+    other.add_tracks(["/music/track2.mp3"])
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", FileChangedOnDiskWarning)
+        other.save()
+        crate.add_tracks(["/music/track1.mp3"])
+        crate.save(tmp_path / "Copy.crate")
+    with pytest.warns(FileChangedOnDiskWarning, match=crate_file.name):
+        crate.save()
+    crate.add_tracks(["/music/track3.mp3"])
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", FileChangedOnDiskWarning)
+        assert crate.save() is True, "saved since the other write, so not warned again"
+
+
+def test_saving_with_the_warning_an_error_leaves_the_others_changes(crate_file: Path):
+    crate = Crate(crate_file)
+    crate.add_tracks(["/music/track1.mp3"])
+    flip_last_byte(crate_file)
+    changed = crate_file.read_bytes()
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", FileChangedOnDiskWarning)
+        with pytest.raises(FileChangedOnDiskWarning):
+            crate.save()
+    assert crate_file.read_bytes() == changed, "raised before writing"
+
+
+def test_saving_a_new_file_warns_if_something_else_created_it(new_crate: Crate):
+    new_crate.filepath.write_bytes(b"")
+    with pytest.warns(FileChangedOnDiskWarning):
+        new_crate.save()
 
 
 def test_has_changed_sees_in_place_edits(crate_file: Path):

@@ -2,6 +2,14 @@
 
 Each release groups its changes by the part of the package they're in. Within each part, the most significant changes come first, and each **[BREAKING]** one says how to upgrade past it.
 
+## [Unreleased]
+
+### Database / Crates / Pref Files
+
+- **Feature:** Saving a file warns, with the new `FileChangedOnDiskWarning` (`serato_tools.utils`), if something else changed it on disk since it was loaded or last saved, such as Serato saving its library when it closes.
+  - The save still writes, overwriting those changes, unless the warning is made an error, which raises before writing.
+  - It doesn't see a Serato that's still open, which saves over the file later, when it closes.
+
 ## [7.0.0] - 2026-12-02
 
 ### General
@@ -863,6 +871,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** First release on PyPI, for changing Serato's library database and track metadata.
 
+[Unreleased]: https://github.com/bvandrc/serato-tools/compare/v7.0.0...HEAD
 [7.0.0]: https://github.com/bvandrc/serato-tools/compare/v6.6.0...v7.0.0
 [6.6.0]: https://github.com/bvandrc/serato-tools/compare/v6.5.0...v6.6.0
 [6.5.0]: https://github.com/bvandrc/serato-tools/compare/v6.4.0...v6.5.0

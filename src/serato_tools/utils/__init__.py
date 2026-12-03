@@ -1,4 +1,4 @@
-"""The package's logger and its path type, shared by every module."""
+"""The package's logger, its path type, and the warning its saves give, shared by every module."""
 
 import logging
 import os
@@ -10,6 +10,15 @@ logger = logging.getLogger("serato-tools")
 
 # a file or folder's path, as a str or a path object such as pathlib.Path; functions taking one return Paths
 type StrPath = str | os.PathLike[str]
+
+
+class FileChangedOnDiskWarning(UserWarning):
+    """Warned by a save that overwrites changes written to the file since it was loaded or last saved.
+
+    Serato writes its library when it closes, so a file loaded while Serato was open, then saved after it closed,
+    overwrites what Serato saved. Turn the warning into an error to keep a save from writing over them:
+    `warnings.simplefilter("error", FileChangedOnDiskWarning)` makes the save raise it before writing anything.
+    """
 
 
 def path_keys[P: StrPath, V](mapping: Mapping[P, V]) -> dict[Path, V]:

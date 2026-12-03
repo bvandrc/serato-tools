@@ -1,10 +1,11 @@
-"""Copying files to a drive only when they've changed, finding and clearing out the ones a folder no longer needs, and
-comparing paths as filesystems do.
+"""Copying files to a drive only when they've changed, finding and clearing out the ones a folder no longer needs,
+telling whether something wrote a file since it was read, and comparing paths as filesystems do.
 
 Internal to the package, not part of its API: these names can change in any release, as `_`-prefixed ones can.
 """
 
 import filecmp
+import hashlib
 import os
 import shutil
 import unicodedata
@@ -53,6 +54,64 @@ def _stat_or_none(path: Path) -> os.stat_result | None:
     # export skips as missing rather than stopping halfway through
     except (OSError, ValueError):
         return None
+
+
+# a file's size and modification time in nanoseconds, which writing it changes; None for a file that doesn't exist
+type FileStamp = tuple[int, int] | None
+
+
+def _stamp(stat: os.stat_result) -> FileStamp:
+    return stat.st_size, stat.st_mtime_ns
+
+
+def file_stamp(path: Path) -> FileStamp:
+    """`path`'s stamp now, or None if it doesn't exist."""
+    try:
+        return _stamp(path.stat())
+    except FileNotFoundError:
+        return None
+
+
+def read_with_stamp(path: Path) -> tuple[bytes, FileStamp]:
+    """`path`'s bytes, with its stamp as they were read."""
+    with path.open("rb") as f:
+        # stamped before reading, so a write during the read leaves a stamp older than the bytes, and written_since
+        # compares the bytes rather than missing the write
+        stamp = _stamp(os.fstat(f.fileno()))
+        return f.read(), stamp
+
+
+def content_hash(data: bytes) -> bytes:
+    """A hash of `data`, to tell whether a file's bytes differ from others without keeping them."""
+    return hashlib.sha256(data).digest()
+
+
+def written_since(path: Path, stamp: FileStamp, data_hash: bytes | None) -> bool:
+    """Whether something changed `path` since it had `stamp` and held the bytes `data_hash` is the `content_hash` of.
+
+    Created or deleted since counts as changed. Reads the file only when its size is unchanged but its modification
+    time isn't, to tell a write of new bytes from a rewrite of the same ones.
+    """
+    now = file_stamp(path)
+    if now == stamp:
+        return False
+    if now is None or stamp is None or now[0] != stamp[0]:
+        return True
+    # rewritten, perhaps with the bytes it held, as a program saving data it didn't change does
+    return content_hash(path.read_bytes()) != data_hash
+
+
+def is_same_file(path: Path, other: Path) -> bool:
+    """Whether `path` and `other` are one file, by any paths to it, or the same path to a file that doesn't exist."""
+    # abspath, since unlike Path.absolute it collapses "..", and unlike Path.resolve it doesn't follow symlinks; Path
+    # equality ignores case only on Windows, as os.path.normcase does
+    if Path(os.path.abspath(path)) == Path(os.path.abspath(other)):  # noqa: PTH100
+        return True
+    # the same file by another name: a symlink or hard link, or another case on a case-insensitive filesystem
+    try:
+        return path.samefile(other)
+    except OSError:  # either doesn't exist, so they can't be the same file
+        return False
 
 
 def path_match_key(path: str | Path) -> str:
