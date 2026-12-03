@@ -1,8 +1,11 @@
-"""What the CLIs share: reading and saving a tag's file, and taking a drive."""
+"""What the CLIs share: their argument parser, reading and saving a tag's file, and taking a drive."""
 
+import argparse
 import platform
+import sys
+from collections.abc import Iterable
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, override
 
 from serato_tools.utils import StrPath
 
@@ -44,3 +47,42 @@ def expand_drive_letter(path: Path) -> Path:
     if platform.system() == "Windows" and len(str(path)) == 1:
         return Path(f"{path}:\\")
     return path
+
+
+class ArgumentParser(argparse.ArgumentParser):
+    """The CLIs' argument parser: an `argparse.ArgumentParser` whose long options take hyphens or underscores between
+    words, whichever the option was added with.
+
+    `--delete-orphaned-stems` and `--delete_orphaned_stems` give the same option, as does an abbreviation of either
+    (`--delete_orph`). Help and errors show the option as it was added.
+    """
+
+    @override
+    def parse_known_args(  # pyright: ignore[reportIncompatibleMethodOverride]  # one signature for typeshed's overloads
+        self, args: Iterable[str] | None = None, namespace: Any = None
+    ) -> tuple[Any, list[str]]:
+        args = sys.argv[1:] if args is None else list(args)
+        long_options = [option for action in self._actions for option in action.option_strings if option[:2] == "--"]
+        respelled: list[str] = []
+        for i, arg in enumerate(args):
+            if arg == "--":
+                # everything after it is positional, even what looks like an option
+                respelled.extend(args[i:])
+                break
+            respelled.append(_respell_option(arg, long_options) if arg[:2] == "--" else arg)
+        return super().parse_known_args(respelled, namespace)
+
+
+def _respell_option(arg: str, long_options: list[str]) -> str:
+    """`arg`, a long option on the command line, with its name spelled as the parser's option it names, if one does."""
+    name, sep, value = arg.partition("=")
+    key = _hyphenated(name)
+    exact = [option for option in long_options if _hyphenated(option) == key]
+    # an abbreviation takes the spelling of the options it can abbreviate, which are the same length up to its end;
+    # left as it is if they're spelled differently there, for argparse to match or reject
+    spellings = {option[: len(name)] for option in exact or long_options if _hyphenated(option).startswith(key)}
+    return spellings.pop() + sep + value if len(spellings) == 1 else arg
+
+
+def _hyphenated(option: str) -> str:
+    return option.replace("_", "-")

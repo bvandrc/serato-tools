@@ -280,6 +280,8 @@ def main():
     # ruff: disable[PLC0415, T201]
     import argparse
 
+    from serato_tools.utils.cli import ArgumentParser
+
     @dataclass
     class Args:
         file_or_dir: Path | None
@@ -299,7 +301,7 @@ def main():
     comparisons = ", ".join(comparison.name.lower() for comparison in SmartCrate.RuleComparison)
     option_by_field = {field: f"--{field.name.lower()}" for field in SmartCrate.RuleField}
 
-    parser = argparse.ArgumentParser()
+    parser = ArgumentParser()
     parser.add_argument(
         "file_or_dir", nargs="?", type=Path, help="Set the crate file, or a directory to do all files in it"
     )
