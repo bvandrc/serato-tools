@@ -594,3 +594,56 @@ def _orphaned_stems_files(folder: Path) -> list[Path]:
         else:
             track_names.add(path_match_key(name))
     return [folder / filename for name, filename in stems_files if track_names.isdisjoint(_stems_track_names(name))]
+
+
+def main():
+    """The `serato_library` CLI: finds, or deletes, the stems files whose track is gone."""
+    # ruff: disable[PLC0415, T201]
+    import argparse
+    import sys
+
+    @dataclass
+    class Args:
+        serato_dir: Path
+        find_orphaned_stems: bool
+        delete_orphaned_stems: bool
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "-s",
+        "--source",
+        dest="serato_dir",
+        type=Path,
+        default=DEFAULT_SERATO_DIR,
+        help='The library: its _Serato_ folder, or the drive it\'s on (e.g. "D" on Windows, "/Volumes/Music" on macOS). Defaults to the home library, ~/Music/_Serato_',
+    )
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument(
+        "--find-orphaned-stems",
+        action="store_true",
+        help="List the stems files whose track is gone, in the folders of the library's tracks",
+    )
+    action.add_argument(
+        "--delete-orphaned-stems",
+        action="store_true",
+        help="Delete the stems files whose track is gone, in the folders of the library's tracks, listing each",
+    )
+    args = Args(**vars(parser.parse_args()))
+
+    failed = False
+    for stems_file in Library(args.serato_dir).find_orphaned_stems_files():
+        print(stems_file)
+        if args.delete_orphaned_stems:
+            try:
+                stems_file.unlink()
+            except OSError as e:
+                # keep going, so one that can't be deleted doesn't keep the rest
+                print(f"couldn't delete it: {e}", file=sys.stderr)
+                failed = True
+    if failed:
+        sys.exit(1)
+    # ruff: enable[PLC0415, T201]
+
+
+if __name__ == "__main__":
+    main()
