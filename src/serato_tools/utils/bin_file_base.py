@@ -28,6 +28,7 @@ from typing import (
 from serato_tools.utils import StrPath, logger
 from serato_tools.utils.files import dir_prefix, is_definite_abspath, path_match_key
 from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR, containing_serato_dir
+from serato_tools.utils.serato_process import check_serato_closed
 from serato_tools.utils.warn import warn_if_serato_open_at_load, warn_if_serato_open_at_save
 
 # the folder the default library's track paths are relative to, as Serato stores them: the root of the drive it's on
@@ -288,8 +289,8 @@ class SeratoBinFile:
                 # what saving the entries as loaded would write
                 self._saved_hash = self._hash(self.to_bytes())
             else:
-                warn_if_serato_open_at_load(path)
                 data = path.read_bytes()
+                warn_if_serato_open_at_load(path)
                 self._entries = list(self._parse_item(data))
                 # hashes the bytes already read rather than copying the entries, so a load that only reads pays
                 # next to nothing for has_changed
@@ -999,7 +1000,11 @@ class SeratoBinFile:
 
         Each answer can be the file's new path; a folder, where it and later missing tracks are looked for by name; or
         "s" to skip it. Interrupting a prompt (Ctrl-C, or input running out) leaves every track as it was.
+
+        Raises `SeratoRunningError` while Serato is open, before asking anything, since its save would be skipped and
+        the answers lost.
         """
+        check_serato_closed()
         new_dir: Path | None = None
 
         def relocate(track: SeratoBinFile.Track) -> SeratoBinFile.Track:

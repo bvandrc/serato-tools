@@ -14,7 +14,7 @@ from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.utils.bin_file_base import DataTypeError, DeeplyNestedListError, SeratoBinFile
-from serato_tools.utils.serato_process import SeratoRunningWarning
+from serato_tools.utils.serato_process import SeratoRunningError, SeratoRunningWarning
 
 from test.helpers.bin_files import (
     MP3_FILENAMES,
@@ -795,6 +795,14 @@ def test_find_missing_relocates_tracks(new_crate: Crate, tmp_path: Path, file_wr
     ]
     assert file_writes == ["Test.crate"], "saved once"
     assert not new_crate.has_changed
+
+
+def test_find_missing_raises_while_serato_is_open_before_asking(new_crate: Crate, serato_running: mock.Mock):
+    new_crate.add_tracks(["/missing/A.mp3"])
+    serato_running.return_value = True
+    with mock.patch("builtins.input", side_effect=["s"]) as answers, pytest.raises(SeratoRunningError):
+        new_crate.find_missing()
+    assert answers.call_count == 0, "nothing asked, since the answers couldn't be saved"
 
 
 def test_find_missing_reports_a_track_it_cant_stat(new_crate: Crate, tmp_path: Path):

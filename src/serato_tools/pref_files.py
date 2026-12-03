@@ -33,10 +33,11 @@ class _SeratoPrefFile:
         before then would be lost (see `serato_tools.utils.serato_process`).
         """
         self._filepath = Path(file) if file else self.DEFAULT_FILE
-        warn_if_serato_open_at_load(self._filepath)
         # read and written in binary, since Serato's \n line endings would be written as \r\n on Windows: one byte that
         # misaligns every UTF-16 character after it
-        self._parse(self._filepath.read_bytes().decode(self._ENCODING).split("\n"))
+        data = self._filepath.read_bytes()
+        warn_if_serato_open_at_load(self._filepath)
+        self._parse(data.decode(self._ENCODING).split("\n"))
 
     @property
     def filepath(self) -> Path:

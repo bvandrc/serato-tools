@@ -3,8 +3,9 @@
 Serato keeps the library in memory and writes its database, crates, and pref files when it closes, over any changes
 saved to them meanwhile. So while Serato is open, a save of one (`SeratoBinFile.save`, the pref files' `save`) is
 skipped with a `SeratoRunningWarning`, keeping its changes to save once Serato is closed, and loading one warns too.
-`Library`'s methods that change track files, and the USB export, raise `SeratoRunningError` instead, before changing
-anything. `allow_serato_running()` lets them all go ahead.
+`Library`'s methods that change track files, and `find_missing`, raise `SeratoRunningError` instead, before changing
+anything. `allow_serato_running()` lets them all go ahead. The USB export doesn't check, since Serato never writes to a
+drive.
 """
 
 import platform
