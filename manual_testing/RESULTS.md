@@ -11,6 +11,13 @@ Each run of a manual check (see [README.md](README.md)): its date, Serato versio
 
 2026-12-01, on 6.0.3, Windows, editing a cue's color: `TrackCuesV2` matched every tag Serato rewrote. Content of 470 and 469 bytes in a 470-byte tag grown to 982 bytes, 468 and 464 kept at 470, and a 982-byte tag that lost a cue kept at 982.
 
+## `check_cues_v1_shadow`
+
+2026-12-03, on 7.0.0, Serato DJ Pro 3.3.5, Windows 11. A stale `Serato Markers_` still shadows `Serato Markers2` (#290):
+- **`Serato Markers_` kept, holding the cues and color from before a `Serato Markers2` edit:** Serato showed only `Serato Markers_`: the old track color in the library, hot cue 1 at its old position and color, and hot cue 2, which `Serato Markers2` had deleted.
+- **`Serato Markers_` deleted,** as `TrackCuesV2.save()` does: Serato showed every edit.
+- **Neither file was written** by loading and ejecting it without an edit: Serato didn't copy the stale cues into `Serato Markers2`, or write a `Serato Markers_` for the track without one.
+
 ## `check_pref_files`
 
 2026-11-30, Serato DJ Pro 3.3.5, Windows 11:
