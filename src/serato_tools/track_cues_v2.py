@@ -627,10 +627,9 @@ class TrackCuesV2(SeratoGeobTag):
 def main():
     """The `serato_snap_cues_v2` CLI: sets the track color, snaps cues to the beatgrid, or prints the entries."""
     # ruff: disable[PLC0415, T201]
-    import argparse
     import math
 
-    from serato_tools.utils.cli import open_tag_file_or_data, save_tag_file_or_data
+    from serato_tools.utils.cli import ArgumentParser, open_tag_file_or_data, save_tag_file_or_data
 
     @dataclass
     class Args:
@@ -639,7 +638,7 @@ def main():
         snap_cues: bool
         snap_tolerance: str | None
 
-    parser = argparse.ArgumentParser()
+    parser = ArgumentParser()
     parser.add_argument("file", type=Path)
     parser.add_argument(
         "--set_color",

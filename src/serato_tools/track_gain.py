@@ -71,13 +71,13 @@ class TrackGain(ID3FileTag):
 
 if __name__ == "__main__":
     # ruff: disable[T201]
-    import argparse
+    from serato_tools.utils.cli import ArgumentParser
 
     @dataclass
     class Args:
         file: Path
 
-    parser = argparse.ArgumentParser()
+    parser = ArgumentParser()
     parser.add_argument("file", type=Path)
     args = Args(**vars(parser.parse_args()))
 

@@ -76,15 +76,13 @@ class TrackAutotags(SeratoGeobTag):
 
 if __name__ == "__main__":
     # ruff: disable[T201]
-    import argparse
-
-    from serato_tools.utils.cli import open_tag_file_or_data
+    from serato_tools.utils.cli import ArgumentParser, open_tag_file_or_data
 
     @dataclass
     class Args:
         file: Path
 
-    parser = argparse.ArgumentParser()
+    parser = ArgumentParser()
     parser.add_argument("file", type=Path)
     args = Args(**vars(parser.parse_args()))
 
