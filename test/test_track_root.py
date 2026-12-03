@@ -9,7 +9,7 @@ from serato_tools.database_v2 import DatabaseV2
 from serato_tools.library import Library
 from serato_tools.utils.bin_file_base import DEFAULT_TRACK_ROOT, get_track_root
 
-from test.helpers.bin_files import TEST_DATABASE
+from test.helpers.bin_files import TEST_DATABASE, LibraryFolders
 from test.helpers.files import copy_into, mock_files
 from test.helpers.platforms import POSIX_ONLY, WINDOWS_ONLY
 
@@ -143,6 +143,14 @@ def test_external_drive_library_tracks(drive: Path, as_mount: AsMount):
     library.remove_track_files([new], delete_files=True)
     assert Crate(crate.filepath).get_track_relpaths() == ["Music/Kept.mp3"], "removed"
     assert not new.exists(), "file deleted"
+
+
+def test_external_drive_library_finds_orphaned_stems_files_on_its_drive(drive: Path, as_mount: AsMount):
+    as_mount(drive)
+    folders = LibraryFolders(drive / "_Serato_", drive / "Music")
+    folders.add_to_database(folders.make_track("Kept.mp3"))
+    orphan = folders.make_track("Gone.1.2.serato-stems")
+    assert Library(folders.serato_dir).find_orphaned_stems_files() == [orphan], "looked for in the drive's folder"
 
 
 def test_external_drive_library_rejects_track_on_another_drive(drive: Path, as_mount: AsMount):

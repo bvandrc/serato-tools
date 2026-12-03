@@ -216,6 +216,28 @@ class Library:
         """
         return (self._stems_finder if use_cached else StemsFinder()).find(track_path)
 
+    def find_orphaned_stems_files(self) -> list[Path]:
+        """The stems files whose track is gone, sorted: those beside no file named for the track they belong to.
+
+        Serato leaves one behind when a track is deleted, or renamed without its stems files, outside Serato or this
+        package: it separates a renamed track again when it's loaded, under the new name. It never uses or deletes the
+        old one, which only takes up space. This only finds them; delete any you don't want.
+
+        A stems file belongs to the track `find_stems_files` finds it for (`A.1.2.serato-stems` for `A.mp3`), whatever
+        the track's extension, since Serato finds a track's stems by name alone. Looks in each folder holding one of the
+        database's tracks, listing each once, so it misses one in a folder that holds no track of the library's.
+        """
+        # each track's folder as Serato stores it, by its path_match_key, so a folder whose tracks' paths differ in
+        # case or normalization is listed once. A str rather than a Path per track, which costs far more
+        folders: dict[str, str] = {}
+        for relpath in self.database.get_track_relpaths():
+            folder = os.path.dirname(relpath)  # noqa: PTH120  # a track path as Serato stores it, not a local one
+            folders.setdefault(path_match_key(folder), folder)
+        orphans: list[Path] = []
+        for folder in folders.values():
+            orphans.extend(_orphaned_stems_files(self.database.get_abspath(folder)))
+        return sorted(orphans)
+
     def _get_crate_files(self, crate_class: type[CrateBase]) -> list[Path]:
         crates_dir = self.serato_dir / crate_class.LIB_DIR
         # Serato only creates the folder once the first crate of its kind is made
@@ -537,9 +559,97 @@ class StemsFinder:
                 continue
             # a Path only for a stems file, rather than for every file in the folder
             path = Path(folder, filename)
-            by_name[path_match_key(name)].append(path)
-            # Serato names it with the separation's version, `A.1.2.serato-stems` for `A.mp3`, so it's also the stems
-            # of the track named without the version
-            if versioned := _VERSIONED_STEMS_NAME.fullmatch(name):
-                by_name[path_match_key(versioned["track"])].append(path)
+            for track_name in _stems_track_names(name):
+                by_name[track_name].append(path)
         return by_name
+
+
+def _stems_track_names(stems_name: str) -> list[str]:
+    """Which tracks a stems file can belong to: their names without an extension, given the stems file's the same way.
+
+    `A.1.2` gives `A`, since Serato names a stems file after its track and the version of the separation
+    (`A.1.2.serato-stems` for `A.mp3`), and also `A.1.2`, for a stems file named without a version (`A.1.2.mp3`'s).
+    `A` gives only `A`. Each name is a `path_match_key`, to compare with a track's ignoring case and normalization.
+    """
+    # the name as it is: the stems of a track of that name, named without a version
+    names = [path_match_key(stems_name)]
+    # the name less a version on its end: the stems of a track of that name, named with the version
+    if versioned := _VERSIONED_STEMS_NAME.fullmatch(stems_name):
+        names.append(path_match_key(versioned["track"]))
+    return names
+
+
+def _orphaned_stems_files(folder: Path) -> list[Path]:
+    """The stems files in `folder` with no other file beside them named for a track they can belong to."""
+    try:
+        # listdir's names, rather than iterdir's Paths, as StemsFinder lists a folder, so only a stems file gets a Path
+        filenames = os.listdir(folder)  # noqa: PTH208
+    except OSError:
+        # its folder is gone, so it has none
+        return []
+    stems_files: list[tuple[str, str]] = []
+    # every other file's name, as a track's, whatever its extension: Serato finds a track's stems by name alone, so a
+    # track converted to another format still has them
+    track_names: set[str] = set()
+    for filename in filenames:
+        name, extension = os.path.splitext(filename)  # noqa: PTH122
+        if extension.lower() == STEMS_EXTENSION:
+            stems_files.append((name, filename))
+        else:
+            track_names.add(path_match_key(name))
+    # orphaned if no file in the folder is named for any track it can belong to: for `A.1.2.serato-stems`, neither
+    # `A.1.2.*` nor `A.*`
+    return [folder / filename for name, filename in stems_files if track_names.isdisjoint(_stems_track_names(name))]
+
+
+def main():
+    """The `serato_library` CLI: finds, or deletes, the stems files whose track is gone."""
+    # ruff: disable[PLC0415, T201]
+    import argparse
+    import sys
+
+    @dataclass
+    class Args:
+        serato_dir: Path
+        find_orphaned_stems: bool
+        delete_orphaned_stems: bool
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "-s",
+        "--source",
+        dest="serato_dir",
+        type=Path,
+        default=DEFAULT_SERATO_DIR,
+        help='The library: its _Serato_ folder, or the drive it\'s on (e.g. "D" on Windows, "/Volumes/Music" on macOS). Defaults to the home library, ~/Music/_Serato_',
+    )
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument(
+        "--find-orphaned-stems",
+        action="store_true",
+        help="List the stems files whose track is gone, in the folders of the library's tracks",
+    )
+    action.add_argument(
+        "--delete-orphaned-stems",
+        action="store_true",
+        help="Delete the stems files whose track is gone, in the folders of the library's tracks, listing each",
+    )
+    args = Args(**vars(parser.parse_args()))
+
+    failed = False
+    for stems_file in Library(args.serato_dir).find_orphaned_stems_files():
+        print(stems_file)
+        if args.delete_orphaned_stems:
+            try:
+                stems_file.unlink()
+            except OSError as e:
+                # keep going, so one that can't be deleted doesn't keep the rest
+                print(f"couldn't delete it: {e}", file=sys.stderr)
+                failed = True
+    if failed:
+        sys.exit(1)
+    # ruff: enable[PLC0415, T201]
+
+
+if __name__ == "__main__":
+    main()

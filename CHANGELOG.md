@@ -10,6 +10,11 @@ Each release groups its changes by the part of the package they're in. Within ea
   - The save still writes, overwriting those changes, unless the warning is made an error, which raises before writing.
   - It doesn't see a Serato that's still open, which saves over the file later, when it closes.
 
+### Library
+
+- **Feature:** `Library.find_orphaned_stems_files()` — finds the stems files whose track is gone, such as those Serato leaves behind when a track is renamed outside it.
+  - **Feature (CLI):** `serato_library`, whose `--find-orphaned-stems` lists them, and `--delete-orphaned-stems` deletes them.
+
 ## [7.0.0] - 2026-12-02
 
 ### General

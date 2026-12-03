@@ -17,6 +17,7 @@ from serato_tools.track import Track
 from serato_tools.track_cues_v2 import TrackCuesV2
 from serato_tools.track_text_frames import TrackTextFrames
 from serato_tools.utils.bin_file_base import DataTypeError, SeratoBinFile
+from serato_tools.utils.files import path_match_key
 from serato_tools.utils.track_tags import GeobKeys
 
 from test.helpers.bin_files import LibraryFolders, home_relpath
@@ -227,6 +228,83 @@ def test_find_stems_files_cached_lists_each_folder_once(folders: LibraryFolders)
         "cached: one added after the folder was listed isn't found"
     )
     assert library.find_stems_files(b) == [added]
+
+
+@pytest.mark.parametrize(
+    "files, orphans",
+    [
+        pytest.param(
+            ["A.mp3", "A.1.2.serato-stems", "A.serato-stems"], [], id="its track's, with or without a version"
+        ),
+        pytest.param(
+            ["Gone.1.2.serato-stems", "Gone.serato-stems"],
+            ["Gone.1.2.serato-stems", "Gone.serato-stems"],
+            id="no track",
+        ),
+        pytest.param(["A.mp3", "a.1.2.serato-stems"], [], id="its track's, in another case"),
+        pytest.param(["Gone.1.2.SERATO-STEMS"], ["Gone.1.2.SERATO-STEMS"], id="its extension in another case"),
+        pytest.param(["A.flac", "A.1.2.serato-stems"], [], id="its track in another format"),
+        pytest.param(["A.1.2.mp3", "A.1.2.serato-stems"], [], id="its track's, named without a version"),
+        # each would be the stems of a track whose name only starts as A's does
+        pytest.param(["A.mp3", "A.1.1.2.serato-stems"], ["A.1.1.2.serato-stems"], id="the stems of a gone A.1.mp3"),
+        pytest.param(["A.mp3", "A Extended.1.2.serato-stems"], ["A Extended.1.2.serato-stems"], id="another track's"),
+        pytest.param(["Gone.mp3.serato-stems"], ["Gone.mp3.serato-stems"], id="named with its gone track's extension"),
+    ],
+)
+def test_find_orphaned_stems_files(
+    folders: LibraryFolders, file_writes: list[str], files: list[str], orphans: list[str]
+):
+    folders.add_to_database(folders.music_path("Kept.mp3"))
+    for name in ["Kept.mp3", *files]:
+        folders.make_track(name)
+    file_writes.clear()
+
+    assert Library(folders.serato_dir).find_orphaned_stems_files() == sorted(map(folders.music_path, orphans))
+    assert all(map(Path.exists, map(folders.music_path, files))), "nothing deleted"
+    assert file_writes == [], "nothing saved"
+
+
+COMPOSED_CAFE = "Caf\N{LATIN SMALL LETTER E WITH ACUTE}"
+DECOMPOSED_CAFE = "Cafe\N{COMBINING ACUTE ACCENT}"
+
+
+@pytest.mark.parametrize(
+    "track_name, stems_name",
+    [
+        pytest.param(COMPOSED_CAFE, DECOMPOSED_CAFE, id="its stems named decomposed"),
+        pytest.param(DECOMPOSED_CAFE, COMPOSED_CAFE, id="its track named decomposed"),
+    ],
+)
+def test_find_orphaned_stems_files_named_in_another_unicode_normalization(
+    folders: LibraryFolders, track_name: str, stems_name: str
+):
+    # a macOS drive lists names decomposed, while another file may be named composed
+    folders.add_to_database(folders.make_track(f"{track_name}.mp3"))
+    folders.make_track(f"{stems_name}.1.2.serato-stems")
+    assert Library(folders.serato_dir).find_orphaned_stems_files() == [], "its track's"
+
+
+def test_find_orphaned_stems_files_looks_in_each_library_track_folder_once(folders: LibraryFolders):
+    # a track still in the database whose file is gone, and two in one folder, one of them under another case
+    folders.add_to_database(
+        folders.music_path("Deleted.mp3"),
+        folders.music_path(os.path.join("Sub", "A.mp3")),
+        folders.music_path(os.path.join("SUB", "B.mp3")),
+    )
+    orphans = [
+        folders.make_track("Deleted.1.2.serato-stems"),
+        folders.make_track(os.path.join("Sub", "Gone.1.2.serato-stems")),
+    ]
+    folders.make_track(os.path.join("Unlisted", "Gone.1.2.serato-stems"))
+    library = Library(folders.serato_dir)
+
+    with mock.patch("serato_tools.library.os.listdir", wraps=os.listdir) as listdir:
+        assert library.find_orphaned_stems_files() == orphans, "not in a folder holding none of the library's tracks"
+
+    # matched ignoring case, as the drive Serato runs on does, though this one may not
+    listed = [path_match_key(str(call.args[0])) for call in listdir.call_args_list]
+    assert len(listed) == len(set(listed)), "each folder listed once"
+    assert path_match_key(str(folders.music_path("Unlisted"))) not in listed
 
 
 def test_rename_track_file(folders: LibraryFolders, file_writes: list[str]):
