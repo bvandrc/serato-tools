@@ -593,6 +593,8 @@ def _orphaned_stems_files(folder: Path) -> list[Path]:
             stems_files.append((name, filename))
         else:
             track_names.add(path_match_key(name))
+    # orphaned if no file in the folder is named for any track it can belong to: for `A.1.2.serato-stems`, neither
+    # `A.1.2.*` nor `A.*`
     return [folder / filename for name, filename in stems_files if track_names.isdisjoint(_stems_track_names(name))]
 
 
