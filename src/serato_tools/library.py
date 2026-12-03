@@ -565,11 +565,15 @@ class StemsFinder:
 
 
 def _stems_track_names(stems_name: str) -> list[str]:
-    """The `path_match_key` of the name of each track the stems file named `stems_name`, without its extension, can
-    belong to."""
+    """Which tracks a stems file can belong to: their names without an extension, given the stems file's the same way.
+
+    `A.1.2` gives `A`, since Serato names a stems file after its track and the version of the separation
+    (`A.1.2.serato-stems` for `A.mp3`), and also `A.1.2`, for a stems file named without a version (`A.1.2.mp3`'s).
+    `A` gives only `A`. Each name is a `path_match_key`, to compare with a track's ignoring case and normalization.
+    """
+    # the name as it is: the stems of a track of that name, named without a version
     names = [path_match_key(stems_name)]
-    # Serato names it with the separation's version, `A.1.2.serato-stems` for `A.mp3`, so it's also the stems of the
-    # track named without the version
+    # the name less a version on its end: the stems of a track of that name, named with the version
     if versioned := _VERSIONED_STEMS_NAME.fullmatch(stems_name):
         names.append(path_match_key(versioned["track"]))
     return names
