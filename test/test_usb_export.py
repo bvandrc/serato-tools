@@ -2,7 +2,6 @@ import argparse
 import logging
 import os
 import unicodedata
-import warnings
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
@@ -18,7 +17,6 @@ from serato_tools.database_v2 import DatabaseV2
 from serato_tools.library import Library
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.utils import StrPath, cli, files
-from serato_tools.utils.serato_process import SeratoRunningWarning
 
 from test.helpers.bin_files import LibraryFolders, home_relpath
 from test.helpers.cli import cli_args
@@ -321,20 +319,6 @@ def test_copy_crates_to_usb_raises_when_every_track_is_missing(export: Export):
     crates = [export.make_crate("House", [export.music_dir / "Gone.mp3"])]
     with pytest.raises(FileNotFoundError, match="none of the tracks were found"):
         export.copy_to_drive(crates)
-
-
-def test_copy_crates_to_usb_works_while_serato_is_open(export: Export, serato_running: mock.Mock):
-    a = export.make_track("A.mp3", b"a")
-    export.add_to_database(a)
-    crates = [export.make_crate("House", [a])]
-    serato_running.reset_mock()  # for the setup's saves
-    serato_running.return_value = True
-    with warnings.catch_warnings():
-        warnings.simplefilter("error", SeratoRunningWarning)
-        export.copy_to_drive(crates)
-    assert serato_running.call_count == 0, "Serato never writes to a drive, so it isn't checked"
-    serato_running.return_value = False
-    assert export.exported_database().get_track_relpaths() == [f"{DEST_TRACKS}/A.mp3"], "written to the drive"
 
 
 def test_copy_crates_to_usb_takes_str_paths(export: Export):

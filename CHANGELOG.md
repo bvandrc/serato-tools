@@ -7,7 +7,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 ### General
 
 - **[BREAKING]** Saving the database, a crate, or a pref file while Serato is open writes nothing, warning with the new `SeratoRunningWarning`, since Serato saves its library over it when it closes.
-  - `save()` returns False, and the file keeps its changes, to save once Serato is closed. A pref file's `save()` now returns whether it wrote, too.
+  - `save()` returns False, and the file keeps its changes, to save once Serato is closed.
   - Loading one while Serato is open warns as well, since a save after Serato closes would write over what it saved.
   - `Library`'s methods that rename, delete, or tag track files raise the new `SeratoRunningError` instead, before changing anything.
   - It checks only on Windows and macOS, where `serato_is_running()` can tell, and once for a `Library`'s crates, `save()`, or `batch()`. `copy_crates_to_usb` doesn't check, since Serato never writes to a drive.
@@ -23,6 +23,10 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Performance:** `get_track_relpaths`, `remove_tracks`, and `remove_duplicates` are 10 to 25 times faster.
   - `get_entries` given a `track_matcher` is about 5 times faster, and a crate's `add_tracks` faster too.
+
+### Pref Files
+
+- **Feature:** A pref file's `save()` returns whether it wrote.
 
 ## [7.0.0] - 2026-12-02
 
