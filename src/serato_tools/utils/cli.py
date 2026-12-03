@@ -64,13 +64,9 @@ class ArgumentParser(argparse.ArgumentParser):
         args = sys.argv[1:] if args is None else list(args)
         # up to a `--`, after which everything is positional, even what looks like an option
         end = args.index("--") if "--" in args else len(args)
-        args[:end] = map(_with_underscores, args[:end])
+        for i, arg in enumerate(args[:end]):
+            if arg.startswith("--"):
+                # only the option's name, not a value after =
+                name, sep, value = arg.partition("=")
+                args[i] = "--" + name[2:].replace("-", "_") + sep + value
         return super().parse_known_args(args, namespace)
-
-
-def _with_underscores(arg: str) -> str:
-    """`arg` from the command line, with a long option's name spelled with underscores rather than hyphens."""
-    if not arg.startswith("--"):
-        return arg
-    name, sep, value = arg.partition("=")
-    return "--" + name[2:].replace("-", "_") + sep + value
