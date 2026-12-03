@@ -26,7 +26,7 @@ from typing import (
 )
 
 from serato_tools.utils import StrPath, logger
-from serato_tools.utils.files import dir_prefix, is_definite_abspath, path_match_key
+from serato_tools.utils.files import SpellingFinder, dir_prefix, is_definite_abspath, path_match_key
 from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR, containing_serato_dir
 
 # the folder the default library's track paths are relative to, as Serato stores them: the root of the drive it's on
@@ -731,10 +731,13 @@ class SeratoBinFile:
 
     def _filter_entry_lists(self, field: str, keep: Callable[[EntryList], bool]) -> bool:
         """Removes each top-level entry named `field` whose entry list `keep` returns False for; returns if any were."""
-        removed_indices = {i for i, value in self._entry_lists(field) if not keep(value)}
-        if removed_indices:
-            self._entries = [entry for i, entry in enumerate(self._entries) if i not in removed_indices]
-        return bool(removed_indices)
+        return self._remove_entries({i for i, value in self._entry_lists(field) if not keep(value)})
+
+    def _remove_entries(self, indices: set[int]) -> bool:
+        """Removes the top-level entries at `indices`, in one pass; returns whether there were any."""
+        if indices:
+            self._entries = [entry for i, entry in enumerate(self._entries) if i not in indices]
+        return bool(indices)
 
     def get_tracks(self) -> Generator[Track, None, None]:
         """Each track entry, as a `Track`.
@@ -797,20 +800,45 @@ class SeratoBinFile:
         return self.filter_tracks(lambda track: path_match_key(track.relpath) not in relpaths)
 
     def remove_duplicates(self) -> bool:
-        """Removes every repeat of an earlier track's path, and returns whether any were removed.
+        """Removes every repeat of a track's path, and returns whether any were removed.
 
-        A path repeats one in another case or Unicode normalization too, as `remove_tracks` matches paths.
+        A path repeats one in another case or Unicode normalization too, as `remove_tracks` matches paths. The entry
+        kept is the first, or, for a track held under more than one spelling, the first spelled as its file is named on
+        the drive (the spelling Serato stores) if any is. Only those tracks' folders are listed.
         """
-        seen_track_paths: set[str] = set()
+        # each track's path read once, in one pass: finding it scans the track's fields, and a Track per entry costs
+        # far more on a large library
+        tracks: list[tuple[int, str, str]] = []
+        # each track's first path, which is kept unless another spelling of it is its file's
+        keep: dict[str, str] = {}
+        respelled: set[str] = set()
+        for i, value in self._entry_lists(SeratoBinFile.Fields.TRACK):
+            relpath = self._get_track_relpath(value)
+            key = path_match_key(relpath)
+            tracks.append((i, relpath, key))
+            if keep.setdefault(key, relpath) != relpath:
+                respelled.add(key)
 
-        # from just each track's path, rather than a Track per entry, which costs far more on a large library
-        def keep_track(value: SeratoBinFile.EntryList) -> bool:
-            relpath = path_match_key(self._get_track_relpath(value))
-            is_new = relpath not in seen_track_paths
-            seen_track_paths.add(relpath)
-            return is_new
+        # only a track held under another spelling needs its folders listed: a repeat of the same path doesn't. Its
+        # spellings are gathered only then, since nearly every track has one
+        if respelled:
+            spellings: dict[str, set[str]] = {key: set() for key in respelled}
+            for _, relpath, key in tracks:
+                if key in spellings:
+                    spellings[key].add(relpath)
+            finder = SpellingFinder()
+            for key, relpaths in spellings.items():
+                if (on_drive := finder.find(self._track_root, keep[key])) in relpaths:
+                    keep[key] = on_drive
 
-        return self._filter_entry_lists(SeratoBinFile.Fields.TRACK, keep_track)
+        removed: set[int] = set()
+        kept: set[str] = set()
+        for i, relpath, key in tracks:
+            if key in kept or relpath != keep[key]:
+                removed.add(i)
+            else:
+                kept.add(key)
+        return self._remove_entries(removed)
 
     def _get_track_relpath(self, entries: EntryList) -> str:
         """A track entry's path, as its `Track`'s `relpath` reads it, without building the `Track`."""

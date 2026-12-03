@@ -1,5 +1,5 @@
-"""Copying files to a drive only when they've changed, finding and clearing out the ones a folder no longer needs, and
-comparing paths as filesystems do.
+"""Copying files to a drive only when they've changed, finding and clearing out the ones a folder no longer needs,
+comparing paths as filesystems do, and finding the spelling a drive lists a path under.
 
 Internal to the package, not part of its API: these names can change in any release, as `_`-prefixed ones can.
 """
@@ -65,6 +65,53 @@ def path_match_key(path: str | Path) -> str:
     path = str(path)
     # normalizing can't change an ASCII path, which most are, and skipping it made this a third faster
     return (path if path.isascii() else unicodedata.normalize("NFC", path)).upper()
+
+
+class SpellingFinder:
+    """Finds the spelling a drive lists a path under, listing each folder once however many paths in it are found."""
+
+    def __init__(self):
+        # each folder's names under their path_match_key, or None for one that can't be listed, by the folder's path
+        self._folders: dict[str, dict[str, list[str]] | None] = {}
+
+    def find(self, folder: str, relpath: str) -> str | None:
+        """`relpath`, a `/`-separated path inside `folder`, with each name in it spelled as its folder lists it: in the
+        case and Unicode normalization the drive holds it in.
+
+        A name the folder lists exactly is kept. Returns None if a name isn't listed in any spelling, or if, on a
+        case-sensitive drive, more than one name matches it and none exactly.
+        """
+        names: list[str] = []
+        # str paths and os.listdir rather than Path, as StemsFinder lists folders, since this runs for every track
+        for name in relpath.split("/"):
+            spelled = name
+            if name not in {"", ".", ".."}:
+                listed = self._listing(folder)
+                spellings = listed.get(path_match_key(name)) if listed is not None else None
+                if not spellings:
+                    return None
+                if name not in spellings:
+                    if len(spellings) > 1:
+                        return None
+                    spelled = spellings[0]
+            names.append(spelled)
+            # as listed, so the next folder's listing is cached under one spelling of its path
+            folder = os.path.join(folder, spelled)  # noqa: PTH118  # a track path as Serato stores it stays a str
+        return "/".join(names)
+
+    def _listing(self, folder: str) -> dict[str, list[str]] | None:
+        if folder not in self._folders:
+            try:
+                names = os.listdir(folder)  # noqa: PTH208  # far cheaper than iterdir's Path per name
+            # a folder it may not read, or a path through a file, which then can't be found
+            except OSError:
+                self._folders[folder] = None
+            else:
+                by_key: dict[str, list[str]] = {}
+                for listed in names:
+                    by_key.setdefault(path_match_key(listed), []).append(listed)
+                self._folders[folder] = by_key
+        return self._folders[folder]
 
 
 def dir_prefix(folder: StrPath) -> str:
