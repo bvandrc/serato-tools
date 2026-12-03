@@ -9,8 +9,8 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **[BREAKING]** Saving the database, a crate, or a pref file while Serato is open writes nothing, warning with the new `SeratoRunningWarning`, since Serato saves its library over it when it closes.
   - `save()` returns False, and the file keeps its changes, to save once Serato is closed. A pref file's `save()` now returns whether it wrote, too.
   - Loading one while Serato is open warns as well, since a save after Serato closes would write over what it saved.
-  - `Library`'s methods that rename, delete, or tag track files, and `copy_crates_to_usb`, raise the new `SeratoRunningError` instead, before changing anything.
-  - It checks only on Windows and macOS, where `serato_is_running()` can tell, and once for a `Library`'s crates, `save()`, or `batch()`, or for an export.
+  - `Library`'s methods that rename, delete, or tag track files raise the new `SeratoRunningError` instead, before changing anything.
+  - It checks only on Windows and macOS, where `serato_is_running()` can tell, and once for a `Library`'s crates, `save()`, or `batch()`. `copy_crates_to_usb` doesn't check, since Serato never writes to a drive.
   - **Upgrading:** Close Serato first, or work inside `with allow_serato_running():` (from `serato_tools.utils.serato_process`) to go ahead anyway.
 - **Feature (CLI):** Every CLI's options take hyphens or underscores between words, either way, such as `--delete_unused_tracks` or `--delete-unused-tracks`.
 
