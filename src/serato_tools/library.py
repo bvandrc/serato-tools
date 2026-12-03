@@ -1,6 +1,7 @@
 """A Serato library folder as a whole, for changes that have to reach its database and every crate together."""
 
 import fnmatch
+import functools
 import os
 import re
 from collections import defaultdict
@@ -19,6 +20,12 @@ from serato_tools.utils.bin_file_base import SeratoBinFile, get_track_root
 from serato_tools.utils.crate_base import CrateBase
 from serato_tools.utils.files import path_match_key
 from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR, find_serato_dir
+
+# _serato_checked_once is internal to the package: only Library uses it
+from serato_tools.utils.serato_process import (
+    _serato_checked_once,  # pyright: ignore[reportPrivateUsage]
+    check_serato_closed,
+)
 
 if TYPE_CHECKING:
     from serato_tools.db_track_props import DbTrackTags
@@ -97,11 +104,32 @@ def _needs_track_tags_extra() -> Generator[None]:
         ) from error
 
 
+def _checks_serato_first[**P, R](method: Callable[P, R]) -> Callable[P, R]:
+    """`method`, raising `SeratoRunningError` before it changes anything while Serato is open, and checking only then.
+
+    For a method that renames, deletes, or tags track files, which has to check before it starts, rather than at its
+    library files' saves, after which it would leave the library pointing at the old files.
+    """
+
+    @functools.wraps(method)
+    def checked(*args: P.args, **kwargs: P.kwargs) -> R:
+        with _serato_checked_once():
+            check_serato_closed()
+            return method(*args, **kwargs)
+
+    return checked
+
+
 class Library:
     """A Serato library: its database, crates, smart crates, and Stems crate, for changes that have to reach all of them.
 
     Each file is parsed the first time it's needed, then kept, so many changes in a row don't re-parse the library.
     Keep one Library per library folder: another copy's save would overwrite this one's changes, and the reverse.
+
+    Serato saves its library when it closes, over any change saved while it was open. So while it's open, loading a file
+    warns, `save()` skips each file with a warning, keeping its changes, and the methods that rename, delete, or tag
+    track files raise `SeratoRunningError` before changing anything (see `serato_tools.utils.serato_process` to go ahead
+    anyway).
     """
 
     STEMS_CRATE_NAME = "Stems"
@@ -145,17 +173,21 @@ class Library:
     def database(self) -> DatabaseV2:
         if self._database is not None:
             return self._database
-        return DatabaseV2(self.serato_dir / DatabaseV2.FILENAME)
+        with _serato_checked_once():
+            return DatabaseV2(self.serato_dir / DatabaseV2.FILENAME)
 
     @cached_property
     def crates(self) -> list[Crate]:
         """The library's crates, from its `Subcrates` folder."""
-        return list(map(Crate, self._get_crate_files(Crate)))
+        # checking for Serato once for them all, rather than once per crate
+        with _serato_checked_once():
+            return list(map(Crate, self._get_crate_files(Crate)))
 
     @cached_property
     def smart_crates(self) -> list[SmartCrate]:
         """The library's smart crates, from its `SmartCrates` folder."""
-        return list(map(SmartCrate, self._get_crate_files(SmartCrate)))
+        with _serato_checked_once():
+            return list(map(SmartCrate, self._get_crate_files(SmartCrate)))
 
     @cached_property
     def stems_crate(self) -> Crate | None:
@@ -268,12 +300,16 @@ class Library:
         Saves changes made through `database`'s or the crates' own methods, such as `modify`; `batch()` calls it for this
         class's own methods. Each parsed file is serialized once, to check it and to write it if it changed, so call this
         once, after all of the changes.
+
+        While Serato is open, it writes none, warning with `SeratoRunningWarning` for each changed file, which keeps its
+        changes to save once Serato is closed. It checks for Serato once, however many files it writes.
         """
         saved: list[Path] = []
-        for file in self._get_parsed_bin_files():
-            # a loop rather than a comprehension, so the save isn't hidden in its filter
-            if file.save():
-                saved.append(file.filepath)  # noqa: PERF401
+        with _serato_checked_once():
+            for file in self._get_parsed_bin_files():
+                # a loop rather than a comprehension, so the save isn't hidden in its filter
+                if file.save():
+                    saved.append(file.filepath)  # noqa: PERF401
         return saved
 
     @contextmanager
@@ -284,14 +320,17 @@ class Library:
         don't rewrite the database once per track. Track files are still renamed, deleted, or tagged right away, so the
         library is saved when the block ends even if it raises, keeping it pointed at them. A batch inside another saves
         only when the outermost one ends.
+
+        Checks that Serato is closed once, at the first method or save that needs it, rather than at each.
         """
         self._batch_depth += 1
-        try:
-            yield
-        finally:
-            self._batch_depth -= 1
-            if not self._batch_depth:
-                self.save()
+        with _serato_checked_once():
+            try:
+                yield
+            finally:
+                self._batch_depth -= 1
+                if not self._batch_depth:
+                    self.save()
 
     def _save_unless_batching(self, file: SeratoBinFile):
         """Saves `file` now, unless a `batch()` is open, which will save it when it ends."""
@@ -307,6 +346,7 @@ class Library:
                 changed.append(file.filepath)
         return changed
 
+    @_checks_serato_first
     def rename_track_file(self, src: StrPath, dest: StrPath) -> RenameTrackFileResult:
         """Renames the file and its stems files, and points the database and crates at the new path, so the track isn't
         missing in Serato, and keeps its stems.
@@ -345,6 +385,7 @@ class Library:
             self._reset_stems_finder()
         return RenameTrackFileResult(files_renamed=dict(all_renames), library_files_changed=changed)
 
+    @_checks_serato_first
     def remove_track_files(
         self, filepaths: Collection[StrPath], *, delete_files: bool, missing_ok: bool = True
     ) -> RemoveTrackFilesResult:
@@ -385,6 +426,7 @@ class Library:
         """Sets values in the track file's tags and in the database, as set_db_tracks_tags does for many tracks."""
         return self.set_db_tracks_tags({filepath: tags}, delete_tags_v1=delete_tags_v1)
 
+    @_checks_serato_first
     # generic in the key's type, since Mapping's key type is invariant: a caller's dict[str, ...] or dict[Path, ...]
     # isn't a Mapping[StrPath, ...]
     def set_db_tracks_tags[P: StrPath](
@@ -436,6 +478,7 @@ class Library:
             self._save_unless_batching(self.database)
         return DbTrackTagsResult(database_changed=changed, files_written=files_written)
 
+    @_checks_serato_first
     def delete_analysis(self, filepaths: Collection[StrPath], include_locked: bool = False) -> DeleteAnalysisResult:
         """Deletes the tracks' analysis from their files and marks them unanalyzed, so Serato analyzes them again.
 

@@ -1,8 +1,10 @@
 from pathlib import Path
+from unittest import mock
 
 import pytest
 
 from serato_tools.pref_files import CollapsedCrates, CrateOrder
+from serato_tools.utils.serato_process import SeratoRunningWarning
 
 from test.helpers.files import copy_into
 
@@ -63,6 +65,19 @@ def test_crates_added_to_an_order_with_none_go_after_its_first_line(order_file: 
     order.save()
 
     assert saved_lines(order_file) == ["[begin record]", "[crate]House", "[end record]", ""]
+
+
+def test_while_serato_is_open_loading_warns_and_saving_writes_nothing(order_file: Path, serato_running: mock.Mock):
+    serato_running.return_value = True
+    with pytest.warns(SeratoRunningWarning, match="loaded"):
+        order = CrateOrder(order_file)
+    order.crates.reverse()
+    with pytest.warns(SeratoRunningWarning, match="didn't save"):
+        assert order.save() is False
+    serato_running.return_value = False
+    assert CrateOrder(order_file).crates == order.crates[::-1], "as it was"
+    assert order.save() is True
+    assert CrateOrder(order_file).crates == order.crates, "saved once Serato is closed"
 
 
 def test_collapsed_crates_are_the_files_crate_names():

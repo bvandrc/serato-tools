@@ -2,10 +2,16 @@
 
 Each release groups its changes by the part of the package they're in. Within each part, the most significant changes come first, and each **[BREAKING]** one says how to upgrade past it.
 
-## [Unreleased]
+## [7.1.0] - 2026-12-03
 
 ### General
 
+- **[BREAKING]** Saving the database, a crate, or a pref file while Serato is open writes nothing, warning with the new `SeratoRunningWarning`, since Serato saves its library over it when it closes.
+  - `save()` returns False, and the file keeps its changes, to save once Serato is closed.
+  - Loading one while Serato is open warns as well, since a save after Serato closes would write over what it saved.
+  - `Library`'s methods that rename, delete, or tag track files raise the new `SeratoRunningError` instead, before changing anything.
+  - It checks only on Windows and macOS, where `serato_is_running()` can tell, and once for a `Library`'s crates, `save()`, or `batch()`. `copy_crates_to_usb` doesn't check, since Serato never writes to a drive.
+  - **Upgrading:** Close Serato first, or work inside `with allow_serato_running():` (from `serato_tools.utils.serato_process`) to go ahead anyway.
 - **Feature (CLI):** Every CLI's options take hyphens or underscores between words, either way, such as `--delete_unused_tracks` or `--delete-unused-tracks`.
 
 ### Library
@@ -17,6 +23,10 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Performance:** `get_track_relpaths`, `remove_tracks`, and `remove_duplicates` are 10 to 25 times faster.
   - `get_entries` given a `track_matcher` is about 5 times faster, and a crate's `add_tracks` faster too.
+
+### Pref Files
+
+- **Feature:** A pref file's `save()` returns whether it wrote.
 
 ## [7.0.0] - 2026-12-02
 
@@ -879,7 +889,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** First release on PyPI, for changing Serato's library database and track metadata.
 
-[Unreleased]: https://github.com/bvandrc/serato-tools/compare/v7.0.0...HEAD
+[7.1.0]: https://github.com/bvandrc/serato-tools/compare/v7.0.0...v7.1.0
 [7.0.0]: https://github.com/bvandrc/serato-tools/compare/v6.6.0...v7.0.0
 [6.6.0]: https://github.com/bvandrc/serato-tools/compare/v6.5.0...v6.6.0
 [6.5.0]: https://github.com/bvandrc/serato-tools/compare/v6.4.0...v6.5.0

@@ -32,6 +32,7 @@ from serato_tools.utils.files import (
     remove_empty_folders,
 )
 from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR, SERATO_DIR_NAME
+from serato_tools.utils.serato_process import allow_serato_running
 
 # the folder on the drive the tracks go in, unless the caller names another
 DEFAULT_DEST_TRACKS_RELPATH = "Tracks"
@@ -68,15 +69,20 @@ def copy_crates_to_usb(
       changes only the copies it writes to the drive, never `library` or its files.
     - `library` can be on an external drive: its tracks are found from the root of that drive, where Serato stores them
       relative to.
+    - Works while Serato is open, which never writes to a drive, but exports the library as Serato last saved it, without
+      changes made since Serato opened, which it saves when it closes.
     """
-    _UsbExport(
-        library=library or Library(DEFAULT_SERATO_DIR),
-        crate_files=crate_files,
-        dest_drive_root=dest_drive_root,
-        dest_tracks_relpath=dest_tracks_relpath,
-        dest_root_crate=dest_root_crate,
-        delete_unused_tracks=delete_unused_tracks,
-    ).write()
+    # without checking for Serato, which never writes to a drive, so the drive's files can't be written over, and the
+    # library's are only read
+    with allow_serato_running():
+        _UsbExport(
+            library=library or Library(DEFAULT_SERATO_DIR),
+            crate_files=crate_files,
+            dest_drive_root=dest_drive_root,
+            dest_tracks_relpath=dest_tracks_relpath,
+            dest_root_crate=dest_root_crate,
+            delete_unused_tracks=delete_unused_tracks,
+        ).write()
 
 
 @dataclass(frozen=True)

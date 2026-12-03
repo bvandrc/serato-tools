@@ -6,7 +6,16 @@ from pathlib import Path
 
 import pytest
 
+from serato_tools.utils import serato_process
+
 from benchmarks.helpers.library import SyntheticLibrary, write_library
+
+
+@pytest.fixture(autouse=True)
+def serato_closed(monkeypatch: pytest.MonkeyPatch):
+    """Serato closed for every save, rather than each listing this machine's processes, which only Windows and macOS
+    can, so every OS measures the same work."""
+    monkeypatch.setattr(serato_process, "serato_is_running", lambda: False)
 
 
 @pytest.fixture(scope="session")

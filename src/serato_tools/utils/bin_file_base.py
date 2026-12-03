@@ -28,6 +28,8 @@ from typing import (
 from serato_tools.utils import StrPath, logger
 from serato_tools.utils.files import dir_prefix, is_definite_abspath, path_match_key
 from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR, containing_serato_dir
+from serato_tools.utils.serato_process import check_serato_closed
+from serato_tools.utils.warn import warn_if_serato_open_at_load, warn_if_serato_open_at_save
 
 # the folder the default library's track paths are relative to, as Serato stores them: the root of the drive it's on
 DEFAULT_TRACK_ROOT = Path(DEFAULT_SERATO_DIR.drive, os.sep)
@@ -253,7 +255,8 @@ class SeratoBinFile:
         """Parses `file`, either Serato's binary format or JSON as `write_json` writes it.
 
         Raises FileNotFoundError if it doesn't exist (a crate's `new` starts one instead), and ValueError for a version
-        not in `TESTED_VERSIONS`.
+        not in `TESTED_VERSIONS`. Warns with `SeratoRunningWarning` if Serato is open, which saves its library over the
+        file when it closes, so changing it before then would be lost (see `serato_tools.utils.serato_process`).
         """
         path = Path(file)
         # abspath, since unlike Path.absolute it collapses "..", and unlike Path.resolve it doesn't follow symlinks
@@ -287,6 +290,7 @@ class SeratoBinFile:
                 self._saved_hash = self._hash(self.to_bytes())
             else:
                 data = path.read_bytes()
+                warn_if_serato_open_at_load(path)
                 self._entries = list(self._parse_item(data))
                 # hashes the bytes already read rather than copying the entries, so a load that only reads pays
                 # next to nothing for has_changed
@@ -826,8 +830,12 @@ class SeratoBinFile:
         Saving to its own path writes only if the file changed since it was loaded or last saved (`has_changed`), unless
         `force`; saving to any other path always writes. Serializes the file once, to check it and to write it.
 
-        Raises RuntimeError if called before the initial parse has finished, e.g. from a subclass's __init__ before
-        it calls super().__init__(), and ValueError for a path the class can't save to, such as a `.json` file.
+        While Serato is open, which saves its library over the file when it closes, it writes nothing, keeping the
+        changes to save once Serato is closed, and warns with `SeratoRunningWarning` (see
+        `serato_tools.utils.serato_process` to save anyway).
+
+        Raises RuntimeError if called before the initial parse has finished, e.g. from a subclass's __init__ before it
+        calls super().__init__(), and ValueError for a path the class can't save to, such as a `.json` file.
         """
         if not self._parsed:
             raise RuntimeError(f"cannot save a {type(self).__name__} before it has finished parsing")
@@ -838,6 +846,10 @@ class SeratoBinFile:
         data = self.to_bytes()
         own_path = self._is_own_path(path)
         if own_path and not force and not self._differs_from_saved(data):
+            return False
+        # only once it's going to write, since listing the processes takes as long as a small save. Skipped rather than
+        # raised, so a script that doesn't catch it keeps its changes in memory, to save once Serato is closed
+        if warn_if_serato_open_at_save(path):
             return False
         path.write_bytes(data)
         # saving a copy elsewhere leaves this file's own changes unsaved
@@ -988,7 +1000,11 @@ class SeratoBinFile:
 
         Each answer can be the file's new path; a folder, where it and later missing tracks are looked for by name; or
         "s" to skip it. Interrupting a prompt (Ctrl-C, or input running out) leaves every track as it was.
+
+        Raises `SeratoRunningError` while Serato is open, before asking anything, since its save would be skipped and
+        the answers lost.
         """
+        check_serato_closed()
         new_dir: Path | None = None
 
         def relocate(track: SeratoBinFile.Track) -> SeratoBinFile.Track:

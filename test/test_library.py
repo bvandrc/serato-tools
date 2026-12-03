@@ -18,6 +18,7 @@ from serato_tools.track_cues_v2 import TrackCuesV2
 from serato_tools.track_text_frames import TrackTextFrames
 from serato_tools.utils.bin_file_base import DataTypeError, SeratoBinFile
 from serato_tools.utils.files import path_match_key
+from serato_tools.utils.serato_process import SeratoRunningError, SeratoRunningWarning, allow_serato_running
 from serato_tools.utils.track_tags import GeobKeys
 
 from test.helpers.bin_files import LibraryFolders, home_relpath
@@ -665,6 +666,84 @@ def test_save_skips_unchanged_and_unparsed_files(folders: LibraryFolders, file_w
     _ = library.database, library.crates
     assert library.save() == [], "nothing changed"
     assert file_writes == []
+
+
+def test_library_checks_for_serato_once_however_many_files_it_loads_or_saves(
+    folders: LibraryFolders, serato_running: mock.Mock
+):
+    track = folders.make_track("Track.mp3")
+    folders.add_to_database(track)
+    crates = [folders.make_crate(name, [track]) for name in ("A", "B")]
+    serato_running.reset_mock()  # for the setup's saves
+    library = Library(folders.serato_dir)
+    assert len(library.crates) == len(crates)
+    assert serato_running.call_count == 1, "once for every crate it loads"
+    _ = library.database
+    library.save()
+    assert serato_running.call_count == 2, "the database, and nothing to save"
+
+    set_genre(library.database, track)
+    for crate in library.crates:
+        crate.add_tracks([folders.make_track("Other.mp3")])
+    serato_running.reset_mock()
+    serato_running.return_value = True
+    with pytest.warns(SeratoRunningWarning, match="didn't save") as caught:
+        assert library.save() == [], "none written"
+    assert len(caught) == 3, "a warning for each file it didn't save"
+    serato_running.return_value = False
+    assert len(library.save()) == 3, "their changes kept, to save once Serato is closed"
+    assert serato_running.call_count == 2, "once per save"
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        pytest.param(lambda library, track: library.rename_track_file(track, track.with_name("New.mp3")), id="rename"),
+        pytest.param(lambda library, track: library.remove_track_files([track], delete_files=True), id="remove"),
+        pytest.param(lambda library, track: library.set_db_track_tags(track, color=Colors.RED), id="set tags"),
+        pytest.param(lambda library, track: library.delete_analysis([track]), id="delete analysis"),
+    ],
+)
+def test_changing_track_files_raises_while_serato_is_open_changing_nothing(
+    folders: LibraryFolders, file_writes: list[str], serato_running: mock.Mock, change
+):
+    track = copy_mp3(folders.music_dir)
+    folders.add_to_database(track)
+    before = track.read_bytes()
+    file_writes.clear()
+    serato_running.reset_mock()
+    library = Library(folders.serato_dir)
+
+    serato_running.return_value = True
+    with pytest.raises(SeratoRunningError):
+        change(library, track)
+    assert track.read_bytes() == before, "the track file as it was"
+    assert file_writes == []
+
+    serato_running.return_value = False
+    change(library, track)
+    assert serato_running.call_count == 2, "checked once per call, not again at its saves"
+
+
+def test_batch_checks_for_serato_once(folders: LibraryFolders, serato_running: mock.Mock):
+    first, second = folders.make_track("First.mp3"), folders.make_track("Second.mp3")
+    folders.add_to_database(first, second)
+    serato_running.reset_mock()
+    library = Library(folders.serato_dir)
+    with library.batch():
+        library.rename_track_file(first, folders.music_path("New First.mp3"))
+        library.rename_track_file(second, folders.music_path("New Second.mp3"))
+    assert serato_running.call_count == 1, "for both renames and the save"
+
+
+def test_allow_serato_running_saves_anyway(folders: LibraryFolders, serato_running: mock.Mock):
+    src, dest = folders.make_track("Old.mp3"), folders.music_path("New.mp3")
+    folders.add_to_database(src)
+    serato_running.return_value = True
+    with allow_serato_running():
+        Library(folders.serato_dir).rename_track_file(src, dest)
+    serato_running.return_value = False
+    assert home_relpath(dest) in track_paths(DatabaseV2(folders.db_file))
 
 
 def test_set_db_track_tags(folders: LibraryFolders, file_writes: list[str]):
