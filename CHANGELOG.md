@@ -4,15 +4,12 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ## [7.1.0] - 2026-12-03
 
-### Library / Database / Crates / Pref Files / USB Export
+### General
 
 - **[BREAKING]** Saving the database, a crate, or a pref file raises the new `SeratoRunningError` while Serato is open, since Serato saves its library over them when it closes.
   - `Library`'s methods that rename, delete, or tag track files, and `copy_crates_to_usb`, raise it before changing anything.
   - It checks only on Windows and macOS, where `serato_is_running()` can tell, and only once for a `Library.save()`, a `batch()`, or an export.
   - **Upgrading:** Close Serato first, or save inside `with allow_serato_running():` (from `serato_tools.utils.serato_process`) to save anyway.
-
-### General
-
 - **Feature (CLI):** Every CLI's options take hyphens or underscores between words, either way, such as `--delete_unused_tracks` or `--delete-unused-tracks`.
 
 ### Library
