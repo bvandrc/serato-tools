@@ -28,7 +28,7 @@ from typing import (
 from serato_tools.utils import StrPath, logger
 from serato_tools.utils.files import dir_prefix, is_definite_abspath, path_match_key
 from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR, containing_serato_dir
-from serato_tools.utils.warn import warn_if_serato_open
+from serato_tools.utils.warn import warn_if_serato_open_at_load, warn_if_serato_open_at_save
 
 # the folder the default library's track paths are relative to, as Serato stores them: the root of the drive it's on
 DEFAULT_TRACK_ROOT = Path(DEFAULT_SERATO_DIR.drive, os.sep)
@@ -288,11 +288,7 @@ class SeratoBinFile:
                 # what saving the entries as loaded would write
                 self._saved_hash = self._hash(self.to_bytes())
             else:
-                warn_if_serato_open(
-                    f"loaded {path} while Serato is open, which saves its library when it closes: a save before then is"
-                    " skipped, and one after would write over what Serato saved, so close Serato and load it again to"
-                    " change it"
-                )
+                warn_if_serato_open_at_load(path)
                 data = path.read_bytes()
                 self._entries = list(self._parse_item(data))
                 # hashes the bytes already read rather than copying the entries, so a load that only reads pays
@@ -852,10 +848,7 @@ class SeratoBinFile:
             return False
         # only once it's going to write, since listing the processes takes as long as a small save. Skipped rather than
         # raised, so a script that doesn't catch it keeps its changes in memory, to save once Serato is closed
-        if warn_if_serato_open(
-            f"didn't save {path}, since Serato is open and saves its library over it when it closes: close Serato,"
-            " then save again"
-        ):
+        if warn_if_serato_open_at_save(path):
             return False
         path.write_bytes(data)
         # saving a copy elsewhere leaves this file's own changes unsaved

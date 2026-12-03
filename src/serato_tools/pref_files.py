@@ -6,7 +6,7 @@ from pathlib import Path
 
 from serato_tools.utils import StrPath
 from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR
-from serato_tools.utils.warn import warn_if_serato_open
+from serato_tools.utils.warn import warn_if_serato_open_at_load, warn_if_serato_open_at_save
 
 
 class _SeratoPrefFile:
@@ -33,11 +33,7 @@ class _SeratoPrefFile:
         before then would be lost (see `serato_tools.utils.serato_process`).
         """
         self._filepath = Path(file) if file else self.DEFAULT_FILE
-        warn_if_serato_open(
-            f"loaded {self._filepath} while Serato is open, which saves its library when it closes: a save before then"
-            " is skipped, and one after would write over what Serato saved, so close Serato and load it again to"
-            " change it"
-        )
+        warn_if_serato_open_at_load(self._filepath)
         # read and written in binary, since Serato's \n line endings would be written as \r\n on Windows: one byte that
         # misaligns every UTF-16 character after it
         self._parse(self._filepath.read_bytes().decode(self._ENCODING).split("\n"))
@@ -55,10 +51,7 @@ class _SeratoPrefFile:
         `serato_tools.utils.serato_process` to save anyway).
         """
         path = Path(file) if file else self._filepath
-        if warn_if_serato_open(
-            f"didn't save {path}, since Serato is open and saves its library over it when it closes: close Serato,"
-            " then save again"
-        ):
+        if warn_if_serato_open_at_save(path):
             return False
         path.write_bytes("\n".join(self._to_lines()).encode(self._ENCODING))
         return True
