@@ -117,7 +117,7 @@ def serato_checked_once() -> Generator[None]:
     """Lists the processes only at the block's first check, and gives its answer to every other check in the block.
 
     For a run of loads or saves, each of which would otherwise list the processes. A block inside another shares its
-    answer. `Library` and the USB export use one wherever they load or save many files.
+    answer. `Library` uses one wherever it loads or saves many files.
     """
     if _scope.get() is not None:
         yield
