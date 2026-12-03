@@ -128,8 +128,8 @@ for stems_file in library.find_orphaned_stems_files():
 Or from the command line, for the home library or another (`--source`):
 
 ```cmd
->>> serato_library --find-orphaned-stems
->>> serato_library --delete-orphaned-stems --source "D:\_Serato_"
+>>> serato_library --find_orphaned_stems
+>>> serato_library --delete_orphaned_stems --source "D:\_Serato_"
 ```
 
 ### Modifying the database file

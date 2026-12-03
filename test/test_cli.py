@@ -60,10 +60,10 @@ def test_expand_drive_letter_takes_a_bare_letter_as_its_drive_root_on_windows(gi
 
 @pytest.fixture
 def parser() -> ArgumentParser:
-    """A parser with an option added with hyphens, one with underscores, and a positional."""
+    """A parser with a flag, an option taking a value, and a positional, the options added with underscores."""
     parser = ArgumentParser()
-    parser.add_argument("--hyphen-option", action="store_true")
-    parser.add_argument("--underscore_option")
+    parser.add_argument("--a_flag", action="store_true")
+    parser.add_argument("--an_option")
     parser.add_argument("rest", nargs="*")
     return parser
 
@@ -71,21 +71,20 @@ def parser() -> ArgumentParser:
 @pytest.mark.parametrize(
     "argv",
     [
-        pytest.param(["--hyphen-option", "--underscore_option", "A"], id="as added"),
-        pytest.param(["--hyphen_option", "--underscore-option", "A"], id="the other way"),
-        pytest.param(["--hyphen_option", "--underscore-option=A"], id="with its value after ="),
-        pytest.param(["--hyphen_opt", "--underscore-opt", "A"], id="abbreviated"),
+        pytest.param(["--a_flag", "--an_option", "A"], id="with underscores"),
+        pytest.param(["--a-flag", "--an-option", "A"], id="with hyphens"),
+        pytest.param(["--a-flag", "--an-option=A"], id="with its value after ="),
     ],
 )
 def test_parser_takes_options_with_hyphens_or_underscores(parser: ArgumentParser, argv: list[str]):
     args = parser.parse_args(argv)
-    assert args.hyphen_option is True
-    assert args.underscore_option == "A"
+    assert args.a_flag is True
+    assert args.an_option == "A"
     assert args.rest == []
 
 
 def test_parser_leaves_values_spelled_as_given(parser: ArgumentParser):
-    args = parser.parse_args(["--underscore-option=a-b_c", "x_y-z", "--", "--hyphen_option"])
-    assert args.underscore_option == "a-b_c"
-    assert args.rest == ["x_y-z", "--hyphen_option"], "a positional, and anything after --, as given"
-    assert args.hyphen_option is False
+    args = parser.parse_args(["--an-option=a-b_c", "x-y", "--", "--a-flag"])
+    assert args.an_option == "a-b_c"
+    assert args.rest == ["x-y", "--a-flag"], "a positional, and anything after --, as given"
+    assert args.a_flag is False

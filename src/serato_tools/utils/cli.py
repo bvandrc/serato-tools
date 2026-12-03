@@ -51,10 +51,10 @@ def expand_drive_letter(path: Path) -> Path:
 
 class ArgumentParser(argparse.ArgumentParser):
     """The CLIs' argument parser: an `argparse.ArgumentParser` whose long options take hyphens or underscores between
-    words, whichever the option was added with.
+    words.
 
-    `--delete-orphaned-stems` and `--delete_orphaned_stems` give the same option, as does an abbreviation of either
-    (`--delete_orph`). Help and errors show the option as it was added.
+    Add each option with underscores (`--delete_orphaned_stems`), which `--delete-orphaned-stems` gives too. One added
+    with hyphens can't be given at all.
     """
 
     @override
@@ -62,27 +62,15 @@ class ArgumentParser(argparse.ArgumentParser):
         self, args: Iterable[str] | None = None, namespace: Any = None
     ) -> tuple[Any, list[str]]:
         args = sys.argv[1:] if args is None else list(args)
-        long_options = [option for action in self._actions for option in action.option_strings if option[:2] == "--"]
-        respelled: list[str] = []
-        for i, arg in enumerate(args):
-            if arg == "--":
-                # everything after it is positional, even what looks like an option
-                respelled.extend(args[i:])
-                break
-            respelled.append(_respell_option(arg, long_options) if arg[:2] == "--" else arg)
-        return super().parse_known_args(respelled, namespace)
+        # up to a `--`, after which everything is positional, even what looks like an option
+        end = args.index("--") if "--" in args else len(args)
+        args[:end] = map(_with_underscores, args[:end])
+        return super().parse_known_args(args, namespace)
 
 
-def _respell_option(arg: str, long_options: list[str]) -> str:
-    """`arg`, a long option on the command line, with its name spelled as the parser's option it names, if one does."""
+def _with_underscores(arg: str) -> str:
+    """`arg` from the command line, with a long option's name spelled with underscores rather than hyphens."""
+    if not arg.startswith("--"):
+        return arg
     name, sep, value = arg.partition("=")
-    key = _hyphenated(name)
-    exact = [option for option in long_options if _hyphenated(option) == key]
-    # an abbreviation takes the spelling of the options it can abbreviate, which are the same length up to its end;
-    # left as it is if they're spelled differently there, for argparse to match or reject
-    spellings = {option[: len(name)] for option in exact or long_options if _hyphenated(option).startswith(key)}
-    return spellings.pop() + sep + value if len(spellings) == 1 else arg
-
-
-def _hyphenated(option: str) -> str:
-    return option.replace("_", "-")
+    return "--" + name[2:].replace("-", "_") + sep + value
