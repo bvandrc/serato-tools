@@ -18,7 +18,7 @@ from serato_tools.track_cues_v2 import TrackCuesV2
 from serato_tools.track_text_frames import TrackTextFrames
 from serato_tools.utils.bin_file_base import DataTypeError, SeratoBinFile
 from serato_tools.utils.files import path_match_key
-from serato_tools.utils.serato_process import SeratoRunningError, allow_serato_running
+from serato_tools.utils.serato_process import SeratoRunningError, SeratoRunningWarning, allow_serato_running
 from serato_tools.utils.track_tags import GeobKeys
 
 from test.helpers.bin_files import LibraryFolders, home_relpath
@@ -668,24 +668,31 @@ def test_save_skips_unchanged_and_unparsed_files(folders: LibraryFolders, file_w
     assert file_writes == []
 
 
-def test_save_checks_for_serato_once_however_many_files_it_writes(folders: LibraryFolders, serato_running: mock.Mock):
+def test_library_checks_for_serato_once_however_many_files_it_loads_or_saves(
+    folders: LibraryFolders, serato_running: mock.Mock
+):
     track = folders.make_track("Track.mp3")
     folders.add_to_database(track)
-    folders.make_crate("Crate", [track])
+    crates = [folders.make_crate(name, [track]) for name in ("A", "B")]
     serato_running.reset_mock()  # for the setup's saves
     library = Library(folders.serato_dir)
-    _ = library.database, library.crates
+    assert len(library.crates) == len(crates)
+    assert serato_running.call_count == 1, "once for every crate it loads"
+    _ = library.database
     library.save()
-    assert serato_running.call_count == 0, "nothing to write"
+    assert serato_running.call_count == 2, "the database, and nothing to save"
 
     set_genre(library.database, track)
-    library.crates[0].add_tracks([folders.make_track("Other.mp3")])
+    for crate in library.crates:
+        crate.add_tracks([folders.make_track("Other.mp3")])
+    serato_running.reset_mock()
     serato_running.return_value = True
-    with pytest.raises(SeratoRunningError):
-        library.save()
+    with pytest.warns(SeratoRunningWarning, match="didn't save") as caught:
+        assert library.save() == [], "none written"
+    assert len(caught) == 3, "a warning for each file it didn't save"
     serato_running.return_value = False
-    assert len(library.save()) == 2
-    assert serato_running.call_count == 2, "once per save, before its first write"
+    assert len(library.save()) == 3, "their changes kept, to save once Serato is closed"
+    assert serato_running.call_count == 2, "once per save"
 
 
 @pytest.mark.parametrize(
@@ -735,6 +742,7 @@ def test_allow_serato_running_saves_anyway(folders: LibraryFolders, serato_runni
     serato_running.return_value = True
     with allow_serato_running():
         Library(folders.serato_dir).rename_track_file(src, dest)
+    serato_running.return_value = False
     assert home_relpath(dest) in track_paths(DatabaseV2(folders.db_file))
 
 

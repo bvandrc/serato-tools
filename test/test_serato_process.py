@@ -63,11 +63,13 @@ def test_serato_checked_once_lists_processes_at_its_first_check_only(serato_runn
     assert serato_running.call_count == 2, "checked again after the block"
 
 
-def test_serato_checked_once_checks_again_after_finding_serato_open(serato_running: mock.Mock):
+def test_serato_checked_once_gives_its_first_answer_to_every_check(serato_running: mock.Mock):
     serato_running.return_value = True
     with serato_checked_once():
+        for _ in range(2):
+            with pytest.raises(SeratoRunningError):
+                check_serato_closed()
+        serato_running.return_value = False
         with pytest.raises(SeratoRunningError):
             check_serato_closed()
-        serato_running.return_value = False
-        check_serato_closed()
-    assert serato_running.call_count == 2
+    assert serato_running.call_count == 1

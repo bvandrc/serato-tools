@@ -6,7 +6,7 @@ from pathlib import Path
 
 from serato_tools.utils import StrPath
 from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR
-from serato_tools.utils.serato_process import check_serato_closed
+from serato_tools.utils.warn import warn_if_serato_open
 
 
 class _SeratoPrefFile:
@@ -28,9 +28,16 @@ class _SeratoPrefFile:
     def __init__(self, file: StrPath | None = None):
         """Loads the file at `file`, the default library's by default.
 
-        Raises FileNotFoundError if it doesn't exist, and ValueError if it isn't UTF-16-BE text.
+        Raises FileNotFoundError if it doesn't exist, and ValueError if it isn't UTF-16-BE text. Warns with
+        `SeratoRunningWarning` if Serato is open, which saves its library over the file when it closes, so changing it
+        before then would be lost (see `serato_tools.utils.serato_process`).
         """
         self._filepath = Path(file) if file else self.DEFAULT_FILE
+        warn_if_serato_open(
+            f"loaded {self._filepath} while Serato is open, which saves its library when it closes: a save before then"
+            " is skipped, and one after would write over what Serato saved, so close Serato and load it again to"
+            " change it"
+        )
         # read and written in binary, since Serato's \n line endings would be written as \r\n on Windows: one byte that
         # misaligns every UTF-16 character after it
         self._parse(self._filepath.read_bytes().decode(self._ENCODING).split("\n"))
@@ -40,14 +47,21 @@ class _SeratoPrefFile:
         """The path the file was loaded from."""
         return self._filepath
 
-    def save(self, file: StrPath | None = None):
-        """Writes the file to `file`, or to the path it was loaded from.
+    def save(self, file: StrPath | None = None) -> bool:
+        """Writes the file to `file`, or to the path it was loaded from, and returns whether it wrote it.
 
-        Raises `SeratoRunningError`, writing nothing, while Serato is open, which saves its library over the file when it
-        closes; see `serato_tools.utils.serato_process` to save anyway.
+        While Serato is open, which saves its library over the file when it closes, it writes nothing, keeping the
+        changes to save once Serato is closed, and warns with `SeratoRunningWarning` (see
+        `serato_tools.utils.serato_process` to save anyway).
         """
-        check_serato_closed()
-        (Path(file) if file else self._filepath).write_bytes("\n".join(self._to_lines()).encode(self._ENCODING))
+        path = Path(file) if file else self._filepath
+        if warn_if_serato_open(
+            f"didn't save {path}, since Serato is open and saves its library over it when it closes: close Serato,"
+            " then save again"
+        ):
+            return False
+        path.write_bytes("\n".join(self._to_lines()).encode(self._ENCODING))
+        return True
 
     def _parse(self, lines: list[str]):
         """Sets the subclass's fields from the file's lines."""

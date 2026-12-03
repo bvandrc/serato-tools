@@ -2,6 +2,7 @@ import copy
 import json
 import os
 import struct
+import warnings
 from collections.abc import Iterable
 from enum import StrEnum, unique
 from pathlib import Path
@@ -13,7 +14,7 @@ from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.utils.bin_file_base import DataTypeError, DeeplyNestedListError, SeratoBinFile
-from serato_tools.utils.serato_process import SeratoRunningError
+from serato_tools.utils.serato_process import SeratoRunningWarning
 
 from test.helpers.bin_files import (
     MP3_FILENAMES,
@@ -607,20 +608,32 @@ def test_save_writes_its_own_file_only_when_changed(tmp_path: Path, crate_file: 
     assert crate.save() is False, "not written again"
 
 
-def test_saving_raises_while_serato_is_open_writing_nothing(
+def test_saving_while_serato_is_open_warns_and_writes_nothing(
     tmp_path: Path, crate_file: Path, file_writes: list[str], serato_running: mock.Mock
 ):
     crate = Crate(crate_file)
+    serato_running.reset_mock()  # for the load
     serato_running.return_value = True
     assert crate.save() is False, "unchanged, so nothing to write"
     assert serato_running.call_count == 0, "nor processes listed, since a save that writes nothing can't be overwritten"
     crate.add_tracks(["/music/track1.mp3"])
-    with pytest.raises(SeratoRunningError):
-        crate.save()
-    with pytest.raises(SeratoRunningError):
-        crate.save(tmp_path / "Copy.crate")
+    for dest in (None, tmp_path / "Copy.crate"):
+        with pytest.warns(SeratoRunningWarning, match="didn't save"):
+            assert crate.save(dest) is False
     assert file_writes == []
-    assert crate.has_changed, "still unsaved"
+    assert crate.has_changed, "kept, to save once Serato is closed"
+    serato_running.return_value = False
+    assert crate.save() is True
+
+
+def test_loading_while_serato_is_open_warns(crate_file: Path, serato_running: mock.Mock):
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", SeratoRunningWarning)
+        closed = Crate(crate_file)
+    serato_running.return_value = True
+    with pytest.warns(SeratoRunningWarning, match="loaded .* while Serato is open"):
+        crate = Crate(crate_file)
+    assert crate.get_track_relpaths() == closed.get_track_relpaths(), "loaded all the same"
 
 
 def test_has_changed_sees_in_place_edits(crate_file: Path):

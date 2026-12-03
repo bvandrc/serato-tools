@@ -72,14 +72,17 @@ def copy_crates_to_usb(
     - Raises `SeratoRunningError`, before writing anything, while Serato is open, which may hold a connected drive's
       library too, and save it over the export when it closes.
     """
-    _UsbExport(
-        library=library or Library(DEFAULT_SERATO_DIR),
-        crate_files=crate_files,
-        dest_drive_root=dest_drive_root,
-        dest_tracks_relpath=dest_tracks_relpath,
-        dest_root_crate=dest_root_crate,
-        delete_unused_tracks=delete_unused_tracks,
-    ).write()
+    # checked once, before reading or writing anything, rather than at each file it loads and writes
+    with serato_checked_once():
+        check_serato_closed()
+        _UsbExport(
+            library=library or Library(DEFAULT_SERATO_DIR),
+            crate_files=crate_files,
+            dest_drive_root=dest_drive_root,
+            dest_tracks_relpath=dest_tracks_relpath,
+            dest_root_crate=dest_root_crate,
+            delete_unused_tracks=delete_unused_tracks,
+        ).write()
 
 
 @dataclass(frozen=True)
@@ -167,12 +170,6 @@ class _UsbExport:
 
         Reads the rest of the library first, so a file that can't be read leaves the drive as it was.
         """
-        # checked once, for every file written to the drive, and before any is
-        with serato_checked_once():
-            check_serato_closed()
-            self._write()
-
-    def _write(self):
         # read the rest of the library before touching the drive
         # each crate to write to the drive, with its path in the drive's _Serato_ folder
         dest_crates = [(c.crate, c.dest_path) for c in self.crates]

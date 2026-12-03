@@ -1,8 +1,10 @@
 """Whether Serato is open, found in the OS's process list, and the check every save of a library file makes with it.
 
 Serato keeps the library in memory and writes its database, crates, and pref files when it closes, over any changes
-saved to them meanwhile. So every save of one (`SeratoBinFile.save`, the pref files' `save`) raises
-`SeratoRunningError` while Serato is open, unless inside `allow_serato_running()`.
+saved to them meanwhile. So while Serato is open, a save of one (`SeratoBinFile.save`, the pref files' `save`) is
+skipped with a `SeratoRunningWarning`, keeping its changes to save once Serato is closed, and loading one warns too.
+`Library`'s methods that change track files, and the USB export, raise `SeratoRunningError` instead, before changing
+anything. `allow_serato_running()` lets them all go ahead.
 """
 
 import platform
@@ -16,7 +18,12 @@ from serato_tools.utils import logger
 
 
 class SeratoRunningError(RuntimeError):
-    """Raised by a save of a library file while Serato is open, which would write over it when it closes."""
+    """Raised, before changing anything, by an operation that changes the library while Serato is open, which would
+    write over it when it closes."""
+
+
+class SeratoRunningWarning(UserWarning):
+    """Warned by a save of a library file skipped while Serato is open, and by a load of one while Serato is open."""
 
 
 def serato_is_running() -> bool:
@@ -49,7 +56,8 @@ class _CheckScope:
     """How saves inside an `allow_serato_running()` or `serato_checked_once()` block check for Serato."""
 
     allowed: bool = False
-    checked: bool = False
+    # whether the block's first check found Serato open; None until then
+    running: bool | None = None
 
 
 # the innermost block's scope, or None outside any, where every check lists the processes. A ContextVar rather than a
@@ -58,36 +66,44 @@ _scope: ContextVar[_CheckScope | None] = ContextVar("serato_check_scope", defaul
 
 
 def check_serato_closed():
-    """Raises `SeratoRunningError` if Serato is open, as every save of a library file does before writing.
+    """Raises `SeratoRunningError` if Serato is open, as `Library`'s methods that change track files do before starting.
 
-    Does nothing inside `allow_serato_running()`, or inside `serato_checked_once()` once a check there passed. Lists the
-    processes otherwise (see `serato_is_running`), except off Windows and macOS, where it can't tell, so passes. If the
-    processes can't be listed, it logs a warning and passes, rather than stop every save.
+    Passes inside `allow_serato_running()`, and inside `serato_checked_once()` gives the block's first answer again.
+    Lists the processes otherwise (see `serato_is_running`), except off Windows and macOS, where it can't tell, so
+    passes. If the processes can't be listed, it logs a warning and passes, rather than stop every save.
     """
     scope = _scope.get()
-    if scope is not None and (scope.allowed or scope.checked):
+    if scope is not None and scope.allowed:
         return
-    try:
-        running = serato_is_running()
-    except NotImplementedError:
-        return
-    except (OSError, subprocess.CalledProcessError) as e:
-        logger.warning(f"couldn't tell whether Serato is open, so saving anyway: {e}")
-        return
+    if scope is not None and scope.running is not None:
+        running = scope.running
+    else:
+        running = _list_processes()
+        if scope is not None:
+            scope.running = running
     if running:
         raise SeratoRunningError(
-            "Serato is open, and saves its library when it closes, over this save: close Serato first, or save inside"
-            " serato_tools.utils.serato_process.allow_serato_running() to save anyway"
+            "Serato is open, and saves its library when it closes, over any change made now: close Serato first, or"
+            " work inside serato_tools.utils.serato_process.allow_serato_running() to go ahead anyway"
         )
-    if scope is not None:
-        scope.checked = True
+
+
+def _list_processes() -> bool:
+    """Whether Serato is open, as `serato_is_running` says, or False where it can't tell."""
+    try:
+        return serato_is_running()
+    except NotImplementedError:
+        return False
+    except (OSError, subprocess.CalledProcessError) as e:
+        logger.warning(f"couldn't tell whether Serato is open, so going ahead: {e}")
+        return False
 
 
 @contextmanager
 def allow_serato_running() -> Generator[None]:
-    """Lets saves inside the block write while Serato is open, rather than raise `SeratoRunningError`.
+    """Lets loads, saves, and `Library`'s methods inside the block go ahead while Serato is open, without warning.
 
-    For a file Serato doesn't write over, or a change you'll redo in Serato. Covers only this thread's saves.
+    For a file Serato doesn't write over, or a change you'll redo in Serato. Covers only this thread's.
     """
     token = _scope.set(_CheckScope(allowed=True))
     try:
@@ -98,10 +114,10 @@ def allow_serato_running() -> Generator[None]:
 
 @contextmanager
 def serato_checked_once() -> Generator[None]:
-    """Checks for Serato only at the block's first save (or `check_serato_closed()`), rather than at each one.
+    """Lists the processes only at the block's first check, and gives its answer to every other check in the block.
 
-    For a run of saves, each of which would otherwise list the processes. A block inside another shares its check.
-    `Library.save()` and `Library.batch()` use one.
+    For a run of loads or saves, each of which would otherwise list the processes. A block inside another shares its
+    answer. `Library` and the USB export use one wherever they load or save many files.
     """
     if _scope.get() is not None:
         yield

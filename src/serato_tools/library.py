@@ -121,9 +121,10 @@ class Library:
     Each file is parsed the first time it's needed, then kept, so many changes in a row don't re-parse the library.
     Keep one Library per library folder: another copy's save would overwrite this one's changes, and the reverse.
 
-    While Serato is open, its methods that change files raise `SeratoRunningError` before changing any, and `save()`
-    before writing any, since Serato saves its library over them when it closes (see `serato_tools.utils.serato_process`
-    to save anyway).
+    Serato saves its library when it closes, over any change saved while it was open. So while it's open, loading a file
+    warns, `save()` skips each file with a warning, keeping its changes, and the methods that rename, delete, or tag
+    track files raise `SeratoRunningError` before changing anything (see `serato_tools.utils.serato_process` to go ahead
+    anyway).
     """
 
     STEMS_CRATE_NAME = "Stems"
@@ -167,17 +168,21 @@ class Library:
     def database(self) -> DatabaseV2:
         if self._database is not None:
             return self._database
-        return DatabaseV2(self.serato_dir / DatabaseV2.FILENAME)
+        with serato_checked_once():
+            return DatabaseV2(self.serato_dir / DatabaseV2.FILENAME)
 
     @cached_property
     def crates(self) -> list[Crate]:
         """The library's crates, from its `Subcrates` folder."""
-        return list(map(Crate, self._get_crate_files(Crate)))
+        # checking for Serato once for them all, rather than once per crate
+        with serato_checked_once():
+            return list(map(Crate, self._get_crate_files(Crate)))
 
     @cached_property
     def smart_crates(self) -> list[SmartCrate]:
         """The library's smart crates, from its `SmartCrates` folder."""
-        return list(map(SmartCrate, self._get_crate_files(SmartCrate)))
+        with serato_checked_once():
+            return list(map(SmartCrate, self._get_crate_files(SmartCrate)))
 
     @cached_property
     def stems_crate(self) -> Crate | None:
@@ -291,8 +296,8 @@ class Library:
         class's own methods. Each parsed file is serialized once, to check it and to write it if it changed, so call this
         once, after all of the changes.
 
-        Raises `SeratoRunningError` while Serato is open, before writing any file, if any has changed; it checks once,
-        however many it writes.
+        While Serato is open, it writes none, warning with `SeratoRunningWarning` for each changed file, which keeps its
+        changes to save once Serato is closed. It checks for Serato once, however many files it writes.
         """
         saved: list[Path] = []
         with serato_checked_once():
