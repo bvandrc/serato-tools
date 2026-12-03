@@ -746,7 +746,8 @@ class SeratoBinFile:
 
     def get_track_relpaths(self) -> list[str]:
         """Each track's path as Serato stores it: with no drive, `/`-separated (see `get_abspath` for a file's)."""
-        return [t.relpath for t in self.get_tracks()]
+        # from just each track's path, rather than a Track per entry, which costs far more on a large library
+        return [self._get_track_relpath(value) for _, value in self._entry_lists(SeratoBinFile.Fields.TRACK)]
 
     def get_track_abspaths(self) -> list[Path]:
         """Each track file's absolute path, as `get_abspath` gives it."""
@@ -794,7 +795,9 @@ class SeratoBinFile:
         Paths match whatever their case or Unicode normalization, as `modify_tracks` matches its `files`.
         """
         relpaths = {path_match_key(self.get_relative_path(f)) for f in filepaths}
-        return self.filter_tracks(lambda track: path_match_key(track.relpath) not in relpaths)
+        return self._filter_entry_lists(
+            SeratoBinFile.Fields.TRACK, lambda value: path_match_key(self._get_track_relpath(value)) not in relpaths
+        )
 
     def remove_duplicates(self) -> bool:
         """Removes every repeat of an earlier track's path, and returns whether any were removed.
@@ -884,7 +887,7 @@ class SeratoBinFile:
                 if (
                     track_matcher
                     and field == SeratoBinFile.Fields.TRACK
-                    and not re.search(track_matcher, self._get_track(value).relpath, re.IGNORECASE)
+                    and not re.search(track_matcher, self._get_track_relpath(value), re.IGNORECASE)
                 ):
                     continue
                 named: list[SeratoBinFile.EntryFull] = []

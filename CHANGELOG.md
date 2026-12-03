@@ -11,7 +11,8 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Database / Crates
 
-- **Performance:** `remove_duplicates` is about 15 times faster.
+- **Performance:** `get_track_relpaths`, `remove_tracks`, and `remove_duplicates` are 10 to 25 times faster.
+  - `get_entries` given a `track_matcher` is about 5 times faster, and a crate's `add_tracks` faster too.
 
 ## [7.0.0] - 2026-12-02
 
