@@ -378,16 +378,14 @@ class TrackBeatgrid(SeratoGeobTag):
 def main():
     """Prints a track's beatgrid markers, or with `--analyze`, analyzes the track and writes a new grid."""
     # ruff: disable[PLC0415, T201]
-    import argparse
-
-    from serato_tools.utils.cli import open_tag_file_or_data
+    from serato_tools.utils.cli import ArgumentParser, open_tag_file_or_data
 
     @dataclass
     class Args:
         file: Path
         analyze: bool
 
-    parser = argparse.ArgumentParser()
+    parser = ArgumentParser()
     parser.add_argument("file", type=Path)
     parser.add_argument("-a", "--analyze", action="store_true", help="Analyze dynamic beatgrid and write to file")
     args = Args(**vars(parser.parse_args()))
@@ -407,13 +405,13 @@ def main():
 def main_analyze():
     """The `serato_analyze_beatgrid` CLI: analyzes a track's audio and writes a new beatgrid to its tags."""
     # ruff: disable[PLC0415]
-    import argparse
+    from serato_tools.utils.cli import ArgumentParser
 
     @dataclass
     class Args:
         file: Path
 
-    parser = argparse.ArgumentParser()
+    parser = ArgumentParser()
     parser.add_argument("file", type=Path)
     args = Args(**vars(parser.parse_args()))
     tags = TrackBeatgrid(args.file)
