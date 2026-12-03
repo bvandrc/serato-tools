@@ -632,8 +632,9 @@ def _orphaned_stems_files(folder: Path) -> list[Path]:
 def main():
     """The `serato_library` CLI: finds, or deletes, the stems files whose track is gone."""
     # ruff: disable[PLC0415, T201]
-    import argparse
     import sys
+
+    from serato_tools.utils.cli import ArgumentParser
 
     @dataclass
     class Args:
@@ -641,7 +642,7 @@ def main():
         find_orphaned_stems: bool
         delete_orphaned_stems: bool
 
-    parser = argparse.ArgumentParser()
+    parser = ArgumentParser()
     parser.add_argument(
         "-s",
         "--source",
@@ -652,12 +653,12 @@ def main():
     )
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument(
-        "--find-orphaned-stems",
+        "--find_orphaned_stems",
         action="store_true",
         help="List the stems files whose track is gone, in the folders of the library's tracks",
     )
     action.add_argument(
-        "--delete-orphaned-stems",
+        "--delete_orphaned_stems",
         action="store_true",
         help="Delete the stems files whose track is gone, in the folders of the library's tracks, listing each",
     )
