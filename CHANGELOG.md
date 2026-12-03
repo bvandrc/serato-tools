@@ -11,10 +11,19 @@ Each release groups its changes by the part of the package they're in. Within ea
   - It checks only on Windows and macOS, where `serato_is_running()` can tell, and only once for a `Library.save()`, a `batch()`, or an export.
   - **Upgrading:** Close Serato first, or save inside `with allow_serato_running():` (from `serato_tools.utils.serato_process`) to save anyway.
 
+### General
+
+- **Feature (CLI):** Every CLI's options take hyphens or underscores between words, either way, such as `--delete_unused_tracks` or `--delete-unused-tracks`.
+
 ### Library
 
 - **Feature:** `Library.find_orphaned_stems_files()` — finds the stems files whose track is gone, such as those Serato leaves behind when a track is renamed outside it.
-  - **Feature (CLI):** `serato_library`, whose `--find-orphaned-stems` lists them, and `--delete-orphaned-stems` deletes them.
+  - **Feature (CLI):** `serato_library`, whose `--find_orphaned_stems` lists them, and `--delete_orphaned_stems` deletes them.
+
+### Database / Crates
+
+- **Performance:** `get_track_relpaths`, `remove_tracks`, and `remove_duplicates` are 10 to 25 times faster.
+  - `get_entries` given a `track_matcher` is about 5 times faster, and a crate's `add_tracks` faster too.
 
 ## [7.0.0] - 2026-12-02
 

@@ -81,7 +81,7 @@ def get_serato_tagdata(tagfile: mutagen.FileType, decode: bool = False):
 
 if __name__ == "__main__":
     # ruff: disable[T201]
-    import argparse
+    from serato_tools.utils.cli import ArgumentParser
 
     @dataclass
     class Args:
@@ -89,7 +89,7 @@ if __name__ == "__main__":
         output_dir: Path | None
         decode: bool
 
-    parser = argparse.ArgumentParser()
+    parser = ArgumentParser()
 
     parser.add_argument("input_file", type=Path)
     parser.add_argument("output_dir", nargs="?", type=Path)

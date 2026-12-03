@@ -58,7 +58,7 @@ class DatabaseV2(SeratoBinFile):
 
 if __name__ == "__main__":
     # ruff: disable[T201]
-    import argparse
+    from serato_tools.utils.cli import ArgumentParser
 
     @dataclass
     class Args:
@@ -66,7 +66,7 @@ if __name__ == "__main__":
         find_missing: bool
         list_corrupt: bool
 
-    parser = argparse.ArgumentParser()
+    parser = ArgumentParser()
     parser.add_argument("file", nargs="?", type=Path, default=DatabaseV2.DEFAULT_FILE)
     parser.add_argument("--find_missing", action="store_true", help="List files that do not exist")
     parser.add_argument("--list_corrupt", action="store_true", help="List tracks Serato marked corrupt, and why")

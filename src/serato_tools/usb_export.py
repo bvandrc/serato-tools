@@ -23,7 +23,7 @@ from serato_tools.pref_files import CollapsedCrates, CrateOrder
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.utils import StrPath, logger
 from serato_tools.utils.bin_file_base import SeratoBinFile
-from serato_tools.utils.cli import expand_drive_letter
+from serato_tools.utils.cli import ArgumentParser, expand_drive_letter
 from serato_tools.utils.files import (
     copy_if_changed,
     files_not_in,
@@ -401,8 +401,6 @@ class _UsbExport:
 
 def main():
     """The `serato_usb_export` CLI: exports the crates matching the patterns given to a drive, under `Tracks`."""
-    # ruff: disable[PLC0415]
-    import argparse
 
     @dataclass
     class Args:
@@ -412,7 +410,7 @@ def main():
         root_crate: str | None
         delete_unused_tracks: bool
 
-    parser = argparse.ArgumentParser()
+    parser = ArgumentParser()
     parser.add_argument(
         "-d",
         "--drive",
@@ -471,7 +469,6 @@ def main():
         dest_root_crate=args.root_crate,
         delete_unused_tracks=args.delete_unused_tracks,
     )
-    # ruff: enable[PLC0415]
 
 
 if __name__ == "__main__":

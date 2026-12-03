@@ -133,13 +133,13 @@ def main():
     have.
     """
     # ruff: disable[PLC0415, T201]
-    import argparse
+    from serato_tools.utils.cli import ArgumentParser
 
     @dataclass
     class Args:
         file: Path | None
 
-    parser = argparse.ArgumentParser()
+    parser = ArgumentParser()
     parser.add_argument(
         "file",
         nargs="?",
