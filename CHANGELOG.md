@@ -13,7 +13,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 ### Database / Crates
 
 - **Feature:** `remove_duplicates` keeps, of a track listed under paths differing in case or Unicode normalization, the entry spelled as its file is, rather than the first.
-- **Performance:** `remove_duplicates` is about 3 times faster.
+- **Performance:** `remove_duplicates` is about 15 times faster.
 
 ## [7.0.0] - 2026-12-02
 

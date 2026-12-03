@@ -731,10 +731,13 @@ class SeratoBinFile:
 
     def _filter_entry_lists(self, field: str, keep: Callable[[EntryList], bool]) -> bool:
         """Removes each top-level entry named `field` whose entry list `keep` returns False for; returns if any were."""
-        removed_indices = {i for i, value in self._entry_lists(field) if not keep(value)}
-        if removed_indices:
-            self._entries = [entry for i, entry in enumerate(self._entries) if i not in removed_indices]
-        return bool(removed_indices)
+        return self._remove_entries({i for i, value in self._entry_lists(field) if not keep(value)})
+
+    def _remove_entries(self, indices: set[int]) -> bool:
+        """Removes the top-level entries at `indices`, in one pass; returns whether there were any."""
+        if indices:
+            self._entries = [entry for i, entry in enumerate(self._entries) if i not in indices]
+        return bool(indices)
 
     def get_tracks(self) -> Generator[Track, None, None]:
         """Each track entry, as a `Track`.
@@ -803,33 +806,39 @@ class SeratoBinFile:
         kept is the first, or, for a track held under more than one spelling, the first spelled as its file is named on
         the drive (the spelling Serato stores) if any is. Only those tracks' folders are listed.
         """
-        # from just each track's path, rather than a Track per entry, which costs far more on a large library
-        spellings: dict[str, list[str]] = {}
-        for _, value in self._entry_lists(SeratoBinFile.Fields.TRACK):
-            relpath = self._get_track_relpath(value)
-            spellings.setdefault(path_match_key(relpath), []).append(relpath)
-
-        finder = SpellingFinder()
+        # each track's path read once, in one pass: finding it scans the track's fields, and a Track per entry costs
+        # far more on a large library
+        tracks: list[tuple[int, str, str]] = []
+        # each track's first path, which is kept unless another spelling of it is its file's
         keep: dict[str, str] = {}
-        for key, relpaths in spellings.items():
-            keep[key] = relpaths[0]
-            # only a track held under another spelling needs its folders listed: a repeat of the same path doesn't
-            if any(relpath != relpaths[0] for relpath in relpaths):
-                on_drive = finder.find(self._track_root, relpaths[0])
-                if on_drive in relpaths:
-                    keep[key] = on_drive
-
-        kept: set[str] = set()
-
-        def keep_track(value: SeratoBinFile.EntryList) -> bool:
+        respelled: set[str] = set()
+        for i, value in self._entry_lists(SeratoBinFile.Fields.TRACK):
             relpath = self._get_track_relpath(value)
             key = path_match_key(relpath)
-            if key in kept or relpath != keep[key]:
-                return False
-            kept.add(key)
-            return True
+            tracks.append((i, relpath, key))
+            if keep.setdefault(key, relpath) != relpath:
+                respelled.add(key)
 
-        return self._filter_entry_lists(SeratoBinFile.Fields.TRACK, keep_track)
+        # only a track held under another spelling needs its folders listed: a repeat of the same path doesn't. Its
+        # spellings are gathered only then, since nearly every track has one
+        if respelled:
+            spellings: dict[str, set[str]] = {key: set() for key in respelled}
+            for _, relpath, key in tracks:
+                if key in spellings:
+                    spellings[key].add(relpath)
+            finder = SpellingFinder()
+            for key, relpaths in spellings.items():
+                if (on_drive := finder.find(self._track_root, keep[key])) in relpaths:
+                    keep[key] = on_drive
+
+        removed: set[int] = set()
+        kept: set[str] = set()
+        for i, relpath, key in tracks:
+            if key in kept or relpath != keep[key]:
+                removed.add(i)
+            else:
+                kept.add(key)
+        return self._remove_entries(removed)
 
     def _get_track_relpath(self, entries: EntryList) -> str:
         """A track entry's path, as its `Track`'s `relpath` reads it, without building the `Track`."""
