@@ -53,7 +53,7 @@ def serato_is_running() -> bool:
 
 @dataclass
 class _CheckScope:
-    """How saves inside an `allow_serato_running()` or `serato_checked_once()` block check for Serato."""
+    """How saves inside an `allow_serato_running()` or `_serato_checked_once()` block check for Serato."""
 
     allowed: bool = False
     # whether the block's first check found Serato open; None until then
@@ -68,7 +68,7 @@ _scope: ContextVar[_CheckScope | None] = ContextVar("serato_check_scope", defaul
 def check_serato_closed():
     """Raises `SeratoRunningError` if Serato is open, as `Library`'s methods that change track files do before starting.
 
-    Passes inside `allow_serato_running()`, and inside `serato_checked_once()` gives the block's first answer again.
+    Passes inside `allow_serato_running()`, and within one of `Library`'s calls gives the call's first answer again.
     Lists the processes otherwise (see `serato_is_running`), except off Windows and macOS, where it can't tell, so
     passes. If the processes can't be listed, it logs a warning and passes, rather than stop every save.
     """
@@ -113,7 +113,7 @@ def allow_serato_running() -> Generator[None]:
 
 
 @contextmanager
-def serato_checked_once() -> Generator[None]:
+def _serato_checked_once() -> Generator[None]:
     """Lists the processes only at the block's first check, and gives its answer to every other check in the block.
 
     For a run of loads or saves, each of which would otherwise list the processes. A block inside another shares its

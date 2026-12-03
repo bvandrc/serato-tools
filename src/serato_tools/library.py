@@ -20,7 +20,12 @@ from serato_tools.utils.bin_file_base import SeratoBinFile, get_track_root
 from serato_tools.utils.crate_base import CrateBase
 from serato_tools.utils.files import path_match_key
 from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR, find_serato_dir
-from serato_tools.utils.serato_process import check_serato_closed, serato_checked_once
+
+# _serato_checked_once is internal to the package: only Library uses it
+from serato_tools.utils.serato_process import (
+    _serato_checked_once,  # pyright: ignore[reportPrivateUsage]
+    check_serato_closed,
+)
 
 if TYPE_CHECKING:
     from serato_tools.db_track_props import DbTrackTags
@@ -108,7 +113,7 @@ def _checks_serato_first[**P, R](method: Callable[P, R]) -> Callable[P, R]:
 
     @functools.wraps(method)
     def checked(*args: P.args, **kwargs: P.kwargs) -> R:
-        with serato_checked_once():
+        with _serato_checked_once():
             check_serato_closed()
             return method(*args, **kwargs)
 
@@ -168,20 +173,20 @@ class Library:
     def database(self) -> DatabaseV2:
         if self._database is not None:
             return self._database
-        with serato_checked_once():
+        with _serato_checked_once():
             return DatabaseV2(self.serato_dir / DatabaseV2.FILENAME)
 
     @cached_property
     def crates(self) -> list[Crate]:
         """The library's crates, from its `Subcrates` folder."""
         # checking for Serato once for them all, rather than once per crate
-        with serato_checked_once():
+        with _serato_checked_once():
             return list(map(Crate, self._get_crate_files(Crate)))
 
     @cached_property
     def smart_crates(self) -> list[SmartCrate]:
         """The library's smart crates, from its `SmartCrates` folder."""
-        with serato_checked_once():
+        with _serato_checked_once():
             return list(map(SmartCrate, self._get_crate_files(SmartCrate)))
 
     @cached_property
@@ -300,7 +305,7 @@ class Library:
         changes to save once Serato is closed. It checks for Serato once, however many files it writes.
         """
         saved: list[Path] = []
-        with serato_checked_once():
+        with _serato_checked_once():
             for file in self._get_parsed_bin_files():
                 # a loop rather than a comprehension, so the save isn't hidden in its filter
                 if file.save():
@@ -319,7 +324,7 @@ class Library:
         Checks that Serato is closed once, at the first method or save that needs it, rather than at each.
         """
         self._batch_depth += 1
-        with serato_checked_once():
+        with _serato_checked_once():
             try:
                 yield
             finally:

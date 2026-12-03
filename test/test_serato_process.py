@@ -9,7 +9,6 @@ from serato_tools.utils.serato_process import (
     SeratoRunningError,
     allow_serato_running,
     check_serato_closed,
-    serato_checked_once,
     serato_is_running,
 )
 
@@ -44,32 +43,8 @@ def test_check_serato_closed_passes_when_it_cant_tell(
 
 def test_allow_serato_running_passes_without_listing_processes(serato_running: mock.Mock):
     serato_running.return_value = True
-    with allow_serato_running(), serato_checked_once():
+    with allow_serato_running():
         check_serato_closed()
     assert serato_running.call_count == 0
     with pytest.raises(SeratoRunningError):
         check_serato_closed()
-
-
-def test_serato_checked_once_lists_processes_at_its_first_check_only(serato_running: mock.Mock):
-    with serato_checked_once():
-        assert serato_running.call_count == 0, "not until a check"
-        check_serato_closed()
-        with serato_checked_once():
-            check_serato_closed()
-        check_serato_closed()
-    assert serato_running.call_count == 1, "once for the block, and the block inside it"
-    check_serato_closed()
-    assert serato_running.call_count == 2, "checked again after the block"
-
-
-def test_serato_checked_once_gives_its_first_answer_to_every_check(serato_running: mock.Mock):
-    serato_running.return_value = True
-    with serato_checked_once():
-        for _ in range(2):
-            with pytest.raises(SeratoRunningError):
-                check_serato_closed()
-        serato_running.return_value = False
-        with pytest.raises(SeratoRunningError):
-            check_serato_closed()
-    assert serato_running.call_count == 1
