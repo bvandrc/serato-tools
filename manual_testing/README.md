@@ -1,6 +1,6 @@
 # Manual checks
 
-Scripts that check what serato_tools assumes Serato does, by having you do something in Serato and then reading what it wrote. Unlike the tests, they need Serato DJ Pro or Lite, and nothing runs them in CI. Run them again after a Serato update, or before changing code that relies on what they check. A new major version needs more than these: [new_serato_version.md](new_serato_version.md) lists the steps for investigating one.
+Scripts that check what serato_tools assumes Serato does, by having you do something in Serato and then reading what it wrote. Unlike the tests, they need Serato DJ Pro or Lite, and nothing runs them in CI. Run them again after a Serato update, or before changing code that relies on what they check. A new major version needs more than these: [new_serato_version.md](new_serato_version.md) lists the steps for investigating one, starting with `backup_serato`, which backs up the library before the upgrade.
 
 Each one is run from the repo root, in the `.venv`, with `python -m manual_testing.<check>`, or in VS Code's terminal, which puts the repo root on `PYTHONPATH`, as `python manual_testing/<check>.py`. It walks you through what to do in Serato, prints a summary to record in [results.md](results.md), and then puts everything back as it was.
 
