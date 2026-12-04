@@ -1,12 +1,13 @@
 """The fixtures every test module can ask for. Helpers that aren't fixtures are in test/helpers/."""
 
+import platform
 from pathlib import Path
 from unittest import mock
 
 import pytest
 
 from serato_tools.crate import Crate
-from serato_tools.utils import serato_process
+from serato_tools.utils import serato_install, serato_process
 
 
 @pytest.fixture(autouse=True)
@@ -16,6 +17,34 @@ def serato_running(monkeypatch: pytest.MonkeyPatch) -> mock.Mock:
     is_running = mock.Mock(return_value=False)
     monkeypatch.setattr(serato_process, "serato_is_running", is_running)
     return is_running
+
+
+@pytest.fixture(autouse=True)
+def running_installs(monkeypatch: pytest.MonkeyPatch) -> mock.Mock:
+    """Stands in for the installs the open Serato could be, which a message looks up once Serato is found open, so no
+    test reads this machine's: none, unknown, unless a test sets its `return_value`."""
+    seratos = mock.Mock(return_value=[])
+    monkeypatch.setattr(serato_process, "get_running_seratos", seratos)
+    return seratos
+
+
+@pytest.fixture
+def on_macos(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    """Runs the test as on macOS, with apps in the folder it returns, and none in the user's own."""
+    monkeypatch.setattr(platform, "system", lambda: "Darwin")
+    apps_dir = tmp_path / "Applications"
+    apps_dir.mkdir()
+    monkeypatch.setattr(serato_install, "_MAC_APP_DIRS", (apps_dir, tmp_path / "missing"))
+    return apps_dir
+
+
+@pytest.fixture
+def on_windows(monkeypatch: pytest.MonkeyPatch) -> mock.Mock:
+    """Runs the test as on Windows, with the installs the mock it returns lists, as the registry lists them."""
+    monkeypatch.setattr(platform, "system", lambda: "Windows")
+    installs = mock.Mock(return_value=[])
+    monkeypatch.setattr(serato_install, "_windows_installs", lambda: iter(installs()))
+    return installs
 
 
 @pytest.fixture
