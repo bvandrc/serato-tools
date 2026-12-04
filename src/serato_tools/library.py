@@ -6,7 +6,7 @@ import os
 import re
 from collections import defaultdict
 from collections.abc import Callable, Collection, Generator, Mapping
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
@@ -14,7 +14,7 @@ from typing import Unpack
 
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
-from serato_tools.db_track_props import DbTrackTags, to_db_values, write_db_track_tags_to_files
+from serato_tools.db_track_props import DbTrackTags, to_db_values, to_rating, write_db_track_tags_to_files
 from serato_tools.shared.bin_file_base import SeratoBinFile, get_track_root
 from serato_tools.shared.crate_base import CrateBase
 from serato_tools.shared.serato_dir import DEFAULT_SERATO_DIR, find_serato_dir
@@ -25,6 +25,10 @@ from serato_tools.shared.serato_process import (
     check_serato_closed,
 )
 from serato_tools.smart_crate import SmartCrate
+from serato_tools.sqlite_library import (
+    _LocationDatabase,  # pyright: ignore[reportPrivateUsage]
+    _RatingChange,  # pyright: ignore[reportPrivateUsage]
+)
 from serato_tools.track import Track
 from serato_tools.utils import StrPath, logger, path_keys
 from serato_tools.utils.files import path_match_key
@@ -46,6 +50,9 @@ class DbTrackTagsResult:
     """Whether the database changed. Inside `batch()`, it's saved when the block ends."""
     files_written: list[Path]
     """The track files whose tags changed, so were written, in the order given."""
+    sqlite_changed: bool = False
+    """Whether Serato 4's library database changed, which only a rating or rating emoji changes. It's written right
+    away, even inside `batch()`."""
 
 
 @dataclass(frozen=True)
@@ -427,6 +434,11 @@ class Library:
         - Every file is written before the database, which is saved once: here, or, inside `batch()`, when it ends.
         - A track that isn't in the database only has its file's tags set, with a warning.
         - See TrackCuesV2.save for `delete_tags_v1`.
+
+        The rating and rating emoji are set in Serato 4's library database instead of `database V2`, which has no field
+        for them: in the home library's location database (`root.sqlite`), which Serato syncs into `master.sqlite` when
+        it next opens. It's written after the files and right away, even inside `batch()`. Without one (Serato 3, which
+        has no rating, or a library on another drive, whose isn't known yet), only the files are set.
         """
         tracks_by_path = path_keys(tracks)
         # converted and checked before any file is written, so a value the database can't hold changes nothing
@@ -437,7 +449,24 @@ class Library:
         for values in db_values.values():
             for field, value in values.items():
                 SeratoBinFile.check_value(field, value)
-        files_written = write_db_track_tags_to_files(tracks_by_path, delete_tags_v1)
+        ratings: dict[str, _RatingChange] = {
+            path_match_key(self.database.get_relative_path(filepath)): rating
+            for filepath, tags in tracks_by_path.items()
+            if (rating := to_rating(tags)) is not None
+        }
+        # opened before any file is written, so an untested version changes nothing
+        location_file = _LocationDatabase.get_file(self.track_root) if ratings else None
+        with _LocationDatabase(location_file) if location_file is not None else nullcontext() as location_db:
+            files_written = write_db_track_tags_to_files(tracks_by_path, delete_tags_v1)
+            sqlite_changed = self._set_ratings(location_db, ratings, tracks_by_path)
+        # only the tracks with a value database V2 holds, so a rating alone doesn't warn of a track missing from it
+        tracks_by_path = {
+            filepath: tags
+            for filepath, tags in tracks_by_path.items()
+            if db_values[path_match_key(self.database.get_relative_path(filepath))]
+        }
+        if not tracks_by_path:
+            return DbTrackTagsResult(database_changed=False, files_written=files_written, sqlite_changed=sqlite_changed)
 
         found: set[str] = set()
 
@@ -455,7 +484,26 @@ class Library:
                 logger.warning(f"track isn't in the database, so only its file's tags were set: {filepath}")
         if changed:
             self._save_unless_batching(self.database)
-        return DbTrackTagsResult(database_changed=changed, files_written=files_written)
+        return DbTrackTagsResult(database_changed=changed, files_written=files_written, sqlite_changed=sqlite_changed)
+
+    def _set_ratings(
+        self, location_db: _LocationDatabase | None, ratings: dict[str, _RatingChange], tracks: Mapping[Path, object]
+    ) -> bool:
+        """Sets the ratings in Serato 4's library database, if it has one, and returns whether it changed, warning of a
+        track it doesn't hold."""
+        if not ratings:
+            return False
+        if location_db is None:
+            logger.info("no Serato 4 library database for this library, so ratings were set only in the track files")
+            return False
+        changed, found = location_db.set_ratings(ratings)
+        for filepath in tracks:
+            key = path_match_key(self.database.get_relative_path(filepath))
+            if key in ratings and key not in found:
+                logger.warning(
+                    f"track isn't in Serato 4's library database, so its rating was set only in its file: {filepath}"
+                )
+        return changed
 
     @_checks_serato_first
     def delete_analysis(self, filepaths: Collection[StrPath], include_locked: bool = False) -> DeleteAnalysisResult:
