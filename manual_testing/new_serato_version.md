@@ -1,6 +1,6 @@
 # Investigating a new Serato version
 
-Steps for finding what a new Serato DJ version changes in the files serato-tools reads and writes. Record what each step finds in the version's investigation file (`serato_v<major>.md`, beside this one), in a PR into its feature branch (`serato-v<major>`).
+Steps for finding what a new Serato DJ version changes in the files serato-tools reads and writes. Record what each step finds in the version's findings file (`serato_v<major>_findings.md`, beside this one), in a PR into its feature branch (`serato-v<major>`).
 
 ## 1. Before upgrading
 
