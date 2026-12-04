@@ -8,6 +8,7 @@ import json
 import os
 import platform
 import sqlite3
+from contextlib import closing
 from dataclasses import dataclass, field
 from enum import IntEnum, StrEnum, unique
 from pathlib import Path
@@ -197,15 +198,12 @@ class SqliteLibrary:
         if not self._filepath.is_file():
             raise FileNotFoundError(f"no Serato library database: {self._filepath}")
         # mode=ro: never writes, not even to make the file if it's gone
-        connection = sqlite3.connect(f"{self._filepath.resolve().as_uri()}?mode=ro", uri=True)
-        try:
+        with closing(sqlite3.connect(f"{self._filepath.resolve().as_uri()}?mode=ro", uri=True)) as connection:
             connection.row_factory = sqlite3.Row
             version = connection.execute("PRAGMA user_version").fetchone()[0]
             if version not in self.TESTED_VERSIONS:
                 raise ValueError(f"untested library database version {version}: {self._filepath}")
             self._read(connection)
-        finally:
-            connection.close()
 
     @property
     def filepath(self) -> Path:
@@ -246,7 +244,7 @@ class SqliteLibrary:
         for row in rows:
             children.setdefault(row["parent_id"], []).append(row)
 
-        def make(row: sqlite3.Row, parents: list[str]) -> SqliteCrate:
+        def build_crate(row: sqlite3.Row, parents: list[str]) -> SqliteCrate:
             is_smart = row["type"] == self._ContainerType.SMART_CRATE
             name = self._crate_name(row)
             separator = SmartCrate.SUBCRATE_SEPARATOR if is_smart else Crate.SUBCRATE_SEPARATOR
@@ -260,27 +258,25 @@ class SqliteLibrary:
                 rules=rules.get(row["id"]) if is_smart else None,
             )
 
-        def walk(parent_id: int, parents: list[str]) -> list[SqliteCrate]:
+        def build_crates_under(parent_id: int, parents: list[str]) -> list[SqliteCrate]:
             # each crate, then its subcrates, as the sidebar lists them
             crates: list[SqliteCrate] = []
             for row in children.get(parent_id, []):
                 if row["type"] in (self._ContainerType.CRATE, self._ContainerType.SMART_CRATE):
-                    crates.append(make(row, parents))
-                    crates += walk(row["id"], [*parents, self._crate_name(row)])
+                    crates.append(build_crate(row, parents))
+                    crates += build_crates_under(row["id"], [*parents, self._crate_name(row)])
             return crates
 
-        def space_root(space: str) -> int | None:
-            # the space's root, which its top-level crates are in
-            return next(
+        def space_crates(space: str) -> list[SqliteCrate]:
+            # the crates under the space's root, none if it has none
+            root = next(
                 (row["id"] for row in rows if row["space"] == space and row["type"] == self._ContainerType.SPACE_ROOT),
                 None,
             )
+            return build_crates_under(root, []) if root is not None else []
 
-        library_root = space_root(self._Space.LIBRARY)
-        self.crates: list[SqliteCrate] = walk(library_root, []) if library_root is not None else []
-        stems_root = space_root(self._Space.STEMS)
-        stems = walk(stems_root, []) if stems_root is not None else []
-        self.stems_crate: SqliteCrate | None = stems[0] if stems else None
+        self.crates: list[SqliteCrate] = space_crates(self._Space.LIBRARY)
+        self.stems_crate: SqliteCrate | None = next(iter(space_crates(self._Space.STEMS)), None)
 
     @classmethod
     def _crate_name(cls, row: sqlite3.Row) -> str:

@@ -21,6 +21,12 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Feature:** `TrackColors` is in `serato_tools.utils.track_colors`, since is used by both the v2 database and the SQLite library.
   - **Feature:** `TrackColors.as_int` and `TrackColors.from_int` convert a color to and from the 0xRRGGBB int the database and the SQLite library store.
 
+### Track Rating
+
+- **Feature:** `TrackRating` (`serato_tools.track_rating`) — reads and sets a track's rating (0 to 5 stars) and rating emoji in the file's tags. `Track.rating` parses it with the other tags.
+  - NOTE: currently only shown once the track is loaded, since it's set only in the track file, not in the library database (feature request: [#369](https://github.com/bvandrc/serato-tools/issues/369)).
+  - NOTE: Serato 3 has no ratings.
+
 ### Track Text Frames
 
 - **Feature:** `TrackTextFrames.Fields.LENGTH`, the track's length in ms (`TLEN`), which Serato 4 writes.
