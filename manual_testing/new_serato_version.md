@@ -1,6 +1,6 @@
 # Investigating a new Serato version
 
-Steps for finding what a new Serato DJ version changes in the files serato-tools reads and writes. Record what each step finds in the version's findings file (`serato_v<major>_findings.md`, beside this one), in a PR into its feature branch (`serato-v<major>`). Give each finding an action, marked ➖ none, 🟥 must do (something breaks without it), 🔲 to do (optional, or not yet known to break anything), or ✅ done, so that any worth fixing in the code can be fixed before going on to the next step.
+Steps for finding what a new Serato DJ version changes in the files serato-tools reads and writes. Record what each step finds in the version's findings file (`serato_v<major>_findings.md`, beside this one), in a PR into its feature branch (`serato-v<major>`). Give each finding an action, marked ➖ none, 🟥 must do (something breaks without it), 🔲 to do (optional, or not yet known to break anything), or ✅ done, so that any worth fixing in the code can be fixed before going on to the next step, in the same PR as the step's findings.
 
 Serato may still write files after its window closes, so after closing it, wait until its processes (and any helper process beside it) have exited and its log in `_Serato_/Logs` has ended before reading what it wrote, and run serato-tools' changes only then too.
 
