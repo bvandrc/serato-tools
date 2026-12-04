@@ -193,6 +193,7 @@ class SeratoBinFile:
         CORRUPT = "bcrt"
         CORRUPT_REASON = "tcor"
         MISSING = "bmis"
+        # NOTE: Serato 4 removes it from every track, and doesn't write it
         HAS_STEMS = "bstm"
         # set on the last played track only
         PLAYED = "bply"

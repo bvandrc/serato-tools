@@ -128,6 +128,8 @@ class TrackTextFrames(ID3FileTag):
         BPM = "TBPM"
         TRACK_NUMBER = "TRCK"
         DISC_NUMBER = "TPOS"
+        # in ms, which Serato 4 writes from the audio, and the database as text (`02:38.12`)
+        LENGTH = "TLEN"
         # the comment Serato shows and writes, rather than a single frame: see `get` and `set`
         COMMENT = "COMM"
 
