@@ -25,6 +25,10 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** `TrackTextFrames.Fields.LENGTH`, the track's length in ms (`TLEN`), which Serato 4 writes.
 
+### Pref Files
+
+- **Docs:** `CollapsedCrates` says that only Serato 3 reads `collapsed.pref`, since Serato 4 keeps collapsed crates in its own library database.
+
 ## [7.1.0] - 2026-12-03
 
 ### General

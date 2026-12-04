@@ -166,8 +166,15 @@ class SqliteLibrary:
     """The library on this computer."""
     TESTED_VERSIONS = frozenset({202})
     """The database's schema versions (`PRAGMA user_version`) it's been checked against."""
-    # the space whose crates are the user's own, and the one the Stems crate is in
-    _LIBRARY_SPACE, _STEMS_SPACE = "Serato Library", "Stems"
+
+    @unique
+    class _Space(StrEnum):
+        """A space a crate is in (the `space` table's `name`), of those read."""
+
+        # the user's own crates
+        LIBRARY = "Serato Library"
+        # the Stems crate
+        STEMS = "Stems"
 
     @unique
     class _ContainerType(IntEnum):
@@ -269,9 +276,9 @@ class SqliteLibrary:
                 None,
             )
 
-        library_root = space_root(self._LIBRARY_SPACE)
+        library_root = space_root(self._Space.LIBRARY)
         self.crates: list[SqliteCrate] = walk(library_root, []) if library_root is not None else []
-        stems_root = space_root(self._STEMS_SPACE)
+        stems_root = space_root(self._Space.STEMS)
         stems = walk(stems_root, []) if stems_root is not None else []
         self.stems_crate: SqliteCrate | None = stems[0] if stems else None
 
