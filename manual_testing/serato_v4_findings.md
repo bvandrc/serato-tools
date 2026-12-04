@@ -130,7 +130,9 @@ The library's own test tracks were loaded rather than copies of them, and compar
 
     It leaves the file's value as it is.
   - **Another email:** a `POPM` with Windows' email (`Windows Media Player 9 Series`) is read too: 196 showed 4 stars, as 0.8.
-  - 🔲 **Action:** support reading and setting the rating, writing Serato's own 5 values. It would be a tag class of its own, since `POPM` isn't a text frame (`TrackTextFrames` takes only those). With no `database V2` field, Serato 4 shows a rating set in the file only once the track is loaded, unless serato-tools writes the SQLite library too (step 2's action). `SqliteLibrary` already reads Serato 4's (`SqliteTrack.Fields.RATING`).
+    - ⏸️ **Action:** `TrackRating` reads only Serato's own frame. Which wins when a file has both, and whether Serato reads other apps' ratings: [#367](https://github.com/bvandrc/serato-tools/issues/367).
+  - ✅ **Action:** `TrackRating` (`track_rating.py`), a tag class of its own since `POPM` isn't a text frame, reads the rating as Serato shows it and sets it, writing Serato's own 5 values. `Track.rating` parses it with the other tags. `SqliteLibrary` reads Serato 4's (`SqliteTrack.Fields.RATING`).
+  - 🔲 **Action:** with no `database V2` field, Serato 4 shows a rating set in the file only once the track is loaded. Writing the SQLite library too would show it at once (step 2's action).
   - ⏸️ **Action:** find where Serato 4 keeps the rating and emoji in each other file type, since only an MP3 was tested: noted on [#69](https://github.com/bvandrc/serato-tools/issues/69), which adds support for them.
 - **Rating emoji:** a track's rating can be shown with an emoji other than a star, chosen per track. Setting 😀 on a 3-star track wrote:
   - a `TXXX:Serato Rating Emoji` frame in the MP3, holding the emoji as UTF-8 text, and kept `POPM` as it was;
@@ -138,7 +140,7 @@ The library's own test tracks were loaded rather than copies of them, and compar
   - nothing to `database V2` or the crates, which weren't exported.
 
   Choosing the star again writes `★` to both, rather than removing the frame. A `TXXX:Serato Rating Emoji` set by another tool is read on adding the track and on loading it, as the rating is: 🔥 showed as 3 fire emojis.
-  - 🔲 **Action:** support reading and setting it with the rating. `SqliteLibrary` already reads Serato 4's (`SqliteTrack.Fields.RATING_EMOJI`).
+  - ✅ **Action:** `TrackRating` reads and sets it too (`get_emoji` / `set_emoji`). `SqliteLibrary` reads Serato 4's (`SqliteTrack.Fields.RATING_EMOJI`).
 
 ## 5. Stems
 
