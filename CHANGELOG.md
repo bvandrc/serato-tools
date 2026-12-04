@@ -26,8 +26,9 @@ serato-tools needs few changes to work with Serato 4, so this release is mainly 
 
 ### Track Rating
 
+- **Feature:** `Library.set_db_track_tags` sets a track's `rating`, 0 to 5 stars, and `rating_emoji`, in its file and in Serato 4's library database, so Serato 4 shows them right away.
+  - **Feature:** `DbTrackTagsResult.sqlite_changed` says whether Serato 4's library database changed.
 - **Feature:** `TrackRating` (`serato_tools.track_rating`) — reads and sets a track's rating (0 to 5 stars) and rating emoji in the file's tags. `Track.rating` parses it with the other tags.
-  - NOTE: currently only shown once the track is loaded, since it's set only in the track file, not in the library database (feature request: [#369](https://github.com/bvandrc/serato-tools/issues/369)).
   - NOTE: Serato 3 has no ratings.
 
 ### Track Text Frames

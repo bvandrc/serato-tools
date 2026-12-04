@@ -1,6 +1,8 @@
 """The track values that live both in a track file's tags and in the library database: how each is written to the file,
 and converted to the database's form.
 
+The rating and its emoji are in Serato 4's library database rather than `database V2`, which has no field for them.
+
 Needs the `track_tags` extra (mutagen). Only ID3 files (.mp3, .aiff, .aif) are currently supported.
 """
 
@@ -34,11 +36,16 @@ class DbTrackTags(TypedDict, total=False):
     track_number: int
     disc_number: int
     comment: str
+    rating: int
+    """0 to 5 stars, 0 clearing it: in Serato 4's library database, not `database V2`."""
+    rating_emoji: str
+    """The emoji Serato 4 shows the rating with, `""` for a star: in Serato 4's library database, not `database V2`."""
 
 
 @dataclass(frozen=True)
 class _DbTrackProp[T]:
-    db_field: DatabaseV2.Fields
+    # None for a value database V2 has no field for, which only Serato 4's library database holds
+    db_field: DatabaseV2.Fields | None
     # the type DbTrackTags gives the value
     value_type: type[T]
     to_db_val: Callable[[T], SeratoBinFile.BasicValue]
@@ -100,6 +107,8 @@ _DB_TRACK_PROPS: Mapping[str, _DbTrackProp] = {
     "track_number": _int_prop(TrackTextFrames.Fields.TRACK_NUMBER),
     "disc_number": _int_prop(TrackTextFrames.Fields.DISC_NUMBER),
     "comment": _text_prop(TrackTextFrames.Fields.COMMENT),
+    "rating": _DbTrackProp(None, int, lambda stars: stars, lambda track, stars: track.rating.set_stars(stars)),
+    "rating_emoji": _DbTrackProp(None, str, lambda emoji: emoji, lambda track, emoji: track.rating.set_emoji(emoji)),
 }
 assert set(_DB_TRACK_PROPS) == DbTrackTags.__optional_keys__, "every DbTrackTags key needs a property, and only those"
 
@@ -123,7 +132,7 @@ def write_db_track_tags_to_files(tracks: Mapping[Path, DbTrackTags], delete_tags
     for filepath, tags in tracks.items():
         if not tags:
             continue
-        # every property lives in Serato Markers2 or a text frame, so parse only those
+        # every property lives in Serato Markers2, a text frame, or the rating's frames, so parse only those
         track = Track(filepath, cues_v1=False, beatgrid=False, autotags=False, gain=False)
         for key, value in tags.items():
             _DB_TRACK_PROPS[key].write(track, value)
@@ -141,8 +150,31 @@ def to_db_values(tags: DbTrackTags) -> dict[DatabaseV2.Fields, SeratoBinFile.Bas
     db_values: dict[DatabaseV2.Fields, SeratoBinFile.BasicValue] = {}
     for key, value in tags.items():
         prop = _DB_TRACK_PROPS[key]
-        # a bool is an int, but True isn't a track number
-        if prop.value_type is int and isinstance(value, bool):
-            raise DataTypeError(value, int, key)
-        db_values[prop.db_field] = prop.to_db_val(expect_type(value, prop.value_type, key))
+        checked = _check_value(key, value)
+        if prop.db_field is not None:
+            db_values[prop.db_field] = prop.to_db_val(checked)
     return db_values
+
+
+def to_rating(tags: DbTrackTags) -> tuple[int | None, str | None] | None:
+    """The stars and emoji `tags` sets, each None if it's left out, or None if it sets neither: the values Serato 4's
+    library database holds. Raises as `to_db_values` does, and ValueError for stars outside 0 to 5."""
+    stars, emoji = tags.get("rating"), tags.get("rating_emoji")
+    if stars is None and emoji is None:
+        return None
+    if stars is not None:
+        _check_value("rating", stars)
+        if not 0 <= stars <= 5:
+            raise ValueError(f"a rating is 0 to 5 stars, not {stars!r}")
+    if emoji is not None:
+        _check_value("rating_emoji", emoji)
+    return stars, emoji
+
+
+def _check_value(key: str, value: object) -> object:
+    """`value`, checked as the type DbTrackTags gives `key`; raises DataTypeError if it isn't one."""
+    value_type = _DB_TRACK_PROPS[key].value_type
+    # a bool is an int, but True isn't a track number
+    if value_type is int and isinstance(value, bool):
+        raise DataTypeError(value, int, key)
+    return expect_type(value, value_type, key)
