@@ -187,7 +187,8 @@ class SeratoBinFile:
         # when the track was added, as a Unix timestamp
         DATE_ADDED_U = "uadd"
         PLAY_COUNT = "utpc"
-        # the track color, as 0xRRGGBB: the same color as the track's tags, so a TrackCuesV2.TrackColors value as an int
+        # the track color, as 0xRRGGBB: the same color as the track's tags, as a `TrackColors` value's `as_int`
+        # (`serato_tools.utils.track_colors`)
         COLOR = "ulbl"
         BEATGRID_LOCKED = "bbgl"
         CORRUPT = "bcrt"

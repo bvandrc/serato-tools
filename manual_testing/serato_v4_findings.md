@@ -36,7 +36,13 @@ Serato 4 keeps its library in SQLite, and writes `database V2` and the crates fr
   - `%LOCALAPPDATA%\Serato\Library\master.sqlite` and `root.sqlite`, the new library, each with 12,518 assets, 117 crates' metadata, smart crate rules, and, in `master.sqlite`, the history (948 sessions). `root.sqlite` has `last_seen_dbv2_library` and `dbv2_status` tables, so it may track changes made to `database V2`.
   - `%LOCALAPPDATA%\Serato\Library\Backups\`, a zip of each.
   - `_Serato_\DBV2-legacy.zip` and `_Serato_\Export Backups\backup-<time>.zip`: each the old `database V2` and crates, as they were.
-  - 🔲 **Action:** parse the SQLite library (its tracks, crates, smart crate rules, and history), whichever library serato-tools writes, to read what only it holds, such as rating.
+  - **In `master.sqlite`:**
+    - **Tracks:** one `asset` row each, with a column for each value. Paths (`portable_id`) and colors are stored as in `database V2`, and on this library, both list the same 12,534 tracks.
+    - **Crates:** crates and smart crates are `container` rows (type 1 and 2), nested by `parent_id` under a root for each space (type 0: Serato Library, Stems, Prepare, and each streaming service). `list_order` is the sidebar's order, crates and smart crates mixed, and Serato 4 can put a smart crate inside a regular crate.
+    - **A smart crate's name** ends in U+105E8A and its location's UUID (`Mashups􅺊9e5d…`), which Serato doesn't show.
+    - **Each crate's tracks** are in `container_asset`, a smart crate's too, as its rules last found them. On this library, each crate's are its exported file's, in the same order.
+    - **Its exported file** is named in `dj_container_metadata` (`Bass%%DnB.crate`, and `House & Techno≫≫Clubby Tech House.scrate` for a smart crate inside a crate).
+  - ✅ **Action:** `SqliteLibrary` (`sqlite_library.py`) reads `master.sqlite`'s tracks and crates, and the `serato_sqlite_library` CLI prints them. Track colors are stored as in `database V2`, so `TrackColors` moved to `utils/track_colors.py`, which needs no extra, with `as_int` / `from_int` for that form. Not the history, which serato-tools doesn't read for Serato 3 either.
 - **`database V2`:** same version (`2.0/Serato Scratch LIVE Database`), and it still parses and round-trips byte for byte. Every track was rewritten, in the same order:
   - `bstm` (has stems) was removed from every track;
     - ✅ **Action:** noted in `Fields` that Serato 4 no longer writes `HAS_STEMS`. Nothing in serato-tools reads it.
@@ -121,20 +127,20 @@ The library's own test tracks were loaded rather than copies of them, and compar
 
     It leaves the file's value as it is.
   - **Another email:** a `POPM` with Windows' email (`Windows Media Player 9 Series`) is read too: 196 showed 4 stars, as 0.8.
-  - 🔲 **Action:** support reading and setting the rating, writing Serato's own 5 values. It would be a tag class of its own, since `POPM` isn't a text frame (`TrackTextFrames` takes only those). With no `database V2` field, Serato 4 shows a rating set in the file only once the track is loaded, unless serato-tools writes the SQLite library too (step 2's action).
+  - 🔲 **Action:** support reading and setting the rating, writing Serato's own 5 values. It would be a tag class of its own, since `POPM` isn't a text frame (`TrackTextFrames` takes only those). With no `database V2` field, Serato 4 shows a rating set in the file only once the track is loaded, unless serato-tools writes the SQLite library too (step 2's action). `SqliteLibrary` already reads Serato 4's (`SqliteTrack.Fields.RATING`).
 - **Rating emoji:** a track's rating can be shown with an emoji other than a star, chosen per track. Setting 😀 on a 3-star track wrote:
   - a `TXXX:Serato Rating Emoji` frame in the MP3, holding the emoji as UTF-8 text, and kept `POPM` as it was;
   - the emoji to the SQLite library's `asset.emoji` column, which is empty for a track never given one;
   - nothing to `database V2` or the crates, which weren't exported.
 
   Choosing the star again writes `★` to both, rather than removing the frame. A `TXXX:Serato Rating Emoji` set by another tool is read on adding the track and on loading it, as the rating is: 🔥 showed as 3 fire emojis.
-  - 🔲 **Action:** support reading and setting it with the rating.
+  - 🔲 **Action:** support reading and setting it with the rating. `SqliteLibrary` already reads Serato 4's (`SqliteTrack.Fields.RATING_EMOJI`).
 
 ## 5. Stems
 
 - **Loading:** loading the stems test track (People Under The Stairs - Acid Raindrops) changed neither it nor its stems file (`.1.2.serato-stems`). The Stems crate is byte for byte the old version's, but its line in `neworder.pref` was removed (step 2).
   - ➖ **Action:** none.
-- **How Serato 4 knows a track has stems:** not by `bstm`, which it removed (step 2).
+- **How Serato 4 knows a track has stems:** not by `bstm`, which it removed (step 2). Its Stems crate is a smart crate in the SQLite library, whose rule is a track's `stems_analyze_state` of at least 1.
   - 🔲 **Action:** find out whether it's by the stems file beside it, by the Stems crate, or both. Serato 3 found them by the file's name alone, and added a loaded track with stems to the crate ([results.md](results.md)'s `check_stems_rename`). Remove each in turn from the stems test track (in a copy of the library) and see whether Serato 4 still shows its stems.
 - **New stems:**
   - 🔲 **Action:** make stems in Serato 4 for a track without any, and see whether the stems file's version (`.1.2`), name, folder, or format changed, and whether it's added to the Stems crate.
