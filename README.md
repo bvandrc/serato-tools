@@ -278,16 +278,25 @@ Avoid `Track.set_track_color` / `set_beatgrid_locked` (or `TrackCuesV2`'s), or `
 
 ### Setting a track's rating
 
-Serato 4 rates tracks from 1 to 5 stars, and can show a track's rating with an emoji other than a star. `TrackRating` sets both in the track file, which Serato reads when the track is loaded, so it shows a rating set here only then. Close Serato first.
+Serato 4 rates tracks from 1 to 5 stars, and can show a track's rating with an emoji other than a star. Both are kept in the track file's tags and in Serato 4's own library database, not in `database V2`. Set them with `Library`, which sets both, so Serato shows them right away. Close Serato first.
+
+```python
+from serato_tools import Library
+
+library = Library()
+library.set_db_track_tags("/Users/Username/Music/Dubstep/Raaket - ILL.mp3", rating=4, rating_emoji="🔥")
+# 0 clears the rating, and "" shows the star again
+library.set_db_track_tags("/Users/Username/Music/Dubstep/Other.mp3", rating=0, rating_emoji="")
+```
+
+For a library on an external drive, they're set only in the files for now, so Serato shows them once each track is loaded. `TrackRating` reads and sets them in a file alone:
 
 ```python
 from serato_tools import TrackRating
 
 rating = TrackRating("/Users/Username/Music/Dubstep/Raaket - ILL.mp3")
 rating.get_stars()  # 0 to 5, 0 if the track has no rating
-rating.set_stars(4)  # 0 clears it
-rating.set_emoji("🔥")  # "" shows the star again
-rating.save()
+rating.get_emoji()  # "" for the star
 ```
 
 Only ID3 files (.mp3, .aiff, .aif) are currently supported.

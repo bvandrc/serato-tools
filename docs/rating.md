@@ -1,6 +1,6 @@
 # Rating
 
-Serato DJ Pro 4 rates tracks from 1 to 5 stars, and can show a track's rating with an emoji other than a star. It keeps both in the track file's tags and in its SQLite library ([serato_4_library.md](serato_4_library.md)), but not in `database V2`, which has no field for them. Found on Serato DJ Pro 4.0.10, Windows 11, with MP3s ([the v4 findings](../manual_testing/serato_v4_findings.md)). `TrackRating` reads and writes the file's.
+Serato DJ Pro 4 rates tracks from 1 to 5 stars, and can show a track's rating with an emoji other than a star. It keeps both in the track file's tags and in its SQLite library ([serato_4_library.md](serato_4_library.md)), but not in `database V2`, which has no field for them. Found on Serato DJ Pro 4.0.10, Windows 11, with MP3s ([the v4 findings](../manual_testing/serato_v4_findings.md)). `TrackRating` reads and writes the file's, and `Library.set_db_track_tags` sets both, for the home library.
 
 ## The stars
 
@@ -32,4 +32,4 @@ In the file, a `TXXX:Serato Rating Emoji` frame holding the emoji as UTF-8 text,
 
 ## Showing a change
 
-Serato shows a rating set in the file only once it reads the file again, when the track is loaded. One set in the home library's `root.sqlite` with Serato closed, raising the track's and the database's `revision`, showed at once ([#369](https://github.com/bvandrc/serato-tools/issues/369)).
+Serato shows a rating set in the file only once it reads the file again, when the track is loaded. One set in the home library's `root.sqlite` with Serato closed, raising the track's and the database's `revision`, showed at once, which is how `Library.set_db_track_tags` sets it ([#369](https://github.com/bvandrc/serato-tools/issues/369)).

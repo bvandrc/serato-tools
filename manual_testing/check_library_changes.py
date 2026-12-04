@@ -51,7 +51,8 @@ RENAMED_TO = "Renamed.mp3"
 NEW_TITLE = "Tags, set by serato-tools"
 
 NUMBERS = {TrackTextFrames.Fields.TRACK_NUMBER, TrackTextFrames.Fields.DISC_NUMBER}
-# a value for each key of DbTrackTags, which Serato shows in the library's columns
+# a value for each key of DbTrackTags, which Serato shows in the library's columns, but the rating and its emoji, which
+# check_rating checks
 DB_TAGS = cast(
     "DbTrackTags",
     {
@@ -64,7 +65,7 @@ DB_TAGS = cast(
         "comment": UTF_16_COMMENT,
     },
 )
-assert DB_TAGS.keys() == DbTrackTags.__optional_keys__, "a value for each key of DbTrackTags"
+assert DB_TAGS.keys() == DbTrackTags.__optional_keys__ - {"rating", "rating_emoji"}, "each key of DbTrackTags"
 
 
 def filenames(file: SeratoBinFile) -> list[str]:

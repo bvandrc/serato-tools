@@ -2,6 +2,13 @@
 
 Each release groups its changes by the part of the package they're in. Within each part, the most significant changes come first, and each **[BREAKING]** one says how to upgrade past it.
 
+## [Unreleased]
+
+### Track Rating
+
+- **Feature:** `Library.set_db_track_tags` sets a track's `rating`, 0 to 5 stars, and `rating_emoji`, in its file and in Serato 4's library database, so Serato 4 shows them right away.
+  - **Feature:** `DbTrackTagsResult.sqlite_changed` says whether Serato 4's library database changed.
+
 ## [8.0.0] - 2026-12-30
 
 **Support for Serato DJ Pro 4**
@@ -937,6 +944,7 @@ serato-tools needs few changes to work with Serato 4, so this release is mainly 
 
 - **Feature:** First release on PyPI, for changing Serato's library database and track metadata.
 
+[Unreleased]: https://github.com/bvandrc/serato-tools/compare/v8.0.0...HEAD
 [8.0.0]: https://github.com/bvandrc/serato-tools/compare/v7.1.0...v8.0.0
 [7.1.0]: https://github.com/bvandrc/serato-tools/compare/v7.0.0...v7.1.0
 [7.0.0]: https://github.com/bvandrc/serato-tools/compare/v6.6.0...v7.0.0
