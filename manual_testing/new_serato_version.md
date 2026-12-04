@@ -6,7 +6,7 @@ Steps for finding what a new Serato DJ version changes in the files serato-tools
 
 The new version's installer or first launch may change the library, so do all of this first, on the old version.
 
-- **Release notes:** list the new features that may need new data (cue kinds, crate options, analysis), to look for later.
+- **Release notes:** add the new version's to [serato_release_notes.md](serato_release_notes.md), and list the new features that may need new data (cue kinds, crate options, analysis), to look for later.
 - **Baseline:**
   - record the Serato version, OS, install path, and process name;
   - make sure every manual check's result in [results.md](results.md) is up to date.
