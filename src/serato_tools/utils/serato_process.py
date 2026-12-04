@@ -1,8 +1,9 @@
 """Whether Serato is open, found in the OS's process list, and the check every save of a library file makes with it.
 
-Serato keeps the library in memory and writes its database, crates, and pref files when it closes, over any changes
-saved to them meanwhile. So while Serato is open, a save of one (`SeratoBinFile.save`, the pref files' `save`) is
-skipped with a `SeratoRunningWarning`, keeping its changes to save once Serato is closed, and loading one warns too.
+Serato keeps the library in memory and writes its database, crates, and pref files over any changes saved to them
+meanwhile: Serato 4 a few seconds after each change made in it, while still open, and Serato 3 when it closes. So while
+Serato is open, a save of one (`SeratoBinFile.save`, the pref files' `save`) is skipped with a `SeratoRunningWarning`,
+keeping its changes to save once Serato is closed, and loading one warns too.
 `Library`'s methods that change track files, and `find_missing`, raise `SeratoRunningError` instead, before changing
 anything. `allow_serato_running()` lets them all go ahead. The USB export doesn't check, since Serato never writes to a
 drive.
@@ -20,7 +21,7 @@ from serato_tools.utils import logger
 
 class SeratoRunningError(RuntimeError):
     """Raised, before changing anything, by an operation that changes the library while Serato is open, which would
-    write over it when it closes."""
+    write over it."""
 
 
 class SeratoRunningWarning(UserWarning):
@@ -28,7 +29,7 @@ class SeratoRunningWarning(UserWarning):
 
 
 def serato_is_running() -> bool:
-    """Whether Serato DJ Pro or Lite is open, which saves its library when it closes, over any changes saved meanwhile.
+    """Whether Serato DJ Pro or Lite is open, which saves its library over any changes saved meanwhile.
 
     It stays True for a few seconds after Serato's window closes, while Serato saves the library, so a script waiting
     for Serato to close should wait until this returns False.
@@ -84,8 +85,8 @@ def check_serato_closed():
             scope.running = running
     if running:
         raise SeratoRunningError(
-            "Serato is open, and saves its library when it closes, over any change made now: close Serato first, or"
-            " work inside serato_tools.utils.serato_process.allow_serato_running() to go ahead anyway"
+            "Serato is open, and saves its library over any change made now: close Serato first, or work inside"
+            " serato_tools.utils.serato_process.allow_serato_running() to go ahead anyway"
         )
 
 

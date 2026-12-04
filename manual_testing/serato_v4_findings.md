@@ -23,9 +23,9 @@ What Serato DJ 4 changes from 3, following [new_serato_version.md](new_serato_ve
 
 Serato 4 keeps its library in SQLite, and writes `database V2` and the crates from it. Its log says that on first launch it imported `database V2` into SQLite, finding duplicate tracks, and then exported it back to `_Serato_`, with the export status set to "Automatic", right after "unique crate columns" was unchecked (no track was loaded). It was checked again on the second launch.
 
-- **Reading `database V2`:** does Serato 4 pick up changes made to `database V2` and the crates, as serato-tools makes them, or does it only export them?
-  - 🟥 **Action:** find out in step 4, first. If it doesn't, serato-tools' library edits are lost at its next export, and serato-tools would have to write the SQLite library instead, or warn that it can't.
-  - 🔲 **Action:** even if it does, decide whether serato-tools should change the SQLite library rather than `database V2` and the crates, since that's what Serato 4 keeps them in.
+- **Reading `database V2`:** Serato 4 picks up changes made to `database V2` and the crates, as serato-tools makes them (step 4).
+  - ✅ **Action:** found out in step 4.
+  - 🔲 **Action:** decide whether serato-tools should change the SQLite library rather than `database V2` and the crates, since that's what Serato 4 keeps them in.
 - **Prompts:** none: it didn't ask to convert or back up the library.
   - ➖ **Action:** none.
 - **Install:** the same path and process name, `C:\Program Files\Serato\Serato DJ Pro\Serato DJ Pro.exe`, now 4.0.10.213, and `serato_is_running()` finds it. It also runs a new helper process, `serato_library_ipc_lock_tool.exe`, beside it, which `serato_is_running()` doesn't look for, but which exits with it.
@@ -84,10 +84,51 @@ The library's own test tracks were loaded rather than copies of them, and compar
 
 ## 4. Database and crates
 
-_Not started._
-
+- **Changes serato-tools makes:** with Serato closed, serato-tools set one track's grouping in `database V2`, added it to a crate, and made a new crate holding it. On opening, Serato 4 showed all three at once, and wrote nothing back: once it and its helper process had exited, and its log ended ("DataStore has stopped"), every file was still byte for byte as serato-tools wrote it. The new crate showed though `neworder.pref` doesn't list it, as in Serato 3.
+  - **How:** `root.sqlite`'s `last_seen_dbv2_library` holds the size and MD5 of each file it last exported or imported (`database V2`, each crate and smart crate, and `neworder.pref`). On opening, a file that differs makes it import `database V2` and the crates again (its log: "DJ library status is now IMPORT_REQUIRED", then "Sync: Updated 5 assets ... Added/Updated 7 container entries"), and `dbv2_status`'s import revision goes up (2 to 224). Its `autosync_disabled` is 0: a setting may turn this off.
+  - **Its own changes:** a track's grouping set in Serato 4, and the track added to crates, were exported to `database V2` and the crates as before.
+  - ➖ **Action:** none: serato-tools' changes reach Serato 4, as long as it's closed when they're made, which `save()` already makes sure of.
+  - ➖ **Action:** none: Serato 4's Library settings have no option to turn off the import, so `autosync_disabled` isn't something a user sets there.
+- **Changes made while it's open:** with Serato 4 open and settled, serato-tools set a track's grouping in `database V2` (inside `allow_serato_running()`). Serato 4 didn't show it, even after switching crates. A grouping then set in Serato 4, on another track, made it export `database V2` from the SQLite library seconds later, while still open, which wrote over serato-tools' change (back to the old grouping, in both). Each later edit exported again ("Dbv2: Exporting DBv2 library", once per edit), and `dbv2_status`'s export revision went from 221 to 230.
+  - ➖ **Action:** none for saving: `save()` already writes nothing while Serato is open, and a change made then is lost, as in Serato 3.
+  - ✅ **Action:** reworded what serato-tools says about it (the `SeratoRunningWarning` and `SeratoRunningError` messages, the docstrings, and `CLAUDE.md`; the README already didn't say when): Serato 4 writes the library over a change a few seconds after its next edit, while still open, not when it closes.
+- **Tracks added in Serato 4:** the same fields as the old version's tracks, but without `sbav`, a 2-byte number every Serato 3 track has (0 or 513), and which Serato 4 kept on them. Perhaps the analysis version: the SQLite library has a `batch_analysis_version` for each track.
+  - ➖ **Action:** none: serato-tools doesn't read `sbav`.
+  - ✅ **Action:** listed `sbav` in `Fields`' comment of unnamed fields, with its guessed meaning.
 - **Streaming tracks:** Serato 4 can add streaming tracks (Spotify, Beatport, Beatsource, TIDAL, ...) to crates, and keeps their cues, loops, and beatgrid with no file ([serato_release_notes.md](serato_release_notes.md)'s 4.0.0, 4.0.4, and 4.0.5).
   - 🔲 **Action:** add some to a crate, set a cue, and find where Serato 4 keeps them: `database V2` and the crate file (and how their paths look), the SQLite library only, or both. Then check that serato-tools' crate, database, and USB export code doesn't break on them, or treat them as missing files.
+- **Rating:** new in Serato 4 ([serato_release_notes.md](serato_release_notes.md)'s 4.0.0), with a Rating column. Serato 4 keeps it in two places, and not in `database V2`, which has no field for it:
+  - the MP3's `POPM` frame, with email `Serato` and count 0;
+  - the SQLite library's `asset.rating` column, which is NULL for a track never rated.
+
+  | Stars | `POPM` rating | `asset.rating` |
+  | --- | --- | --- |
+  | cleared | 0 (the frame is kept) | 0.0 |
+  | 1 | 1 | 0.2 |
+  | 2 | 64 | 0.4 |
+  | 3 | 128 | 0.6 |
+  | 4 | 196 | 0.8 |
+  | 5 | 255 | 1.0 |
+
+  - **Reading other values:** Serato 4 reads a file's `POPM` when the track is added, and when it's loaded, as it does the other tags, but not before. It reads its own 5 values as the table says, and any other as rating / 255 (100 as 0.392), shown as the nearest star count (`asset.rating` × 5, rounded):
+
+    | `POPM` rating | `asset.rating` | Stars shown |
+    | --- | --- | --- |
+    | 30 | 0.118 | 1 |
+    | 100 | 0.392 | 2 |
+    | 160 | 0.627 | 3 |
+    | 230 | 0.902 | 5 |
+
+    It leaves the file's value as it is.
+  - **Another email:** a `POPM` with Windows' email (`Windows Media Player 9 Series`) is read too: 196 showed 4 stars, as 0.8.
+  - 🔲 **Action:** support reading and setting the rating, writing Serato's own 5 values. It would be a tag class of its own, since `POPM` isn't a text frame (`TrackTextFrames` takes only those). With no `database V2` field, Serato 4 shows a rating set in the file only once the track is loaded, unless serato-tools writes the SQLite library too (step 2's action).
+- **Rating emoji:** a track's rating can be shown with an emoji other than a star, chosen per track. Setting 😀 on a 3-star track wrote:
+  - a `TXXX:Serato Rating Emoji` frame in the MP3, holding the emoji as UTF-8 text, and kept `POPM` as it was;
+  - the emoji to the SQLite library's `asset.emoji` column, which is empty for a track never given one;
+  - nothing to `database V2` or the crates, which weren't exported.
+
+  Choosing the star again writes `★` to both, rather than removing the frame. A `TXXX:Serato Rating Emoji` set by another tool is read on adding the track and on loading it, as the rating is: 🔥 showed as 3 fire emojis.
+  - 🔲 **Action:** support reading and setting it with the rating.
 
 ## 5. Stems
 

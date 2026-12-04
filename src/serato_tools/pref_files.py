@@ -29,8 +29,8 @@ class _SeratoPrefFile:
         """Loads the file at `file`, the default library's by default.
 
         Raises FileNotFoundError if it doesn't exist, and ValueError if it isn't UTF-16-BE text. Warns with
-        `SeratoRunningWarning` if Serato is open, which saves its library over the file when it closes, so changing it
-        before then would be lost (see `serato_tools.utils.serato_process`).
+        `SeratoRunningWarning` if Serato is open, which saves its library over the file, so changing it while Serato is
+        open would be lost (see `serato_tools.utils.serato_process`).
         """
         self._filepath = Path(file) if file else self.DEFAULT_FILE
         # read and written in binary, since Serato's \n line endings would be written as \r\n on Windows: one byte that
@@ -47,9 +47,9 @@ class _SeratoPrefFile:
     def save(self, file: StrPath | None = None) -> bool:
         """Writes the file to `file`, or to the path it was loaded from, and returns whether it wrote it.
 
-        While Serato is open, which saves its library over the file when it closes, it writes nothing, keeping the
-        changes to save once Serato is closed, and warns with `SeratoRunningWarning` (see
-        `serato_tools.utils.serato_process` to save anyway).
+        While Serato is open, which saves its library over the file, it writes nothing, keeping the changes to save
+        once Serato is closed, and warns with `SeratoRunningWarning` (see `serato_tools.utils.serato_process` to save
+        anyway).
         """
         path = Path(file) if file else self._filepath
         if warn_if_serato_open_at_save(path):

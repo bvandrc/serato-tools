@@ -2,6 +2,8 @@
 
 Steps for finding what a new Serato DJ version changes in the files serato-tools reads and writes. Record what each step finds in the version's findings file (`serato_v<major>_findings.md`, beside this one), in a PR into its feature branch (`serato-v<major>`). Give each finding an action, marked ➖ none, 🟥 must do (something breaks without it), 🔲 to do (optional, or not yet known to break anything), or ✅ done, so that any worth fixing in the code can be fixed before going on to the next step.
 
+Serato may still write files after its window closes, so after closing it, wait until its processes (and any helper process beside it) have exited and its log in `_Serato_/Logs` has ended before reading what it wrote, and run serato-tools' changes only then too.
+
 ## 1. Before upgrading
 
 The new version's installer or first launch may change the library, so do all of this first, on the old version.
@@ -56,6 +58,7 @@ For the database, crates, and smart crates (bypass the version check in a scratc
 - Are there new or dropped fields, or new smart crate rules? Does each new field's type follow its name's first letter?
 - Were all entries rewritten, or only the ones used? How does a track added in the new version look?
 - Are subcrate names, the Stems crate, and crate folders the same?
+- **Changes serato-tools makes:** with the new version closed, change a track's field in the database, add a track to a crate, and make a new crate, through serato-tools, each on a track the new version hasn't been used to change. Does the new version show each when opened? Once it has exited, are the files still as serato-tools wrote them?
 
 ## 5. Stems
 
