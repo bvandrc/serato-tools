@@ -1,6 +1,6 @@
 # Serato DJ Pro release notes
 
-Each version's new features that may change the files serato-tools reads and writes (track tags, the database, crates, and pref files), from its release notes, to look for when investigating it (see [new_serato_version.md](new_serato_version.md)).
+Each version's new features that may change the files serato-tools reads and writes (track tags, the database, crates, and pref files), from its release notes, to look for when investigating it (see [serato_vNEW_findings.md](serato_vNEW_findings.md)).
 
 ## 4.x
 

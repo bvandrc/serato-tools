@@ -65,7 +65,7 @@ def change_crate_order() -> Change | str:
 def change_collapsed_crates() -> Change | str:
     """Collapses the first expanded crate with subcrates, or expands one if they're all collapsed; or why it can't."""
     # Serato 4 keeps which crates are collapsed in its own library database, so a crate this picks as expanded may
-    # already be collapsed there (serato_v4_findings.md, steps 6 and 7)
+    # already be collapsed there (serato_v4_findings.md, step 6)
     if any(install.major is not None and install.major >= 4 for install in get_installed_seratos()):
         return f"Collapsed crates not checked: Serato 4 doesn't read {CollapsedCrates.FILENAME}"
     # Serato writes it only once a crate is collapsed

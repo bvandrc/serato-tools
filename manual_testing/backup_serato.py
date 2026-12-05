@@ -1,5 +1,5 @@
 """Backs up Serato's library and settings before installing a new Serato version, with a set of test tracks and a
-snapshot of every file, for step 1 of new_serato_version.md.
+snapshot of every file, for step 1 of serato_vNEW_findings.md.
 
 Everything goes in `~/serato-backups/<label>/`, such as `v3`, outside the music folder and off any drive's root, where
 Serato doesn't look for a `_Serato_` folder:
