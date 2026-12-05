@@ -93,6 +93,7 @@ For the database, crates, and smart crates (bypass the version check in a scratc
 - [ ] **Changes made while it's open:** made by serato-tools (inside `allow_serato_running()`), does the new version show them, and when does it write over them? serato-tools' messages say when Serato saves.
 - [ ] **`Library`'s changes:** with the new version closed, `set_db_tracks_tags` (each kind of value), `rename_track_file`, and `remove_track_files`. Does the new version show each, with no track left missing or listed twice?
 - [ ] **`check_path_spellings` manual script:** what it does with a track listed under more than one spelling of its path.
+- [ ] **`check_rating` manual script:** whether the rating and emoji `set_db_track_tags` sets show at once, without loading the track.
 
 ### Findings
 

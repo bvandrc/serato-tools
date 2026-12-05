@@ -9,6 +9,7 @@ from serato_tools.database_v2 import DatabaseV2
 from serato_tools.library import Library
 from serato_tools.pref_files import CollapsedCrates, CrateOrder
 from serato_tools.smart_crate import SmartCrate
+from serato_tools.sqlite_library import SqliteLibrary
 from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR
 
 from manual_testing.helpers.prompts import ask
@@ -16,13 +17,19 @@ from manual_testing.helpers.serato import wait_for_serato
 
 # where Serato keeps a history session file for each time it plays tracks
 HISTORY_SESSIONS_DIR = DEFAULT_SERATO_DIR / "History" / "Sessions"
+# Serato 4's library databases, beside each other: master.sqlite with its WAL files, which hold changes it hasn't
+# written into it yet, and the home library's location database
+SQLITE_DIR = SqliteLibrary.DEFAULT_FILE.parent
+SQLITE_FILES = [
+    SQLITE_DIR / name for name in ("master.sqlite", "master.sqlite-wal", "master.sqlite-shm", "root.sqlite")
+]
 
 
 def library_files() -> list[Path]:
     """The library files a check, or Serato during one, may change.
 
     Includes every smart crate, since Serato saves the paths a smart crate matched, and adds any of them missing from
-    the database back to it.
+    the database back to it, and Serato 4's databases, if it's installed, which it keeps the library in.
     """
     smart_crates_dir = DEFAULT_SERATO_DIR / SmartCrate.LIB_DIR
     return [
@@ -32,6 +39,7 @@ def library_files() -> list[Path]:
         CollapsedCrates.DEFAULT_FILE,
         DEFAULT_SERATO_DIR / "History" / "history.database",
         *(SmartCrate.get_crate_files(smart_crates_dir) if smart_crates_dir.is_dir() else []),
+        *(SQLITE_FILES if SQLITE_DIR.is_dir() else []),
     ]
 
 

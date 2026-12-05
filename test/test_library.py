@@ -15,6 +15,7 @@ from serato_tools.library import Library, open_crate_file, split_crate_name
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.track import Track
 from serato_tools.track_cues_v2 import TrackCuesV2
+from serato_tools.track_rating import TrackRating
 from serato_tools.track_text_frames import TrackTextFrames
 from serato_tools.utils.bin_file_base import DataTypeError, SeratoBinFile
 from serato_tools.utils.files import path_match_key
@@ -24,6 +25,7 @@ from serato_tools.utils.track_tags import GeobKeys
 
 from test.helpers.bin_files import LibraryFolders, home_relpath
 from test.helpers.files import mock_files
+from test.helpers.sqlite_library import RootSqlite
 from test.helpers.track_tags import copy_mp3, copy_mp3_without_cues, has_tags_v1
 
 if TYPE_CHECKING:
@@ -932,7 +934,7 @@ def _then_a_track_with(tags: dict[str, object]):
     "tracks, error, message",
     [
         pytest.param(
-            lambda _folders, first: {first: {"color": TrackColors.RED, "rating": 5}},
+            lambda _folders, first: {first: {"color": TrackColors.RED, "loudness": 5}},
             ValueError,
             "unknown track tags",
             id="an unknown key",
@@ -966,6 +968,18 @@ def _then_a_track_with(tags: dict[str, object]):
             DataTypeError,
             "must be str when field is title",
             id="a later track's title as a number",
+        ),
+        pytest.param(
+            _then_a_track_with({"rating": 6}),
+            ValueError,
+            "0 to 5 stars",
+            id="a later track's rating above 5 stars",
+        ),
+        pytest.param(
+            _then_a_track_with({"rating_emoji": 1}),
+            DataTypeError,
+            "must be str when field is rating_emoji",
+            id="a later track's emoji as a number",
         ),
         # a bool is an int, but True isn't a track number
         pytest.param(
@@ -1007,6 +1021,95 @@ def test_set_db_track_tags_track_not_in_database_warns(folders: LibraryFolders, 
     assert result.files_written == [track], "file still written"
     assert "isn't in the database" in caplog.text
     assert TrackCuesV2(track).get_track_color() == TrackColors.RED.value, "file still set"
+
+
+@pytest.fixture
+def root_sqlite(location_database: Path) -> RootSqlite:
+    return RootSqlite(location_database)
+
+
+def test_set_db_track_tags_rating(folders: LibraryFolders, root_sqlite: RootSqlite, file_writes: list[str]):
+    track, other = copy_mp3(folders.music_dir, "Rated.mp3"), copy_mp3(folders.music_dir, "Other.mp3")
+    folders.add_to_database(track, other)
+    root_sqlite.add_track(home_relpath(track))
+    root_sqlite.add_track(home_relpath(other))
+    file_writes.clear()
+
+    result = Library(folders.serato_dir).set_db_track_tags(track, rating=4, rating_emoji="🔥")
+
+    assert result.sqlite_changed
+    assert not result.database_changed, "database V2 has no field for either"
+    assert file_writes == [], "database V2 not written"
+    assert result.files_written == [track]
+    rating = TrackRating(track)
+    assert (rating.get_stars(), rating.get_emoji()) == (4, "🔥"), "file"
+    assert root_sqlite.revision == 11, "raised, so Serato syncs master.sqlite"
+    assert root_sqlite.track(home_relpath(track)) == {"rating": 0.8, "emoji": "🔥", "revision": 11}
+    assert root_sqlite.track(home_relpath(other)) == {"rating": None, "emoji": "", "revision": 1}, "left alone"
+
+
+def test_set_db_track_tags_rating_unchanged_leaves_the_revision(folders: LibraryFolders, root_sqlite: RootSqlite):
+    track = copy_mp3(folders.music_dir, "Rated.mp3")
+    folders.add_to_database(track)
+    root_sqlite.add_track(home_relpath(track), rating=0.6, emoji="★")
+
+    # 0 stars for a track never rated leaves it NULL, as the file is left without a rating
+    result = Library(folders.serato_dir).set_db_tracks_tags({track: {"rating_emoji": "★"}})
+
+    assert not result.sqlite_changed
+    assert root_sqlite.revision == 10
+    assert root_sqlite.track(home_relpath(track))["revision"] == 1
+
+
+def test_set_db_track_tags_clearing_a_rating_never_set_leaves_it_null(folders: LibraryFolders, root_sqlite: RootSqlite):
+    track = copy_mp3(folders.music_dir, "Unrated.mp3")
+    folders.add_to_database(track)
+    root_sqlite.add_track(home_relpath(track))
+
+    result = Library(folders.serato_dir).set_db_track_tags(track, rating=0)
+
+    assert not result.sqlite_changed
+    assert root_sqlite.track(home_relpath(track))["rating"] is None
+
+
+def test_set_db_track_tags_rating_without_serato_4_sets_only_the_file(folders: LibraryFolders, location_database: Path):
+    track = copy_mp3(folders.music_dir, "Rated.mp3")
+    folders.add_to_database(track)
+
+    result = Library(folders.serato_dir).set_db_track_tags(track, rating=3)
+
+    assert not result.sqlite_changed
+    assert TrackRating(track).get_stars() == 3
+    assert not location_database.exists(), "not made"
+
+
+# a location database without the track
+@pytest.mark.usefixtures("root_sqlite")
+def test_set_db_track_tags_rating_of_a_track_serato_4_doesnt_hold_warns(
+    folders: LibraryFolders, caplog: pytest.LogCaptureFixture
+):
+    track = copy_mp3(folders.music_dir, "Rated.mp3")
+    # nor in database V2, which doesn't hold a rating, so isn't looked in
+
+    with caplog.at_level(logging.WARNING):
+        result = Library(folders.serato_dir).set_db_track_tags(track, rating=3)
+
+    assert not result.sqlite_changed
+    assert "isn't in Serato 4's library database" in caplog.text
+    assert "isn't in the database" not in caplog.text
+    assert TrackRating(track).get_stars() == 3, "file still set"
+
+
+def test_set_db_track_tags_rating_refuses_an_untested_version_before_changing_anything(
+    folders: LibraryFolders, location_database: Path
+):
+    track = copy_mp3(folders.music_dir, "Rated.mp3")
+    folders.add_to_database(track)
+    RootSqlite(location_database, version=203)
+
+    with pytest.raises(ValueError, match="untested library database version 203"):
+        Library(folders.serato_dir).set_db_track_tags(track, rating=3)
+    assert TrackRating(track).get_stars() == 0, "file not changed"
 
 
 def test_set_db_track_tags_without_track_tags_extra(folders: LibraryFolders):

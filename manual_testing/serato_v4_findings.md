@@ -61,7 +61,7 @@ Serato 4 keeps its library in SQLite, and writes `database V2` and the crates fr
 
 - **Reading `database V2`:** Serato 4 picks up changes made to `database V2` and the crates, as serato-tools makes them (step 4).
   - ✅ **Action:** found out in step 4.
-  - 🔲 **Action:** decide whether serato-tools should change the SQLite library rather than `database V2` and the crates, since that's what Serato 4 keeps them in. Before deciding, with Serato closed:
+  - 🔲 **Action:** decide whether serato-tools should change the SQLite library rather than `database V2` and the crates, since that's what Serato 4 keeps them in. So far it writes only a track's rating and emoji there (step 4), which `database V2` has no field for. Before deciding, with Serato closed:
     - 🔲 **Action:** change a track's value both in `database V2` and in `root.sqlite` (raising its revision), differently, and see which Serato 4 shows on opening: the `database V2` import's or the SQLite library's.
     - 🔲 **Action:** change a value `database V2` also holds (such as the grouping) only in `root.sqlite`, and see whether Serato 4 shows it, and exports it to `database V2`.
 - **Prompts:** none: it didn't ask to convert or back up the library.
@@ -168,6 +168,7 @@ For the database, crates, and smart crates (bypass the version check in a scratc
 - [x] **Changes made while it's open:** made by serato-tools (inside `allow_serato_running()`), does the new version show them, and when does it write over them? serato-tools' messages say when Serato saves.
 - [ ] **`Library`'s changes:** with the new version closed, `set_db_tracks_tags` (each kind of value), `rename_track_file`, and `remove_track_files`. Does the new version show each, with no track left missing or listed twice?
 - [ ] **`check_path_spellings` manual script:** what it does with a track listed under more than one spelling of its path.
+- [x] **`check_rating` manual script:** whether the rating and emoji `set_db_track_tags` sets show at once, without loading the track.
 
 ### Findings
 
@@ -212,7 +213,8 @@ For the database, crates, and smart crates (bypass the version check in a scratc
     - ⏸️ **Action:** `TrackRating` reads only Serato's own frame. Which wins when a file has both, and whether Serato reads other apps' ratings: [#367](https://github.com/bvandrc/serato-tools/issues/367).
   - ✅ **Action:** `TrackRating` (`track_rating.py`), a tag class of its own since `POPM` isn't a text frame, reads the rating as Serato shows it and sets it, writing Serato's own 5 values. `Track.rating` parses it with the other tags. `SqliteLibrary` reads Serato 4's (`SqliteTrack.Fields.RATING`).
   - **Set in SQLite:** a track's rating and emoji set in `root.sqlite` with Serato closed, with the track's and database's `revision` raised, showed in Serato 4 at once, without loading the track, and it synced them into `master.sqlite`.
-  - ⏸️ **Action:** with no `database V2` field, Serato 4 shows a rating set in the file only once the track is loaded. Writing `root.sqlite` too, as above, would show it at once: [#369](https://github.com/bvandrc/serato-tools/issues/369), with the `feat/serato-v4-rating-sqlite` branch's start on it.
+  - ✅ **Action:** `Library.set_db_track_tags` sets `rating` and `rating_emoji` in the file and in the home library's `root.sqlite`, raising the revision, so Serato 4 shows them at once. `manual_testing/check_rating.py` checks it.
+  - 🔲 **Action:** find the location database of a library on an external drive, so ratings set there show at once too. Until then they're set only in the files.
   - ⏸️ **Action:** find where Serato 4 keeps the rating and emoji in each other file type, since only an MP3 was tested: noted on [#69](https://github.com/bvandrc/serato-tools/issues/69), which adds support for them.
 - **Rating emoji:** a track's rating can be shown with an emoji other than a star, chosen per track. Setting 😀 on a 3-star track wrote:
   - a `TXXX:Serato Rating Emoji` frame in the MP3, holding the emoji as UTF-8 text, and kept `POPM` as it was;

@@ -1,11 +1,15 @@
-"""Serato 4's library database, built from Serato's own schema, for tests of `SqliteLibrary`."""
+"""Serato 4's library databases, built from Serato's own schema: `master.sqlite` for tests of `SqliteLibrary`, and a
+location's `root.sqlite` for tests of the rating `Library` writes there."""
 
 import json
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 # the tables SqliteLibrary reads, as Serato creates them
 SCHEMA_FILE = Path("test/data/master_sqlite_schema.sql")
+# the tables of a location's database that Library writes a rating to, as Serato creates them
+ROOT_SCHEMA_FILE = Path("test/data/root_sqlite_schema.sql")
 # the home library's location, whose tracks are on the system drive
 HOME_LOCATION = 1
 
@@ -99,3 +103,37 @@ class MasterSqlite:
         """The next `list_order`, after every one so far."""
         self._next_order += 1
         return self._next_order
+
+
+class RootSqlite:
+    """A location's database, the home library's `root.sqlite`, at `filepath`, with tracks added: written at once, and
+    read back with `track` and `revision`."""
+
+    def __init__(self, filepath: Path, version: int = 202, revision: int = 10):
+        self.filepath = filepath
+        filepath.parent.mkdir(parents=True, exist_ok=True)
+        with closing(sqlite3.connect(filepath)) as db, db:
+            db.executescript(ROOT_SCHEMA_FILE.read_text(encoding="utf-8"))
+            db.execute(f"PRAGMA user_version = {version}")
+            db.execute("INSERT INTO serato (time_created, revision) VALUES (0, ?)", (revision,))
+
+    def add_track(self, path: str, **columns: object):
+        """Adds a track at `path`, relative to the drive's root, with any other `asset` columns, at revision 1."""
+        values = {"revision": 1, "portable_id": path, **columns}
+        with closing(sqlite3.connect(self.filepath)) as db, db:
+            db.execute(
+                f"INSERT INTO asset ({', '.join(values)}) VALUES ({', '.join('?' * len(values))})",  # noqa: S608
+                list(values.values()),
+            )
+
+    def track(self, path: str) -> dict[str, object]:
+        """The track at `path`'s rating, emoji, and revision."""
+        with closing(sqlite3.connect(self.filepath)) as db:
+            row = db.execute("SELECT rating, emoji, revision FROM asset WHERE portable_id = ?", (path,)).fetchone()
+        return dict(zip(("rating", "emoji", "revision"), row, strict=True))
+
+    @property
+    def revision(self) -> int:
+        """The database's revision, which each change raises."""
+        with closing(sqlite3.connect(self.filepath)) as db:
+            return db.execute("SELECT revision FROM serato").fetchone()[0]

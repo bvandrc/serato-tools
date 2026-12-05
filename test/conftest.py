@@ -6,6 +6,7 @@ from unittest import mock
 
 import pytest
 
+from serato_tools import sqlite_library
 from serato_tools.crate import Crate
 from serato_tools.utils import serato_install, serato_process
 
@@ -26,6 +27,15 @@ def running_installs(monkeypatch: pytest.MonkeyPatch) -> mock.Mock:
     seratos = mock.Mock(return_value=[])
     monkeypatch.setattr(serato_process, "get_running_seratos", seratos)
     return seratos
+
+
+@pytest.fixture(autouse=True)
+def location_database(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    """Where the home library's Serato 4 location database (`root.sqlite`) is, which `set_db_track_tags` writes a
+    rating to, so no test writes this machine's: a path in `tmp_path`, with nothing there unless a test makes it."""
+    filepath = tmp_path / "Serato Library" / "root.sqlite"
+    monkeypatch.setattr(sqlite_library, "_DEFAULT_LOCATION_FILE", filepath)
+    return filepath
 
 
 @pytest.fixture
