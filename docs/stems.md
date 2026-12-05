@@ -5,7 +5,7 @@ How Serato keeps a track's stems, and how to have it analyze them again.
 ## Where Serato keeps them
 
 - **The stems file:** beside the track, named for it with the stems analysis's version before the extension: `A.1.2.serato-stems` for `A.mp3`. A track analyzed again with a newer version can have more than one. `Library.find_stems_files` finds them.
-- **Serato finds a track's stems by filename alone.** The stems file holds no track name or path, so a track renamed without its stems files has its stems analyzed again when loaded (`manual_testing/RESULTS.md`).
+- **Serato finds a track's stems by filename alone.** The stems file holds no track name or path, so a track renamed without its stems files has its stems analyzed again when loaded (`manual_testing/results.md`).
 - **The Stems crate** (`Library.stems_crate`) lists the tracks whose stems Serato has analyzed, or is analyzing. Adding a track to it starts analyzing its stems.
 - **The database's `bstm`** flags a track as having stems.
 
