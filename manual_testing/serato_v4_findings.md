@@ -1,0 +1,158 @@
+# Serato v4 findings
+
+What Serato DJ 4 changes from 3, following [the template](serato_vNEW_findings.md). Each step's checklist says what to do and look for, including the manual checks (see [README.md](README.md)) that belong to it, whose results also go in [results.md](results.md). Each finding has an action: ➖ none, 🟥 must do (something breaks without it), 🔲 to do (optional, or not yet known to break anything), ⏸️ not planned here (left to its linked issue), or ✅ done.
+
+Serato may still write files after its window closes, so after closing it, wait until its processes (and any helper process beside it) have exited and its log in `_Serato_/Logs` has ended before reading what it wrote, and run serato-tools' changes only then too.
+
+| | Old | New |
+| --- | --- | --- |
+| Serato DJ | Pro 3.3.5 | Pro 4.0.10 |
+| OS | Windows 11 Pro (build 26300) | |
+| serato-tools | 7.1.0 | |
+
+## 1. Before upgrading
+
+The new version's installer or first launch may change the library, so do all of this first, on the old version.
+
+### Checklist
+
+- [x] **Release notes:** add the new version's to [serato_release_notes.md](serato_release_notes.md), and list the new features that may need new data (cue kinds, crate options, analysis), to look for later.
+- [x] **Baseline:** record the Serato version, OS, install path, and process name above.
+- [x] **Manual checks:** make sure every check's result in [results.md](results.md) is up to date on the old version, to compare the new one's with.
+- [x] **Every tag on one track:** make sure some MP3 in your library has hot cues, saved loops, a flip, BPM lock, a track color, an edited beatgrid, analysis, a comment, and a key, adding any that none has in Serato, where you can (a flip needs Serato's Flip expansion).
+- [x] **Backup:** run `python -m manual_testing.backup_serato v<old major>`, which closes Serato and copies into `~/serato-backups/v<old major>/`:
+  - `~/Music/_Serato_`;
+  - each external drive's `_Serato_`;
+  - Serato's settings folders: `%LOCALAPPDATA%\Serato` and `%APPDATA%\Serato` on Windows, `~/Library/Application Support/Serato` on macOS;
+  - test tracks:
+    - the 5 MP3s with the most kinds of tag;
+    - a copy of the first without Serato's tags, as if never analyzed;
+    - a track with stems, beside its stems files;
+    - `sources.json`, each copy's original path in the library;
+  - `snapshot.json`: every file's size and hash.
+
+  Serato looks for `_Serato_` only in the music folder and at a drive's root, so it won't find the copies there, and they keep the name `_Serato_`, which serato-tools uses to find a library's track paths. The script says which tags each MP3 is missing, if any. Restoring this backup, with the new version's own library moved aside, has it convert the library again, as on its first launch.
+
+### Findings
+
+- **Baseline:**
+  - install path: `C:\Program Files\Serato\Serato DJ Pro\Serato DJ Pro.exe`;
+  - process name: `Serato DJ Pro.exe`;
+  - manual checks: [results.md](results.md)'s, all on 3.3.5, taken to hold for 7.x though most ran on 6.x.
+- **Every tag on one track:** every kind but a flip, which can't be added here, and BPM lock, which isn't needed.
+- **Backup:** `~/serato-backups/v3`, with the library also copied by hand, and Serato's own backup.
+  - folders: `~/Music/_Serato_` and `%LOCALAPPDATA%\Serato`; no external drive had a `_Serato_`, and there's no `%APPDATA%\Serato`;
+  - test tracks: 5 from the library, the first with every kind of tag but a flip and BPM lock, and the others missing one more each, with the never-analyzed copy and a stems track.
+
+## 2. First launch
+
+### Checklist
+
+- [ ] **First open:** install the new version, open it, do nothing, and close it, to separate what it changes on opening an old library from what it changes on use. Change no settings either: a setting changed then can't be told apart from the upgrade.
+- [ ] **Prompts:** did it ask to convert the library, or back it up?
+- [ ] **Files:** which changed, appeared, or disappeared, compared with the snapshot, in the library and the settings folders? For each changed library file, does it still parse, and which fields changed?
+- [ ] **Where it keeps the library:** somewhere new, such as a database in the settings folders? If so, does it still read `database V2` and the crates, or only write them? Its log, in `_Serato_/Logs`, says what it did on opening and when it wrote the library.
+- [ ] **Install:** is its install path or process name different? Does `serato_is_running()` find it? Does it run any other process beside it, and does that one exit with it?
+- [ ] **Second launch:** open it once more: does it change anything again?
+
+### Findings
+
+_Not started._
+
+## 3. Track tags
+
+Never load a track from the backup, whose copies are the old version's tags to compare with.
+
+### Checklist
+
+- [ ] **Loading:** load each test track's original in your library (listed in `sources.json`), eject them, close Serato, and compare each with the backup's copy. Did loading alone change a tag?
+- [ ] **Editing:** copy the first test track out of the backup, such as to `~/serato-test-tracks`, add it to Serato, edit each kind of tag (a hot cue's position, color, and name, a saved loop, the track color, the beatgrid, and the comment), close Serato, and compare it with the backup's copy.
+  - [ ] Does each tag still parse and round-trip byte for byte, at the same version? Does every field parse to exactly the same value as in the backup's copy? For any that doesn't, which bytes differ?
+  - [ ] Are there new GEOB tags or `Serato Markers2` entry kinds? Is `Serato Markers_` still written?
+  - [ ] Did the ID3 version, text frames (and their encoding), comment frames, gain frame, or color palettes change?
+- [ ] **Analyzing:** turn on every option in Serato's analysis settings (such as "analyze beatgrid"), since a track already analyzed isn't analyzed again on load. Then copy `never analyzed.mp3` there too, load it, let Serato analyze it, close Serato, and compare it with the first test track's backup copy, which is the same audio. Does it match the old version's beatgrid, autotags, overview, and key? Which tags does it write on analyzing, and which only on an edit?
+- [ ] **`check_cues_v2_size` manual script:** the size it writes `Serato Markers2` at. Keep its tags as fixtures if they differ from `TrackCuesV2`'s (the check deletes its tracks at the end, so copy them while it runs).
+- [ ] **`check_cues_v1_shadow` manual script:** whether a stale `Serato Markers_` still shadows `Serato Markers2`, so whether `delete_tags_v1` is still needed.
+- [ ] **serato-tools' edits:** on a copy of a test track, with Serato closed, change each tag serato-tools writes (cues, loops, the track color, BPM lock, the beatgrid, text frames, the comment, and any tag new in this version) through serato-tools. Does the new version show each, once the track is loaded, and keep it as written?
+
+### Findings
+
+_Not started._
+
+## 4. Database and crates
+
+For the database, crates, and smart crates (bypass the version check in a scratch script, never in the package).
+
+### Checklist
+
+- [ ] **Version:** did `vrsn` change? Does each file parse and round-trip byte for byte?
+- [ ] **Fields:** are there new or dropped fields, or new smart crate rules? Does each new field's type follow its name's first letter?
+- [ ] **Rewrites:** were all entries rewritten, or only the ones used? How does a track added in the new version look?
+- [ ] **Names:** are subcrate names, the Stems crate, and crate folders the same?
+- [ ] **Changes serato-tools makes:** with the new version closed, change a track's field in the database, add a track to a crate, and make a new crate, through serato-tools, each on a track the new version hasn't been used to change. Does the new version show each when opened? Once it has exited, are the files still as serato-tools wrote them?
+- [ ] **Changes made while it's open:** made by serato-tools (inside `allow_serato_running()`), does the new version show them, and when does it write over them? serato-tools' messages say when Serato saves.
+- [ ] **`Library`'s changes:** with the new version closed, `set_db_tracks_tags` (each kind of value), `rename_track_file`, and `remove_track_files`. Does the new version show each, with no track left missing or listed twice?
+- [ ] **`check_path_spellings` manual script:** what it does with a track listed under more than one spelling of its path.
+
+### Findings
+
+_Not started._
+
+## 5. Stems
+
+### Checklist
+
+- [ ] **How it knows a track has stems:** by the stems file beside it, the Stems crate, the database (`bstm`), or more than one? Remove each in turn from a stems track (in a copy of the library), and add a new track with a stems file beside it.
+- [ ] **New stems:** make stems for a track without any: is the stems file's version (`.1.2.serato-stems`), name, folder, or format different? Is the track added to the Stems crate?
+- [ ] **`check_stems_rename` manual script:** whether it finds a track's stems after the track is renamed, and what it does with a track left in the Stems crate.
+
+### Findings
+
+_Not started._
+
+## 6. Other library files
+
+### Checklist
+
+- [ ] **Pref files:** are `neworder.pref` and `collapsed.pref` written the same way, and when? Are there new pref files?
+- [ ] **New files:** is there any other new file serato-tools should know about?
+- [ ] **`check_pref_files` manual script:** whether it takes the crate order and collapsed crates serato-tools writes, and keeps them as written.
+
+### Findings
+
+_Not started._
+
+## 7. USB exports
+
+### Checklist
+
+- [ ] **Serato's:** which files does it write on the drive, how are track paths stored, and are its files in the library's format?
+- [ ] **`check_usb_export` manual script:** does serato-tools' export load in the new version?
+- [ ] **The old version:** does serato-tools' export of the new version's library still load on the old one?
+
+### Findings
+
+_Not started._
+
+## 8. Going back (optional)
+
+### Checklist
+
+- [ ] **The old version:** does it still open a library the new one saved? If not, a library serato-tools writes in the new format won't open in the old version either, which the changelog should say.
+
+### Findings
+
+_Not started._
+
+## 9. Wrapping up
+
+### Checklist
+
+- [ ] **Both versions' files:** keep supporting the old version's: add what the new one adds, and where a bin file (database or crate) differs more, branch on its version (`vrsn`).
+- [ ] **Fixtures:** add the new files as fixtures with round-trip tests, then add their versions to `TESTED_VERSIONS` or `VERSION`.
+- [ ] **Docs:** update `docs/`, the README, `CLAUDE.md`, and `CHANGELOG.md`.
+- [ ] **This template:** add any step that would have found something sooner.
+
+### Findings
+
+_Not started._
