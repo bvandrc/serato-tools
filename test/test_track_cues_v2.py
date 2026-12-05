@@ -11,6 +11,7 @@ import pytest
 from serato_tools.track_beatgrid import TrackBeatgrid
 from serato_tools.track_cues_v1 import TrackCuesV1
 from serato_tools.track_cues_v2 import TrackCuesV2, main
+from serato_tools.utils.track_colors import TrackColors
 from serato_tools.utils.track_tags import NoBeatgridError, NoCuesError
 
 from test.helpers.cli import cli_args
@@ -22,8 +23,6 @@ from test.helpers.track_tags import (
     cues_v2_data,
     has_tags_v1,
 )
-
-Colors = TrackCuesV2.TrackColors
 
 
 def test_parse():
@@ -49,7 +48,7 @@ def test_modify_entries():
     def rule(track: "TrackCuesV2.TrackCuesInfo") -> "TrackCuesV2.TrackCuesInfo | None":
         new_color = None
         if track.color is not None:
-            new_color = dataclasses.replace(track.color, color=Colors.ORANGE.value)
+            new_color = dataclasses.replace(track.color, color=TrackColors.ORANGE.value)
         new_cues = [
             dataclasses.replace(c, color=TrackCuesV2.CueColors.RED.value, name="NEW" if c.name == "" else c.name)
             for c in track.cues
@@ -74,20 +73,20 @@ def test_modify_entries():
 
 
 def edit_and_save(tags: TrackCuesV2, **save_kwargs: bool):
-    tags.set_track_color(Colors.RED)
+    tags.set_track_color(TrackColors.RED)
     tags.save(**save_kwargs)
 
 
 def deprecated_keep(tags: TrackCuesV2):
     with warnings.catch_warnings(action="ignore", category=DeprecationWarning):
-        tags.set_track_color(Colors.RED, delete_tags_v1=False)
+        tags.set_track_color(TrackColors.RED, delete_tags_v1=False)
     tags.save()
 
 
 def deprecated_keep_after_another_edit(tags: TrackCuesV2):
     tags.set_beatgrid_locked(True)
     with warnings.catch_warnings(action="ignore", category=DeprecationWarning):
-        tags.set_track_color(Colors.RED, delete_tags_v1=False)
+        tags.set_track_color(TrackColors.RED, delete_tags_v1=False)
     tags.save()
 
 
@@ -125,20 +124,22 @@ def test_a_callback_may_edit_in_place():
 
 def test_has_changed(mp3: Path):
     tags = TrackCuesV2(mp3)
-    original_color = Colors(tags.get_track_color())
+    original_color = TrackColors(tags.get_track_color())
     assert not tags.has_changed, "as read"
-    tags.set_track_color(Colors.RED)
+    tags.set_track_color(TrackColors.RED)
     assert tags.has_changed, "color changed"
     tags.modify_entries(dataclasses.replace)
     assert tags.has_changed, "an edit that changed nothing doesn't reset it"
     tags.set_track_color(original_color)
     assert not tags.has_changed, "color changed back"
 
-    tags.set_track_color(Colors.RED)
+    tags.set_track_color(TrackColors.RED)
     tags.modify_entries(dataclasses.replace)
     tags.save()
     assert not tags.has_changed, "saved"
-    assert TrackCuesV2(mp3).get_track_color() == Colors.RED.value, "a change then an edit that changes nothing, written"
+    assert TrackCuesV2(mp3).get_track_color() == TrackColors.RED.value, (
+        "a change then an edit that changes nothing, written"
+    )
 
 
 def test_set_beatgrid_locked():
@@ -158,9 +159,9 @@ def test_set_beatgrid_locked():
 def test_setting_a_missing_color_or_lock_adds_it(no_cues_mp3: Path):
     tags = TrackCuesV2(no_cues_mp3)
     assert tags.get_track_color_name() is None, "no color entry yet"
-    tags.set_track_color(Colors.WHITE)
+    tags.set_track_color(TrackColors.WHITE)
     tags.set_beatgrid_locked(False)
-    assert tags.get_track_color() == Colors.WHITE.value
+    assert tags.get_track_color() == TrackColors.WHITE.value
     assert tags.is_beatgrid_locked() is False
     # track_cues_v2_analyzed.bin is the tag Serato wrote for a newly analyzed track: white, unlocked
     assert tags._raw_data == cues_v2_data("_analyzed"), "the tag Serato writes"
@@ -385,7 +386,7 @@ def test_two_color_entries_raise_on_an_edit():
     color = next(e for e in tags.entries if isinstance(e, TrackCuesV2.ColorEntry))
     tags.entries.append(color)
     with pytest.raises(ValueError, match="Multiple COLOR entries found"):
-        tags.set_track_color(Colors.RED)
+        tags.set_track_color(TrackColors.RED)
 
 
 def cues_cli(path: Path, *args: str):
@@ -419,7 +420,7 @@ def test_cli_snap_cues_without_a_beatgrid_exits_with_the_error(no_beatgrid_mp3: 
 def test_cli_set_color_in_any_case(mp3: Path, name: str):
     with cues_cli(mp3, "--set_color", name), pytest.raises(SystemExit):
         main()
-    assert TrackCuesV2(mp3).get_track_color() == Colors.PURPLE.value
+    assert TrackCuesV2(mp3).get_track_color() == TrackColors.PURPLE.value
 
 
 def test_cli_set_color_unknown_raises_and_changes_nothing(mp3: Path):
