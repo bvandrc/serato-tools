@@ -1,0 +1,131 @@
+from pathlib import Path
+
+import pytest
+
+from serato_tools.sqlite_library import SqliteCrate, SqliteLibrary, SqliteTrack, main
+from serato_tools.utils.bin_file_base import DEFAULT_TRACK_ROOT, DataTypeError
+
+from test.helpers.cli import cli_args
+from test.helpers.sqlite_library import MasterSqlite
+
+F = SqliteTrack.Fields
+
+
+@pytest.fixture
+def master(tmp_path: Path) -> MasterSqlite:
+    return MasterSqlite(tmp_path / "master.sqlite")
+
+
+def test_reads_each_tracks_columns(master: MasterSqlite):
+    master.add_track("Music/rated.mp3", name="Rated", rating=0.6, emoji="🔥", bpm=128.0, is_beatgrid_locked=1)
+    master.add_track("Music/unrated.mp3")
+    rated, unrated = SqliteLibrary(master.save()).tracks
+    assert rated.path == "Music/rated.mp3"
+    assert rated.abspath == DEFAULT_TRACK_ROOT / "Music" / "rated.mp3", "a home library track is on the system drive"
+    assert rated.get_value(F.TITLE, str) == "Rated"
+    assert rated.get_value(F.RATING, float) == 0.6
+    assert rated.get_value(F.RATING_EMOJI, str) == "🔥"
+    assert rated.get_value(F.BPM, float) == 128.0
+    assert rated.get_value(F.BEATGRID_LOCKED, int) == 1
+    assert unrated.get_value(F.RATING, float) is None, "NULL for a track never rated"
+    assert unrated.get_value(F.RATING_EMOJI, str) == ""
+
+
+def test_get_value_raises_for_a_value_of_another_type(master: MasterSqlite):
+    master.add_track("Music/a.mp3", name="A")
+    (track,) = SqliteLibrary(master.save()).tracks
+    with pytest.raises(DataTypeError):
+        track.get_value(F.TITLE, int)
+
+
+def test_a_tracks_path_is_from_its_locations_drive(master: MasterSqlite, tmp_path: Path):
+    drive = tmp_path / "USB"
+    master.add_location(2, str(drive))
+    master.add_track("Music/a.mp3", location_id=2)
+    (track,) = SqliteLibrary(master.save()).tracks
+    assert track.abspath == drive / "Music" / "a.mp3"
+
+
+def test_reads_the_crates_in_sidebar_order(master: MasterSqlite):
+    a, b = master.add_track("Music/a.mp3"), master.add_track("Music/b.mp3")
+    bass = master.add_crate("Bass", tracks=(b, a), filename="Bass.crate")
+    master.add_crate("Mashups", smart=True, tracks=(a,), filename="Mashups.scrate", rules={"conjunction": "AND"})
+    # added after Mashups, but listed with its parent
+    master.add_crate("DnB", parent=bass, tracks=(a,), filename="Bass%%DnB.crate")
+    master.add_crate("Rollers", parent=bass, smart=True, filename="Bass≫≫Rollers.scrate", rules={})
+    master.add_crate("Prepare", space="Prepare", tracks=(a,))
+    master.add_crate("Stems", space="Stems", smart=True, tracks=(b,), rules={})
+    library = SqliteLibrary(master.save())
+    assert library.crates == [
+        SqliteCrate(bass, "Bass", "Bass", False, "Bass.crate", ["Music/b.mp3", "Music/a.mp3"]),
+        SqliteCrate(bass + 2, "DnB", "Bass%%DnB", False, "Bass%%DnB.crate", ["Music/a.mp3"]),
+        # a smart crate's name with its parents' joined as a smart crate's, though they're regular crates
+        SqliteCrate(bass + 3, "Rollers", "Bass≫≫Rollers", True, "Bass≫≫Rollers.scrate", [], {}),
+        SqliteCrate(bass + 1, "Mashups", "Mashups", True, "Mashups.scrate", ["Music/a.mp3"], {"conjunction": "AND"}),
+    ], "each crate, then its subcrates, without Prepare's or the Stems crate"
+    assert library.stems_crate == SqliteCrate(bass + 5, "Stems", "Stems", True, None, ["Music/b.mp3"], {})
+
+
+def test_has_no_stems_crate_until_serato_makes_one(master: MasterSqlite):
+    assert SqliteLibrary(master.save()).stems_crate is None
+
+
+def test_refuses_an_untested_version(tmp_path: Path):
+    file = MasterSqlite(tmp_path / "master.sqlite", version=203).save()
+    with pytest.raises(ValueError, match="untested library database version 203"):
+        SqliteLibrary(file)
+
+
+def test_raises_for_a_missing_database(tmp_path: Path):
+    with pytest.raises(FileNotFoundError):
+        SqliteLibrary(tmp_path / "master.sqlite")
+
+
+@pytest.fixture
+def cli_library(master: MasterSqlite) -> Path:
+    """A library with a crate holding a subcrate, a smart crate, and a Stems crate, for the CLI."""
+    a, b = master.add_track("Music/a.mp3", name="A", rating=0.6), master.add_track("Music/b.mp3")
+    bass = master.add_crate("Bass", tracks=(a, b))
+    master.add_crate("DnB", parent=bass, tracks=(b,))
+    master.add_crate("Mashups", smart=True, tracks=(a,), rules={})
+    master.add_crate("Stems", space="Stems", smart=True, tracks=(b,), rules={})
+    return master.save()
+
+
+def run_cli(*args: str | Path) -> str:
+    with cli_args("serato_sqlite_library", *args) as stdout:
+        main()
+    return stdout.getvalue()
+
+
+def test_cli_prints_the_crates(cli_library: Path):
+    assert run_cli(cli_library).splitlines() == [
+        "Bass: 2 tracks",
+        "  DnB: 1 tracks",
+        "Mashups (smart): 1 tracks",
+        "",
+        "Stems (smart): 1 tracks",
+        "",
+        "2 tracks",
+    ]
+
+
+def test_cli_lists_every_track(cli_library: Path):
+    assert run_cli(cli_library, "--tracks").splitlines() == ["Music/a.mp3", "Music/b.mp3"]
+
+
+@pytest.mark.parametrize("name", ["Bass%%DnB", "Bass≫≫DnB"])
+def test_cli_lists_a_crates_tracks(cli_library: Path, name: str):
+    assert run_cli(cli_library, "--crate", name).splitlines() == ["Music/b.mp3"]
+
+
+def test_cli_prints_a_tracks_columns(cli_library: Path):
+    lines = run_cli(cli_library, "--track", "/Music/a.mp3").splitlines()
+    assert "FILE_PATH: 'Music/a.mp3'" in lines
+    assert "RATING: 0.6" in lines
+
+
+@pytest.mark.parametrize("args", [["--crate", "Missing"], ["--track", "Music/missing.mp3"]])
+def test_cli_exits_for_what_the_library_doesnt_have(cli_library: Path, args: list[str]):
+    with pytest.raises(SystemExit, match="no "):
+        run_cli(cli_library, *args)
