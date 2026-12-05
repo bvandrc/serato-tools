@@ -29,10 +29,10 @@ from mutagen.mp3 import MP3
 
 from serato_tools.library import Library
 from serato_tools.track import Track
-from serato_tools.track_cues_v2 import TrackCuesV2
 from serato_tools.track_gain import TrackGain
 from serato_tools.utils.cli import ArgumentParser
 from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR, SERATO_DIR_NAME
+from serato_tools.utils.track_colors import TrackColors
 from serato_tools.utils.track_tags import GeobKeys, del_tag, get_geob
 
 from manual_testing.helpers.prompts import print_summary, run
@@ -83,7 +83,7 @@ def missing_tags(track: Track) -> list[str]:
         "saved loops": bool(info.loops),
         "a flip": bool(info.flips),
         "BPM lock": info.bpm_lock is not None and info.bpm_lock.enabled,
-        "a track color": info.color is not None and info.color.color != TrackCuesV2.TrackColors.WHITE.value,
+        "a track color": info.color is not None and info.color.color != TrackColors.WHITE.value,
         "an edited beatgrid": track.beatgrid.is_dynamic,
         "an overview": get_geob(track.tagfile, GeobKeys.WAVEFORM) is not None,
         "autotags": get_geob(track.tagfile, GeobKeys.AUTOTAGS) is not None,

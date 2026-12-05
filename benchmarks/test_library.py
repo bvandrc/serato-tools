@@ -9,7 +9,7 @@ from pathlib import Path
 from pytest_codspeed import BenchmarkFixture
 
 from serato_tools.library import Library
-from serato_tools.track_cues_v2 import TrackCuesV2
+from serato_tools.utils.track_colors import TrackColors
 
 from benchmarks.helpers.files import make_file, small_mp3
 from benchmarks.helpers.library import TRACK_COUNT, SyntheticLibrary
@@ -66,7 +66,7 @@ def test_remove_track_files(benchmark: BenchmarkFixture, library: SyntheticLibra
 
 def test_set_db_tracks_tags(benchmark: BenchmarkFixture, library: SyntheticLibrary, fresh_library: Callable[[], Path]):
     tracks = library.track_paths[::BATCH_STEP]
-    tags = {track: {"comment": "Benchmarked", "color": TrackCuesV2.TrackColors.RED} for track in tracks}
+    tags = {track: {"comment": "Benchmarked", "color": TrackColors.RED} for track in tracks}
 
     def setup():
         serato_dir = fresh_library()

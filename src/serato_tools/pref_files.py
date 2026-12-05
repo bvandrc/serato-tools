@@ -73,8 +73,8 @@ class CrateOrder(_SeratoPrefFile):
     (`Bass%%DnB`) and `≫≫` in a smart crate's, which `serato_tools.library.split_crate_name` splits. Change the list
     and `save()` to reorder, add, or remove crates. The file's other lines are kept as they are.
 
-    `crates` includes the Stems crate, as `Library.STEMS_CRATE_NAME` (`Stems`), but Serato always shows it above the
-    other crates, wherever it is in the list.
+    Serato always shows the Stems crate above the other crates, whatever the file says. Serato 3 lists it, as
+    `Library.STEMS_CRATE_NAME` (`Stems`), so `crates` includes it, and Serato 4 leaves it out.
     """
 
     FILENAME = "neworder.pref"
