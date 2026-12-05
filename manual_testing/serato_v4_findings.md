@@ -67,10 +67,11 @@ The library's own test tracks were loaded rather than copies of them, and compar
 
 - **Loading alone:** changed nothing: each track and the stems file are byte for byte the backup's copy.
 - **Editing** a copy of the first track (a hot cue moved, one recolored and named, a saved loop added, the track color changed, the beatgrid nudged, and the comment edited), still ID3v2.4, and the same file size:
-  - **`Serato Markers2`:** the same version and size (470 bytes), and every entry parses, with no new entry kinds. But serato-tools' rewrite of it isn't byte for byte: Serato 4 dropped the whole last base64 group, which held only the null byte ending the content, where Serato 3 kept one character of it (`...AAEA` where serato-tools writes `...AAEAA`). Seen once, where the content plus its null byte came to 1 more than a multiple of 3; Serato 3's fixtures of that length keep the character.
-    - 🔲 **Action:** get Serato 4 tags of each length (content plus null byte 0, 1, and 2 more than a multiple of 3) as fixtures, then decide whether to write Serato 4's form. Parsing already reads both. The tag's version didn't change, so serato-tools can't write each Serato version's form: check that Serato 3 reads Serato 4's.
+  - **`Serato Markers2`:** the same version and size (470 bytes), and every entry parses, with no new entry kinds. But serato-tools' rewrite of it isn't byte for byte: Serato 4 dropped the whole last base64 group, which held only the null byte ending the content, where Serato 3 kept one character of it (`...AAEA` where serato-tools writes `...AAEAA`). Seen once, where the content plus its null byte came to 1 more than a multiple of 3; Serato 3's fixtures of that length keep the character. Step 7's `check_cues_v2_size` found why: Serato 4 writes the payload's plain base64, without the null byte, keeping its `=` padding.
+    - ✅ **Action:** got Serato 4 tags of each length in step 7, and decided to keep writing Serato 3's form (see there).
   - **`Serato Markers_`:** written, 318 bytes, version `02 05`, where the track had none.
-    - 🔲 **Action:** in step 7, re-run `check_cues_v1_shadow`: if a stale `Serato Markers_` still shadows `Serato Markers2` in Serato 4, keep `delete_tags_v1`, since Serato 4 writes one on every edit. Also find out whether Serato 3 wrote one on an edit too.
+    - ✅ **Action:** re-ran `check_cues_v1_shadow` in step 7: a stale `Serato Markers_` still shadows `Serato Markers2` in Serato 4, so `delete_tags_v1` stays.
+    - 🔲 **Action:** find out whether Serato 3 wrote a `Serato Markers_` on an edit too (step 9).
   - **`Serato BeatGrid`:** rewritten, 79 to 78 bytes, and parses.
     - ➖ **Action:** none.
   - **`Serato Autotags`:** its BPM changed with the beatgrid (70 to 70.01).
@@ -180,7 +181,14 @@ The library's own test tracks were loaded rather than copies of them, and compar
 
 ## 7. serato-tools' changes, in the new version
 
-_Not started._
+- **`check_cues_v1_shadow`:** a stale `Serato Markers_` still shadows `Serato Markers2`, as in Serato 3: Serato 4 showed its track color and hot cues, not the edits in `Serato Markers2`. With it deleted, it showed every edit. Loading and ejecting the tracks wrote neither tag ([results.md](results.md)).
+  - ➖ **Action:** none: `TrackCuesV2.save()` deletes `Serato Markers_` by default (`delete_tags_v1`).
+- **`check_cues_v2_size`:** Serato 4 writes `Serato Markers2`'s payload as plain base64, with its `=` padding and no null byte after the payload, where Serato 3 base64-encoded the payload and a null byte, then dropped the padding and the last character before it. So none of its tags matched `TrackCuesV2`'s, though every one parsed. Its sizes follow Serato 3's rules: at least 470 bytes, growing in 512-byte steps to keep 2 null bytes after the content, and never shrinking. A tag that `TrackCuesV2` grows to 982 bytes (469 bytes of content) Serato 4 kept at 470, since its form came to 468 ([results.md](results.md)).
+  - ➖ **Action:** none: `TrackCuesV2` keeps writing Serato 3's form, which Serato 4 reads (each of this check's tracks, and step 3's), where Serato 3 reading Serato 4's is untested. The tag's version didn't change, so it can't write each Serato's own form.
+  - ✅ **Action:** Serato 4 tags of each length (0, 1, and 2 `=` of padding) are fixtures (`track_cues_v2_serato_4_padding_*.bin`), which `TrackCuesV2` is tested to parse.
+  - 🔲 **Action:** in step 9, check that Serato 3 reads Serato 4's form, for a track edited in Serato 4 then played on Serato 3.
+- **The checks' restore:** Serato 4's export rewrites `Subcrates/Serato Stems`, deleting the checks' backup of the Stems crate beside it, which made their restore raise. The smart crates' backups, in `SmartCrates`, were kept.
+  - ✅ **Action:** the restore skips a backup that's gone, restoring the file from the copy it keeps in memory.
 
 ## 8. USB exports
 

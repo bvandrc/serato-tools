@@ -87,7 +87,8 @@ def reverting_library(created: Iterable[Path] = ()) -> Generator[None]:
                 path.unlink(missing_ok=True)
             else:
                 path.write_bytes(data)
-                backup_path(path).unlink()
+                # Serato 4's export rewrites the Stems crate's folder, deleting its backup
+                backup_path(path).unlink(missing_ok=True)
         # the tracks the check played, which nothing else plays while it runs
         if HISTORY_SESSIONS_DIR.is_dir():
             for path in set(HISTORY_SESSIONS_DIR.iterdir()) - sessions:
