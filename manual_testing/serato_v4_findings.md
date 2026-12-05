@@ -253,13 +253,27 @@ For the database, crates, and smart crates (bypass the version check in a scratc
 
 ### Checklist
 
-- [ ] **Pref files:** are `neworder.pref` and `collapsed.pref` written the same way, and when? Are there new pref files?
-- [ ] **New files:** is there any other new file serato-tools should know about?
-- [ ] **`check_pref_files` manual script:** whether it takes the crate order and collapsed crates serato-tools writes, and keeps them as written.
+- [x] **Pref files:** are `neworder.pref` and `collapsed.pref` written the same way, and when? Are there new pref files?
+- [x] **New files:** is there any other new file serato-tools should know about?
+- [x] **`check_pref_files` manual script:** whether it takes the crate order and collapsed crates serato-tools writes, and keeps them as written.
 
 ### Findings
 
-_Not started._
+- **New files:** compared with the v3 backup, no new pref files (the same `neworder.pref`, `collapsed.pref`, and window prefs). The only new files are step 2's:
+  - **`_Serato_`:** `DBV2-legacy.zip`, from the first launch, and `Export Backups\`, which gets a zip of `database V2`, every crate and smart crate, and `neworder.pref` (not `collapsed.pref`) at each export. It keeps the last 10.
+  - **`%LOCALAPPDATA%\Serato\Library`:** `master.sqlite` and `root.sqlite`, with `master.sqlite`'s `-wal` and `-shm` files, as SQLite keeps them in WAL mode, and `Backups\`, a zip of each database made with each export. It keeps only the latest of each, apart from `root.sqlite`'s from the first launch.
+  - ➖ **Action:** none: serato-tools reads crates only from `Subcrates` and `SmartCrates`, the USB export copies only what it writes, and `SqliteLibrary` reads `master.sqlite` through SQLite, which reads its `-wal` file too.
+- **Pref files while open:** with Serato 4 open and settled, a crate was moved in the sidebar and another, with subcrates, collapsed. Serato 4 saved both to the SQLite library at once, but exported nothing: a crate move doesn't start an export, as a track edit does (step 4).
+  - **On close**, it exported `database V2`, the crates, and `neworder.pref`, with the move, plus an export backup.
+  - ➖ **Action:** none: `neworder.pref` is written at each export, while open after a track edit and on close, as serato-tools' messages say.
+- **`collapsed.pref`:** Serato 4 no longer writes it, while open or on close: it's still byte for byte the v3 backup's. It keeps whether a crate is collapsed in the SQLite library instead (`container.expanded`, 0 for collapsed), which on first launch it took from `collapsed.pref`. `root.sqlite`'s `last_seen_dbv2_library` doesn't list `collapsed.pref`, as it does `neworder.pref`, so a change to it likely isn't imported.
+  - **Reading it:** it doesn't read a change to it either: with Serato closed, serato-tools collapsed one expanded crate and expanded one collapsed crate in `collapsed.pref`, and on opening, Serato 4 showed both as before. Nor when a changed `neworder.pref` made it import the library (below).
+  - ✅ **Action:** `CollapsedCrates`' docstring and the README now say only Serato 3 reads and writes it.
+  - ⏸️ **Action:** collapse and expand crates for Serato 4 through the SQLite library's `container.expanded`: [#365](https://github.com/bvandrc/serato-tools/issues/365).
+  - 🔲 **Action:** in step 7, check whether Serato 4 reads a drive's `collapsed.pref`, which the USB export writes.
+- **`check_pref_files`:** Serato 4 took the crate order serato-tools wrote, imported on opening, since `neworder.pref` had changed, and kept both files as written. It also showed the crate the check collapsed in `collapsed.pref` as collapsed, but that crate was already collapsed in its SQLite library: the check picks one `collapsed.pref` lists as expanded, which, as Serato 4 no longer writes it, is Serato 3's state.
+  - **Reading `collapsed.pref` on an import:** with Serato closed, a crate expanded in Serato 4 was added to `collapsed.pref`, and another crate moved first in `neworder.pref`, which made Serato 4 import the library on opening (its log: "IMPORT_REQUIRED", then "Starting DBv2 import"). The crate moved first, but the other stayed expanded. A first try that moved a crate already first in Serato 4 didn't import at all: `neworder.pref` matched what it last exported.
+  - ✅ **Action:** `check_pref_files` doesn't check collapsed crates when Serato 4 is installed.
 
 ## 7. USB exports
 

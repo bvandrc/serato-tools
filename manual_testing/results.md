@@ -39,6 +39,11 @@ Each run of a manual check (see [README.md](README.md)): its date, Serato versio
 
 2026-12-01, on 6.2.0, Serato DJ Pro 3.3.5, Windows: passed, as above, except that Serato rewrote `collapsed.pref` with the same crates, the added one moved from the end to the start.
 
+2026-12-04, on 7.1.0, Serato DJ Pro 4.0.10, Windows 11:
+- `neworder.pref` with the last top-level crate moved first: listed first in the sidebar. Serato 4 imported the library on opening, since the file had changed.
+- `collapsed.pref` with an expanded crate added: shown collapsed, but it already was in Serato 4's own library, which keeps which crates are collapsed, so this tells nothing. A crate expanded there, added to `collapsed.pref` with a crate order change that made Serato 4 import the library, stayed expanded: Serato 4 doesn't read `collapsed.pref`. The check now skips it when Serato 4 is installed.
+- Both files kept as written.
+
 ## `check_path_spellings`
 
 2026-11-30, Serato DJ Pro 3.3.5, Windows 11. Serato matches track paths exactly, where serato-tools ignores case and Unicode normalization:
