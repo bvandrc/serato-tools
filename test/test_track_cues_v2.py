@@ -188,6 +188,21 @@ def test_rewriting_keeps_seratos_bytes(name: str):
     assert tags._raw_data == data
 
 
+# Serato 4 writes the payload's plain base64, keeping its padding: 0, 1, or 2 "=", by the payload's length
+@pytest.mark.parametrize("padding", [0, 1, 2])
+def test_parses_serato_4s_form(padding: int):
+    tags = TrackCuesV2(cues_v2_data(f"_serato_4_padding_{padding}"))
+    assert [type(entry) for entry in tags.entries] == [
+        TrackCuesV2.ColorEntry,
+        *[TrackCuesV2.CueEntry] * 6,
+        TrackCuesV2.BpmLockEntry,
+    ], "every entry, up to the last, beside the padding"
+    tags.modify_entries(dataclasses.replace)
+    rewritten = tags._raw_data
+    assert rewritten is not None
+    assert TrackCuesV2(rewritten).entries == tags.entries, "rewritten in Serato 3's form, which Serato 4 reads"
+
+
 def test_shrinking_keeps_the_tags_size():
     tags = TrackCuesV2(cues_v2_data("_514_bytes"))
     # track_cues_v2_514_bytes.bin has cues and loops: without them, it needs well under 470 bytes
