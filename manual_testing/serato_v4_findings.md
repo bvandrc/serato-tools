@@ -1,6 +1,8 @@
 # Serato v4 findings
 
-What Serato DJ 4 changes from 3, following [new_serato_version.md](new_serato_version.md). Each finding has an action: ➖ none, 🟥 must do (something breaks without it), 🔲 to do (optional, or not yet known to break anything), ⏸️ not planned here (left to its linked issue), or ✅ done.
+What Serato DJ 4 changes from 3, following [the template](serato_vNEW_findings.md). Each step's checklist says what to do and look for, including the manual checks (see [README.md](README.md)) that belong to it, whose results also go in [results.md](results.md). Each finding has an action: ➖ none, 🟥 must do (something breaks without it), 🔲 to do (optional, or not yet known to break anything), ⏸️ not planned here (left to its linked issue), or ✅ done.
+
+Serato may still write files after its window closes, so after closing it, wait until its processes (and any helper process beside it) have exited and its log in `_Serato_/Logs` has ended before reading what it wrote, and run serato-tools' changes only then too.
 
 | | Old | New |
 | --- | --- | --- |
@@ -9,6 +11,29 @@ What Serato DJ 4 changes from 3, following [new_serato_version.md](new_serato_ve
 | serato-tools | 7.1.0 | |
 
 ## 1. Before upgrading
+
+The new version's installer or first launch may change the library, so do all of this first, on the old version.
+
+### Checklist
+
+- [x] **Release notes:** add the new version's to [serato_release_notes.md](serato_release_notes.md), and list the new features that may need new data (cue kinds, crate options, analysis), to look for later.
+- [x] **Baseline:** record the Serato version, OS, install path, and process name above.
+- [x] **Manual checks:** make sure every check's result in [results.md](results.md) is up to date on the old version, to compare the new one's with.
+- [x] **Every tag on one track:** make sure some MP3 in your library has hot cues, saved loops, a flip, BPM lock, a track color, an edited beatgrid, analysis, a comment, and a key, adding any that none has in Serato, where you can (a flip needs Serato's Flip expansion).
+- [x] **Backup:** run `python -m manual_testing.backup_serato v<old major>`, which closes Serato and copies into `~/serato-backups/v<old major>/`:
+  - `~/Music/_Serato_`;
+  - each external drive's `_Serato_`;
+  - Serato's settings folders: `%LOCALAPPDATA%\Serato` and `%APPDATA%\Serato` on Windows, `~/Library/Application Support/Serato` on macOS;
+  - test tracks:
+    - the 5 MP3s with the most kinds of tag;
+    - a copy of the first without Serato's tags, as if never analyzed;
+    - a track with stems, beside its stems files;
+    - `sources.json`, each copy's original path in the library;
+  - `snapshot.json`: every file's size and hash.
+
+  Serato looks for `_Serato_` only in the music folder and at a drive's root, so it won't find the copies there, and they keep the name `_Serato_`, which serato-tools uses to find a library's track paths. The script says which tags each MP3 is missing, if any. Restoring this backup, with the new version's own library moved aside, has it convert the library again, as on its first launch.
+
+### Findings
 
 - **Baseline:**
   - install path: `C:\Program Files\Serato\Serato DJ Pro\Serato DJ Pro.exe`;
@@ -20,6 +45,17 @@ What Serato DJ 4 changes from 3, following [new_serato_version.md](new_serato_ve
   - test tracks: 5 from the library, the first with every kind of tag but a flip and BPM lock, and the others missing one more each, with the never-analyzed copy and a stems track.
 
 ## 2. First launch
+
+### Checklist
+
+- [x] **First open:** install the new version, open it, do nothing, and close it, to separate what it changes on opening an old library from what it changes on use. Change no settings either: a setting changed then can't be told apart from the upgrade.
+- [x] **Prompts:** did it ask to convert the library, or back it up?
+- [x] **Files:** which changed, appeared, or disappeared, compared with the snapshot, in the library and the settings folders? For each changed library file, does it still parse, and which fields changed?
+- [x] **Where it keeps the library:** somewhere new, such as a database in the settings folders? If so, does it still read `database V2` and the crates, or only write them? Its log, in `_Serato_/Logs`, says what it did on opening and when it wrote the library.
+- [x] **Install:** is its install path or process name different? Does `serato_is_running()` find it? Does it run any other process beside it, and does that one exit with it?
+- [x] **Second launch:** open it once more: does it change anything again?
+
+### Findings
 
 Serato 4 keeps its library in SQLite, and writes `database V2` and the crates from it. Its log says that on first launch it imported `database V2` into SQLite, finding duplicate tracks, and then exported it back to `_Serato_`, with the export status set to "Automatic", right after "unique crate columns" was unchecked (no track was loaded). It was checked again on the second launch.
 
@@ -65,15 +101,31 @@ Serato 4 keeps its library in SQLite, and writes `database V2` and the crates fr
 
 ## 3. Track tags
 
+Never load a track from the backup, whose copies are the old version's tags to compare with.
+
+### Checklist
+
+- [x] **Loading:** load each test track's original in your library (listed in `sources.json`), eject them, close Serato, and compare each with the backup's copy. Did loading alone change a tag?
+- [x] **Editing:** copy the first test track out of the backup, such as to `~/serato-test-tracks`, add it to Serato, edit each kind of tag (a hot cue's position, color, and name, a saved loop, the track color, the beatgrid, and the comment), close Serato, and compare it with the backup's copy.
+  - [x] Does each tag still parse and round-trip byte for byte, at the same version? Does every field parse to exactly the same value as in the backup's copy? For any that doesn't, which bytes differ?
+  - [x] Are there new GEOB tags or `Serato Markers2` entry kinds? Is `Serato Markers_` still written?
+  - [x] Did the ID3 version, text frames (and their encoding), comment frames, gain frame, or color palettes change?
+- [x] **Analyzing:** turn on every option in Serato's analysis settings (such as "analyze beatgrid"), since a track already analyzed isn't analyzed again on load. Then copy `never analyzed.mp3` there too, load it, let Serato analyze it, close Serato, and compare it with the first test track's backup copy, which is the same audio. Does it match the old version's beatgrid, autotags, overview, and key? Which tags does it write on analyzing, and which only on an edit?
+- [x] **`check_cues_v2_size` manual script:** the size it writes `Serato Markers2` at. Keep its tags as fixtures if they differ from `TrackCuesV2`'s (the check deletes its tracks at the end, so copy them while it runs).
+- [x] **`check_cues_v1_shadow` manual script:** whether a stale `Serato Markers_` still shadows `Serato Markers2`, so whether `delete_tags_v1` is still needed.
+- [ ] **serato-tools' edits:** on a copy of a test track, with Serato closed, change each tag serato-tools writes (cues, loops, the track color, BPM lock, the beatgrid, text frames, the comment, and any tag new in this version) through serato-tools. Does the new version show each, once the track is loaded, and keep it as written? Cues and the track color were checked through `check_cues_v1_shadow`; the comment and the other tags are left.
+
+### Findings
+
 The library's own test tracks were loaded rather than copies of them, and compared with the backup's copies.
 
 - **Loading alone:** changed nothing: each track and the stems file are byte for byte the backup's copy.
 - **Editing** a copy of the first track (a hot cue moved, one recolored and named, a saved loop added, the track color changed, the beatgrid nudged, and the comment edited), still ID3v2.4, and the same file size:
-  - **`Serato Markers2`:** the same version and size (470 bytes), and every entry parses, with no new entry kinds. But serato-tools' rewrite of it isn't byte for byte: Serato 4 dropped the whole last base64 group, which held only the null byte ending the content, where Serato 3 kept one character of it (`...AAEA` where serato-tools writes `...AAEAA`). Seen once, where the content plus its null byte came to 1 more than a multiple of 3; Serato 3's fixtures of that length keep the character. Step 7's `check_cues_v2_size` found why: Serato 4 writes the payload's plain base64, without the null byte, keeping its `=` padding.
-    - ✅ **Action:** got Serato 4 tags of each length in step 7, and decided to keep writing Serato 3's form (see there).
+  - **`Serato Markers2`:** the same version and size (470 bytes), and every entry parses, with no new entry kinds. But serato-tools' rewrite of it isn't byte for byte: Serato 4 dropped the whole last base64 group, which held only the null byte ending the content, where Serato 3 kept one character of it (`...AAEA` where serato-tools writes `...AAEAA`). Seen once, where the content plus its null byte came to 1 more than a multiple of 3; Serato 3's fixtures of that length keep the character. `check_cues_v2_size` found why (below): Serato 4 writes the payload's plain base64, without the null byte, keeping its `=` padding.
+    - ✅ **Action:** got Serato 4 tags of each length through `check_cues_v2_size`, and decided to keep writing Serato 3's form (below).
   - **`Serato Markers_`:** written, 318 bytes, version `02 05`, where the track had none.
-    - ✅ **Action:** re-ran `check_cues_v1_shadow` in step 7: a stale `Serato Markers_` still shadows `Serato Markers2` in Serato 4, so `delete_tags_v1` stays.
-    - 🔲 **Action:** find out whether Serato 3 wrote a `Serato Markers_` on an edit too (step 9).
+    - ✅ **Action:** ran `check_cues_v1_shadow` (below): a stale `Serato Markers_` still shadows `Serato Markers2` in Serato 4, so `delete_tags_v1` stays.
+    - 🔲 **Action:** find out whether Serato 3 wrote a `Serato Markers_` on an edit too (step 8).
   - **`Serato BeatGrid`:** rewritten, 79 to 78 bytes, and parses.
     - ➖ **Action:** none.
   - **`Serato Autotags`:** its BPM changed with the beatgrid (70 to 70.01).
@@ -84,7 +136,7 @@ The library's own test tracks were loaded rather than copies of them, and compar
     - a `TLEN` (length in ms) was added;
       - ✅ **Action:** added `LENGTH` (`TLEN`) to `TrackTextFrames.Fields`, for reading it: Serato works it out from the audio.
     - the comment is written to `COMM('', 'eng')` as UTF-8, where serato-tools writes Latin-1 when the text fits, and `COMM('ID3v1 Comment', 'eng')` was left holding the old comment.
-      - 🔲 **Action:** in step 7, check that Serato 4 shows the comment serato-tools writes (🟥 if not), then decide whether `TrackTextFrames` should write it as Serato 4 does (UTF-8, leaving `ID3v1 Comment`). Reading already works: `TrackTextFrames` gets Serato 4's new comment, which it wrote before the stale `ID3v1 Comment`.
+      - 🔲 **Action:** check that Serato 4 shows the comment serato-tools writes (🟥 if not), with this step's "serato-tools' edits", then decide whether `TrackTextFrames` should write it as Serato 4 does (UTF-8, leaving `ID3v1 Comment`). Reading already works: `TrackTextFrames` gets Serato 4's new comment, which it wrote before the stale `ID3v1 Comment`.
 - **Analyzing** a copy of `never analyzed.mp3`, imported with "analyze on import" and "analyze beatgrid" on:
   - `Serato Autotags`, `RVA2:SeratoGain`, and `TKEY` are byte for byte the old version's, and it added `TBPM` (UTF-8 `70.000000`) and `TLEN`;
   - `Serato BeatGrid`: one marker at 70 BPM, which parses, where the old version's copy has the grid edited by hand;
@@ -93,8 +145,31 @@ The library's own test tracks were loaded rather than copies of them, and compar
   - ➖ **Action:** none: serato-tools reads all of it.
 - **Analyzing settings:** with "analyze beatgrid" off, Serato 4 wrote no `Serato BeatGrid`, and an analyzed track isn't analyzed again on load, even after turning it on. A copy of an analyzed track, with its `Serato Analysis Flags`, imported with it on, got an empty `Serato BeatGrid` (no markers), with `Serato Markers2` holding only the track color and BPM lock, and a `Serato Markers_`.
   - ➖ **Action:** none: serato-tools reads an empty beatgrid as no beatgrid (`NoBeatgridError`), as before.
+- **`check_cues_v2_size`:** Serato 4 writes `Serato Markers2`'s payload as plain base64, with its `=` padding and no null byte after the payload, where Serato 3 base64-encoded the payload and a null byte, then dropped the padding and the last character before it. So none of its tags matched `TrackCuesV2`'s, though every one parsed. Its sizes follow Serato 3's rules: at least 470 bytes, growing in 512-byte steps to keep 2 null bytes after the content, and never shrinking. A tag that `TrackCuesV2` grows to 982 bytes (469 bytes of content) Serato 4 kept at 470, since its form came to 468 ([results.md](results.md)).
+  - ➖ **Action:** none: `TrackCuesV2` keeps writing Serato 3's form, which Serato 4 reads (each of this check's tracks, and the edited track's), where Serato 3 reading Serato 4's is untested. The tag's version didn't change, so it can't write each Serato's own form.
+  - ✅ **Action:** Serato 4 tags of each length (0, 1, and 2 `=` of padding) are fixtures (`track_cues_v2_serato_4_padding_*.bin`), which `TrackCuesV2` is tested to parse.
+  - 🔲 **Action:** in step 8, check that Serato 3 reads Serato 4's form, for a track edited in Serato 4 then played on Serato 3.
+- **`check_cues_v1_shadow`:** a stale `Serato Markers_` still shadows `Serato Markers2`, as in Serato 3: Serato 4 showed its track color and hot cues, not the edits in `Serato Markers2`. With it deleted, it showed every edit serato-tools made (a hot cue moved, recolored, and deleted, and the track color changed). Loading and ejecting the tracks wrote neither tag ([results.md](results.md)).
+  - ➖ **Action:** none: `TrackCuesV2.save()` deletes `Serato Markers_` by default (`delete_tags_v1`).
+- **The checks' restore:** Serato 4's export rewrites `Subcrates/Serato Stems`, deleting the checks' backup of the Stems crate beside it, which made their restore raise. The smart crates' backups, in `SmartCrates`, were kept.
+  - ✅ **Action:** the restore skips a backup that's gone, restoring the file from the copy it keeps in memory.
 
 ## 4. Database and crates
+
+For the database, crates, and smart crates (bypass the version check in a scratch script, never in the package).
+
+### Checklist
+
+- [x] **Version:** did `vrsn` change? Does each file parse and round-trip byte for byte?
+- [x] **Fields:** are there new or dropped fields, or new smart crate rules? Does each new field's type follow its name's first letter?
+- [x] **Rewrites:** were all entries rewritten, or only the ones used? How does a track added in the new version look?
+- [x] **Names:** are subcrate names, the Stems crate, and crate folders the same?
+- [x] **Changes serato-tools makes:** with the new version closed, change a track's field in the database, add a track to a crate, and make a new crate, through serato-tools, each on a track the new version hasn't been used to change. Does the new version show each when opened? Once it has exited, are the files still as serato-tools wrote them?
+- [x] **Changes made while it's open:** made by serato-tools (inside `allow_serato_running()`), does the new version show them, and when does it write over them? serato-tools' messages say when Serato saves.
+- [ ] **`Library`'s changes:** with the new version closed, `set_db_tracks_tags` (each kind of value), `rename_track_file`, and `remove_track_files`. Does the new version show each, with no track left missing or listed twice?
+- [ ] **`check_path_spellings` manual script:** what it does with a track listed under more than one spelling of its path.
+
+### Findings
 
 - **Changes serato-tools makes:** with Serato closed, serato-tools set one track's grouping in `database V2`, added it to a crate, and made a new crate holding it. On opening, Serato 4 showed all three at once, and wrote nothing back: once it and its helper process had exited, and its log ended ("DataStore has stopped"), every file was still byte for byte as serato-tools wrote it. The new crate showed though `neworder.pref` doesn't list it, as in Serato 3.
   - **How:** `root.sqlite`'s `last_seen_dbv2_library` holds the size and MD5 of each file it last exported or imported (`database V2`, each crate and smart crate, and `neworder.pref`). On opening, a file that differs makes it import `database V2` and the crates again (its log: "DJ library status is now IMPORT_REQUIRED", then "Sync: Updated <n> assets ... Added/Updated <n> container entries"), and `dbv2_status`'s import revision goes up. Its `autosync_disabled` is 0: a setting may turn this off.
@@ -149,6 +224,14 @@ The library's own test tracks were loaded rather than copies of them, and compar
 
 ## 5. Stems
 
+### Checklist
+
+- [x] **How it knows a track has stems:** by the stems file beside it, the Stems crate, the database (`bstm`), or more than one? Remove each in turn from a stems track (in a copy of the library), and add a new track with a stems file beside it.
+- [x] **New stems:** make stems for a track without any: is the stems file's version (`.1.2.serato-stems`), name, folder, or format different? Is the track added to the Stems crate?
+- [ ] **`check_stems_rename` manual script:** whether it finds a track's stems after the track is renamed, and what it does with a track left in the Stems crate.
+
+### Findings
+
 - **Loading:** loading the stems test track changed neither it nor its stems file (`.1.2.serato-stems`). The Stems crate is byte for byte the old version's, but its line in `neworder.pref` was removed (step 2).
   - ➖ **Action:** none.
 - **How Serato 4 knows a track has stems:** not by `bstm`, which it removed (step 2). Its Stems crate is a smart crate in the SQLite library, whose rule is a track's `stems_analyze_state` of at least 1.
@@ -160,13 +243,21 @@ The library's own test tracks were loaded rather than copies of them, and compar
 - **New stems:** made in Serato 4 for a track without any, they're as Serato 3's: the stems file is beside the track, named `<track name>.1.2.serato-stems`, and in the same format (its header unchanged), and the track was added to the Stems crate, in the SQLite library and the exported crate. `database V2` got no `bstm` for it.
   - ➖ **Action:** none.
 - **Renaming and removing tracks:**
-  - 🔲 **Action:** in step 7, re-run `check_stems_rename`. `Library`'s `rename_track_file` and `remove_track_files` update the Stems crate because Serato 3 added a path only it listed back to the database (#276). If Serato 4 doesn't, they needn't, though it's harmless.
+  - 🔲 **Action:** run `check_stems_rename`. `Library`'s `rename_track_file` and `remove_track_files` update the Stems crate because Serato 3 added a path only it listed back to the database (#276). If Serato 4 doesn't, they needn't, though it's harmless.
 - **USB export:**
-  - 🔲 **Action:** in step 8, check the USB export of a Serato 4 library, whose `neworder.pref` has no Stems line and whose database has no `bstm`, so the drive's won't either: do Serato 4 and Serato 3 still show the drive's Stems crate and its tracks' stems? And does Serato 4's own export write the Stems crate and the stems files?
+  - 🔲 **Action:** in step 7, check the USB export of a Serato 4 library, whose `neworder.pref` has no Stems line and whose database has no `bstm`, so the drive's won't either: do Serato 4 and Serato 3 still show the drive's Stems crate and its tracks' stems? And does Serato 4's own export write the Stems crate and the stems files?
 - **Docs:**
   - ✅ **Action:** [docs/stems.md](../docs/stems.md) says what Serato 4 goes by, and that Serato 3 kept `bstm`.
 
 ## 6. Other library files
+
+### Checklist
+
+- [x] **Pref files:** are `neworder.pref` and `collapsed.pref` written the same way, and when? Are there new pref files?
+- [x] **New files:** is there any other new file serato-tools should know about?
+- [x] **`check_pref_files` manual script:** whether it takes the crate order and collapsed crates serato-tools writes, and keeps them as written.
+
+### Findings
 
 - **New files:** compared with the v3 backup, no new pref files (the same `neworder.pref`, `collapsed.pref`, and window prefs). The only new files are step 2's:
   - **`_Serato_`:** `DBV2-legacy.zip`, from the first launch, and `Export Backups\`, which gets a zip of `database V2`, every crate and smart crate, and `neworder.pref` (not `collapsed.pref`) at each export. It keeps the last 10.
@@ -176,33 +267,45 @@ The library's own test tracks were loaded rather than copies of them, and compar
   - **On close**, it exported `database V2`, the crates, and `neworder.pref`, with the move, plus an export backup.
   - ➖ **Action:** none: `neworder.pref` is written at each export, while open after a track edit and on close, as serato-tools' messages say.
 - **`collapsed.pref`:** Serato 4 no longer writes it, while open or on close: it's still byte for byte the v3 backup's. It keeps whether a crate is collapsed in the SQLite library instead (`container.expanded`, 0 for collapsed), which on first launch it took from `collapsed.pref`. `root.sqlite`'s `last_seen_dbv2_library` doesn't list `collapsed.pref`, as it does `neworder.pref`, so a change to it likely isn't imported.
-  - **Reading it:** it doesn't read a change to it either: with Serato closed, serato-tools collapsed one expanded crate and expanded one collapsed crate in `collapsed.pref`, and on opening, Serato 4 showed both as before. Nor when a changed `neworder.pref` made it import the library (step 7).
+  - **Reading it:** it doesn't read a change to it either: with Serato closed, serato-tools collapsed one expanded crate and expanded one collapsed crate in `collapsed.pref`, and on opening, Serato 4 showed both as before. Nor when a changed `neworder.pref` made it import the library (below).
   - ✅ **Action:** `CollapsedCrates`' docstring and the README now say only Serato 3 reads and writes it.
   - ⏸️ **Action:** collapse and expand crates for Serato 4 through the SQLite library's `container.expanded`: [#365](https://github.com/bvandrc/serato-tools/issues/365).
-  - 🔲 **Action:** in step 8, check whether Serato 4 reads a drive's `collapsed.pref`, which the USB export writes.
-
-## 7. serato-tools' changes, in the new version
-
-- **`check_cues_v1_shadow`:** a stale `Serato Markers_` still shadows `Serato Markers2`, as in Serato 3: Serato 4 showed its track color and hot cues, not the edits in `Serato Markers2`. With it deleted, it showed every edit. Loading and ejecting the tracks wrote neither tag ([results.md](results.md)).
-  - ➖ **Action:** none: `TrackCuesV2.save()` deletes `Serato Markers_` by default (`delete_tags_v1`).
+  - 🔲 **Action:** in step 7, check whether Serato 4 reads a drive's `collapsed.pref`, which the USB export writes.
 - **`check_pref_files`:** Serato 4 took the crate order serato-tools wrote, imported on opening, since `neworder.pref` had changed, and kept both files as written. It also showed the crate the check collapsed in `collapsed.pref` as collapsed, but that crate was already collapsed in its SQLite library: the check picks one `collapsed.pref` lists as expanded, which, as Serato 4 no longer writes it, is Serato 3's state.
   - **Reading `collapsed.pref` on an import:** with Serato closed, a crate expanded in Serato 4 was added to `collapsed.pref`, and another crate moved first in `neworder.pref`, which made Serato 4 import the library on opening (its log: "IMPORT_REQUIRED", then "Starting DBv2 import"). The crate moved first, but the other stayed expanded. A first try that moved a crate already first in Serato 4 didn't import at all: `neworder.pref` matched what it last exported.
   - ✅ **Action:** `check_pref_files` doesn't check collapsed crates when Serato 4 is installed.
-- **`check_cues_v2_size`:** Serato 4 writes `Serato Markers2`'s payload as plain base64, with its `=` padding and no null byte after the payload, where Serato 3 base64-encoded the payload and a null byte, then dropped the padding and the last character before it. So none of its tags matched `TrackCuesV2`'s, though every one parsed. Its sizes follow Serato 3's rules: at least 470 bytes, growing in 512-byte steps to keep 2 null bytes after the content, and never shrinking. A tag that `TrackCuesV2` grows to 982 bytes (469 bytes of content) Serato 4 kept at 470, since its form came to 468 ([results.md](results.md)).
-  - ➖ **Action:** none: `TrackCuesV2` keeps writing Serato 3's form, which Serato 4 reads (each of this check's tracks, and step 3's), where Serato 3 reading Serato 4's is untested. The tag's version didn't change, so it can't write each Serato's own form.
-  - ✅ **Action:** Serato 4 tags of each length (0, 1, and 2 `=` of padding) are fixtures (`track_cues_v2_serato_4_padding_*.bin`), which `TrackCuesV2` is tested to parse.
-  - 🔲 **Action:** in step 9, check that Serato 3 reads Serato 4's form, for a track edited in Serato 4 then played on Serato 3.
-- **The checks' restore:** Serato 4's export rewrites `Subcrates/Serato Stems`, deleting the checks' backup of the Stems crate beside it, which made their restore raise. The smart crates' backups, in `SmartCrates`, were kept.
-  - ✅ **Action:** the restore skips a backup that's gone, restoring the file from the copy it keeps in memory.
 
-## 8. USB exports
+## 7. USB exports
 
-_Not started._
+### Checklist
 
-## 9. Going back (optional)
+- [ ] **Serato's:** which files does it write on the drive, how are track paths stored, and are its files in the library's format?
+- [ ] **`check_usb_export` manual script:** does serato-tools' export load in the new version?
+- [ ] **The old version:** does serato-tools' export of the new version's library still load on the old one?
+
+### Findings
 
 _Not started._
 
-## 10. Wrapping up
+## 8. Going back (optional)
+
+### Checklist
+
+- [ ] **The old version:** does it still open a library the new one saved? If not, a library serato-tools writes in the new format won't open in the old version either, which the changelog should say.
+
+### Findings
+
+_Not started._
+
+## 9. Wrapping up
+
+### Checklist
+
+- [ ] **Both versions' files:** keep supporting the old version's: add what the new one adds, and where a bin file (database or crate) differs more, branch on its version (`vrsn`).
+- [ ] **Fixtures:** add the new files as fixtures with round-trip tests, then add their versions to `TESTED_VERSIONS` or `VERSION`.
+- [ ] **Docs:** update `docs/`, the README, `CLAUDE.md`, and `CHANGELOG.md`.
+- [ ] **This template:** add any step that would have found something sooner.
+
+### Findings
 
 _Not started._
