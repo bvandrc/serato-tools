@@ -14,6 +14,7 @@ Serato DJ Pro 4 keeps its library in SQLite databases, and still reads and write
 - **Streaming tracks** (Spotify, ...) are only here, not in `database V2` or the crates: a `portable_id` of `streaming://<service>/<track id>`, and a location of their own. `SqliteTrack.is_streaming` says which.
 - **Crates:** `container` rows, type 1 for a crate and 2 for a smart crate, nested by `parent_id` under a root (type 0) for each space: Serato Library, Stems, Prepare, and each streaming service. `list_order` is the sidebar's order, crates and smart crates mixed, and a smart crate can be inside a regular crate. A smart crate's name ends in U+105E8A and its location's UUID, which Serato doesn't show.
 - **A crate's tracks:** `container_asset`, a smart crate's too, as its rules last found them. Its exported file's name is in `dj_container_metadata` (`Parent%%Child.crate`, or `Parent≫≫Child.scrate`).
+- **The Stems crate** is a smart crate in the Stems space, whose rule is a track's `stems_analyze_state` of at least 1 (see [stems.md](stems.md)).
 - **The rating and its emoji:** `asset.rating` and `asset.emoji` (see [rating.md](rating.md)).
 
 ## `database V2` and the crates

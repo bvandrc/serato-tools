@@ -222,13 +222,27 @@ For the database, crates, and smart crates (bypass the version check in a scratc
 
 ### Checklist
 
-- [ ] **How it knows a track has stems:** by the stems file beside it, the Stems crate, the database (`bstm`), or more than one? Remove each in turn from a stems track (in a copy of the library), and add a new track with a stems file beside it.
-- [ ] **New stems:** make stems for a track without any: is the stems file's version (`.1.2.serato-stems`), name, folder, or format different? Is the track added to the Stems crate?
-- [ ] **`check_stems_rename` manual script:** whether it finds a track's stems after the track is renamed, and what it does with a track left in the Stems crate.
+- [x] **How it knows a track has stems:** by the stems file beside it, the Stems crate, the database (`bstm`), or more than one? Remove each in turn from a stems track (in a copy of the library), and add a new track with a stems file beside it.
+- [x] **New stems:** make stems for a track without any: is the stems file's version (`.1.2.serato-stems`), name, folder, or format different? Is the track added to the Stems crate?
+- [x] **`check_stems_rename` manual script:** whether it finds a track's stems after the track is renamed, and what it does with a track left in the Stems crate.
 
 ### Findings
 
-_Not started._
+- **Loading:** loading the stems test track changed neither it nor its stems file (`.1.2.serato-stems`). The Stems crate is byte for byte the old version's, but its line in `neworder.pref` was removed (step 2).
+- **How Serato 4 knows a track has stems:** not by `bstm`, which it removed (step 2), but by the stems file's name, as Serato 3 does, recording what it finds in `stems_analyze_state`, which its Stems crate's rule goes by ([stems.md](../docs/stems.md#where-serato-keeps-them)). Every track with stems had 522, and every other 0.
+  - **A track with no stems file:** one whose stems file was moved away with Serato closed still showed as having stems, and stayed in the Stems crate. Loading it, Serato analyzed its stems again and wrote a new stems file. Left unloaded with Serato open for several minutes, another wasn't analyzed until it was loaded.
+  - **A new track with a stems file:** one added with a stems file beside it, named for it, showed as having stems and was added to the Stems crate at once. Loading it used that stems file, without analyzing.
+  - **The Stems crate:** still exported to the same file, `Subcrates/Serato Stems/Stems.crate`, with the new tracks added.
+  - ➖ **Action:** none: `Library` finds stems files by name, and keeps the Stems crate's paths in step with the track's, as before. `SqliteTrack.Fields.STEMS_ANALYZE_STATE` reads the state.
+- **New stems:** made in Serato 4 for a track without any, they're as Serato 3's: the stems file is beside the track, named `<track name>.1.2.serato-stems`, and in the same format (its header unchanged), and the track was added to the Stems crate, in the SQLite library and the exported crate. `database V2` got no `bstm` for it.
+- **Renaming and removing tracks:**
+  - **As in Serato 3** (`check_stems_rename`, see `results.md`): Serato finds a track's stems by name, and adds a path only the Stems crate lists back to the database ([#276](https://github.com/bvandrc/serato-tools/issues/276)). The difference: a track renamed without its stems is separated again on load only if the Stems crate lists its new path.
+  - **The check** looked for each path in Serato's log with backslashes, where Serato 4 writes forward slashes: fixed.
+  - ➖ **Action:** none: `rename_track_file` and `remove_track_files` still need to update the Stems crate, and a track renamed by `rename_track_file` used its stems file.
+- **USB export:**
+  - 🔲 **Action:** in step 7, check the USB export of a Serato 4 library, whose `neworder.pref` has no Stems line and whose database has no `bstm`, so the drive's won't either: do Serato 4 and Serato 3 still show the drive's Stems crate and its tracks' stems? And does Serato 4's own export write the Stems crate and the stems files?
+- **Docs:**
+  - ✅ **Action:** [docs/stems.md](../docs/stems.md) says what Serato 4 goes by, and that Serato 3 kept `bstm`.
 
 ## 6. Other library files
 
