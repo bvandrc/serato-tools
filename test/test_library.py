@@ -19,6 +19,7 @@ from serato_tools.track_text_frames import TrackTextFrames
 from serato_tools.utils.bin_file_base import DataTypeError, SeratoBinFile
 from serato_tools.utils.files import path_match_key
 from serato_tools.utils.serato_process import SeratoRunningError, SeratoRunningWarning, allow_serato_running
+from serato_tools.utils.track_colors import TrackColors
 from serato_tools.utils.track_tags import GeobKeys
 
 from test.helpers.bin_files import LibraryFolders, home_relpath
@@ -29,7 +30,6 @@ if TYPE_CHECKING:
     from serato_tools.db_track_props import DbTrackTags
     from serato_tools.utils import StrPath
 
-Colors = TrackCuesV2.TrackColors
 # the test mp3's track color
 FIXTURE_COLOR = b"\xbb\xbb\xbb"
 # track colors as the database holds them, 0xRRGGBB
@@ -700,7 +700,7 @@ def test_library_checks_for_serato_once_however_many_files_it_loads_or_saves(
     [
         pytest.param(lambda library, track: library.rename_track_file(track, track.with_name("New.mp3")), id="rename"),
         pytest.param(lambda library, track: library.remove_track_files([track], delete_files=True), id="remove"),
-        pytest.param(lambda library, track: library.set_db_track_tags(track, color=Colors.RED), id="set tags"),
+        pytest.param(lambda library, track: library.set_db_track_tags(track, color=TrackColors.RED), id="set tags"),
         pytest.param(lambda library, track: library.delete_analysis([track]), id="delete analysis"),
     ],
 )
@@ -751,13 +751,13 @@ def test_set_db_track_tags(folders: LibraryFolders, file_writes: list[str]):
     folders.add_to_database(track, other)
     file_writes.clear()
 
-    result = Library(folders.serato_dir).set_db_track_tags(track, color=Colors.PURPLE, beatgrid_locked=True)
+    result = Library(folders.serato_dir).set_db_track_tags(track, color=TrackColors.PURPLE, beatgrid_locked=True)
 
     assert result.database_changed
     assert result.files_written == [track]
     assert file_writes == [DatabaseV2.FILENAME], "database saved once"
     tags = TrackCuesV2(track)
-    assert tags.get_track_color() == Colors.PURPLE.value, "color set in tags"
+    assert tags.get_track_color() == TrackColors.PURPLE.value, "color set in tags"
     assert tags.is_beatgrid_locked() is True, "lock set in tags"
     colors, locks = folders.db_values(DatabaseV2.Fields.COLOR), folders.db_values(DatabaseV2.Fields.BEATGRID_LOCKED)
     assert colors[home_relpath(track)] == PURPLE_IN_DB, "color set in db, as 0xRRGGBB"
@@ -823,9 +823,9 @@ def test_set_db_track_tags_in_a_batch_saves_the_database_when_it_ends(folders: L
 
     library = Library(folders.serato_dir)
     with library.batch():
-        assert library.set_db_track_tags(track, color=Colors.PURPLE).database_changed
+        assert library.set_db_track_tags(track, color=TrackColors.PURPLE).database_changed
         assert file_writes == [], "database not written yet"
-        assert TrackCuesV2(track).get_track_color() == Colors.PURPLE.value, "file tagged right away"
+        assert TrackCuesV2(track).get_track_color() == TrackColors.PURPLE.value, "file tagged right away"
 
     assert file_writes == [DatabaseV2.FILENAME]
     assert folders.db_values(DatabaseV2.Fields.COLOR)[home_relpath(track)] == PURPLE_IN_DB
@@ -863,8 +863,8 @@ def test_set_db_tracks_tags_sets_each_its_own_values(folders: LibraryFolders, fi
 
     # typed as a caller's own dict would be, which pyright checks Mapping's key type against exactly
     tracks: dict[Path, DbTrackTags] = {
-        red: {"color": Colors.RED, "title": "Red"},
-        blue: {"color": Colors.BLUE1, "title": "Blue"},
+        red: {"color": TrackColors.RED, "title": "Red"},
+        blue: {"color": TrackColors.BLUE1, "title": "Blue"},
     }
     with mock.patch("serato_tools.db_track_props.Track", wraps=Track) as opened:
         Library(folders.serato_dir).set_db_tracks_tags(tracks)
@@ -874,8 +874,8 @@ def test_set_db_tracks_tags_sets_each_its_own_values(folders: LibraryFolders, fi
     colors = folders.db_values(DatabaseV2.Fields.COLOR)
     assert colors[home_relpath(red)] == RED_IN_DB
     assert colors[home_relpath(blue)] == BLUE1_IN_DB
-    assert TrackCuesV2(red).get_track_color() == Colors.RED.value
-    assert TrackCuesV2(blue).get_track_color() == Colors.BLUE1.value
+    assert TrackCuesV2(red).get_track_color() == TrackColors.RED.value
+    assert TrackCuesV2(blue).get_track_color() == TrackColors.BLUE1.value
 
 
 # passed to each file's save, not to the deprecated parameter on its edits
@@ -887,7 +887,7 @@ def test_set_db_track_tags_deletes_tags_v1_unless_told_not_to(folders: LibraryFo
     track = copy_mp3(folders.music_dir, "Track.mp3")
     folders.add_to_database(track)
 
-    Library(folders.serato_dir).set_db_track_tags(track, color=Colors.RED, delete_tags_v1=delete_tags_v1)
+    Library(folders.serato_dir).set_db_track_tags(track, color=TrackColors.RED, delete_tags_v1=delete_tags_v1)
 
     assert has_tags_v1(track) == (not delete_tags_v1)
 
@@ -896,15 +896,17 @@ def test_set_db_tracks_tags_writes_only_what_changed(folders: LibraryFolders, fi
     changed, unchanged = copy_mp3(folders.music_dir, "Changed.mp3"), copy_mp3(folders.music_dir, "Unchanged.mp3")
     folders.add_to_database(changed, unchanged)
     library = Library(folders.serato_dir)
-    library.set_db_track_tags(unchanged, color=Colors.GREY)
+    library.set_db_track_tags(unchanged, color=TrackColors.GREY)
     file_writes.clear()
 
-    result = library.set_db_track_tags(unchanged, color=Colors.GREY)
+    result = library.set_db_track_tags(unchanged, color=TrackColors.GREY)
     assert not result.database_changed
     assert result.files_written == [], "file not written"
     assert file_writes == [], "database not saved"
 
-    result = library.set_db_tracks_tags({changed: {"color": Colors.PURPLE}, unchanged: {"color": Colors.GREY}})
+    result = library.set_db_tracks_tags(
+        {changed: {"color": TrackColors.PURPLE}, unchanged: {"color": TrackColors.GREY}}
+    )
     assert result.database_changed
     assert result.files_written == [changed], "lists only the file it wrote"
 
@@ -913,30 +915,30 @@ def test_set_db_track_tags_creates_a_missing_tag(folders: LibraryFolders):
     track = copy_mp3_without_cues(folders.music_dir, "New.mp3")
     folders.add_to_database(track)
 
-    Library(folders.serato_dir).set_db_track_tags(track, color=Colors.RED, beatgrid_locked=True)
+    Library(folders.serato_dir).set_db_track_tags(track, color=TrackColors.RED, beatgrid_locked=True)
 
     tags = TrackCuesV2(track)
-    assert tags.get_track_color() == Colors.RED.value, "color added to the file"
+    assert tags.get_track_color() == TrackColors.RED.value, "color added to the file"
     assert tags.is_beatgrid_locked() is True, "lock added to the file"
     assert folders.db_values(DatabaseV2.Fields.COLOR)[home_relpath(track)] == RED_IN_DB
 
 
 def _then_a_track_with(tags: dict[str, object]):
     """A batch of the first track's color, then a second track with `tags`."""
-    return lambda folders, first: {first: {"color": Colors.RED}, copy_mp3(folders.music_dir, "Second.mp3"): tags}
+    return lambda folders, first: {first: {"color": TrackColors.RED}, copy_mp3(folders.music_dir, "Second.mp3"): tags}
 
 
 @pytest.mark.parametrize(
     "tracks, error, message",
     [
         pytest.param(
-            lambda _folders, first: {first: {"color": Colors.RED, "rating": 5}},
+            lambda _folders, first: {first: {"color": TrackColors.RED, "rating": 5}},
             ValueError,
             "unknown track tags",
             id="an unknown key",
         ),
         pytest.param(
-            lambda _folders, first: {first: {"color": Colors.RED}, "Second.flac": {"beatgrid_locked": True}},
+            lambda _folders, first: {first: {"color": TrackColors.RED}, "Second.flac": {"beatgrid_locked": True}},
             ValueError,
             "unsupported file type",
             id="a later track's file unreadable",
@@ -999,12 +1001,12 @@ def test_set_db_track_tags_track_not_in_database_warns(folders: LibraryFolders, 
     track = copy_mp3(folders.music_dir, "Unknown.mp3")
 
     with caplog.at_level(logging.WARNING):
-        result = Library(folders.serato_dir).set_db_track_tags(track, color=Colors.RED)
+        result = Library(folders.serato_dir).set_db_track_tags(track, color=TrackColors.RED)
 
     assert not result.database_changed, "database unchanged"
     assert result.files_written == [track], "file still written"
     assert "isn't in the database" in caplog.text
-    assert TrackCuesV2(track).get_track_color() == Colors.RED.value, "file still set"
+    assert TrackCuesV2(track).get_track_color() == TrackColors.RED.value, "file still set"
 
 
 def test_set_db_track_tags_without_track_tags_extra(folders: LibraryFolders):
