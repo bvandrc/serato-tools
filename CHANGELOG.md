@@ -34,6 +34,10 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **[BREAKING]** `TrackCuesV2.TrackColors` is now `TrackColors`. **Upgrading:** `from serato_tools import TrackColors`.
 - **Feature:** `TrackColors.as_int` and `TrackColors.from_int` convert a color to and from the int the database and the SQLite library store.
 
+### Track Text Frames
+
+- **Feature:** `TrackTextFrames.Fields.LENGTH`, the track's length in ms (`TLEN`), which Serato 4 writes.
+
 ## [7.1.0] - 2026-12-03
 
 ### General
