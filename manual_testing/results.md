@@ -5,7 +5,7 @@ Each run of a manual check (see [README.md](README.md)): its date, Serato versio
 ## `check_cues_v2_size`
 
 2026-11-30, Serato DJ Pro 3.3.5, Windows 11, editing a cue's color:
-- A 470-byte tag with 470 or 469 bytes of content: grown to 982 bytes. `TrackCuesV2` kept 469 at 470 bytes until #298.
+- A 470-byte tag with 470 or 469 bytes of content: grown to 982 bytes. `TrackCuesV2` kept 469 at 470 bytes until [#298](https://github.com/bvandrc/serato-tools/pull/298).
 - A 470-byte tag with 468, 466, 465, 464, or 460 bytes of content: kept at 470 bytes. So Serato keeps at least 2 null bytes after the content.
 - A 982-byte tag whose content shrank to 494 bytes, by deleting a cue: kept at 982 bytes, as `TrackCuesV2` keeps it.
 
@@ -13,7 +13,7 @@ Each run of a manual check (see [README.md](README.md)): its date, Serato versio
 
 ## `check_cues_v1_shadow`
 
-2026-12-03, on 7.0.0, Serato DJ Pro 3.3.5, Windows 11. A stale `Serato Markers_` still shadows `Serato Markers2` (#290):
+2026-12-03, on 7.0.0, Serato DJ Pro 3.3.5, Windows 11. A stale `Serato Markers_` still shadows `Serato Markers2` ([#290](https://github.com/bvandrc/serato-tools/issues/290)):
 - **`Serato Markers_` kept, holding the cues and color from before a `Serato Markers2` edit:** Serato showed only `Serato Markers_`: the old track color in the library, hot cue 1 at its old position and color, and hot cue 2, which `Serato Markers2` had deleted.
 - **`Serato Markers_` deleted,** as `TrackCuesV2.save()` does: Serato showed every edit.
 - **Neither file was written** by loading and ejecting it without an edit: Serato didn't copy the stale cues into `Serato Markers2`, or write a `Serato Markers_` for the track without one.
@@ -43,12 +43,12 @@ The same day, the two checks this one replaced found the same: `check_duplicate_
 
 2026-12-01, Serato DJ Pro 3.3.5, Windows 11:
 - **A stems file** holds no track name or path: a `head` chunk, then a `stem` chunk per stem. Serato names it as `Library.find_stems_files` expects (`Unchanged.1.2.serato-stems` for `Unchanged.mp3`).
-- **Serato finds a track's stems by filename alone** (#257). A track renamed with its stems files used them when loaded, whether or not the Stems crate was updated. One renamed without them was separated again on load, and Serato wrote a new stems file under the new name, leaving the old one behind.
-- **A path the Stems crate lists, but the database doesn't,** is added back to the database: as a missing "?" track if its file is gone (a renamed track's old path), and as a normal track if it's there (a track `remove_track_files` removed). So `Library` has to update the Stems crate too (#276). When Serato next saves the Stems crate, it drops the paths whose files are gone, but the "?" tracks stay in the database.
+- **Serato finds a track's stems by filename alone** ([#257](https://github.com/bvandrc/serato-tools/issues/257)). A track renamed with its stems files used them when loaded, whether or not the Stems crate was updated. One renamed without them was separated again on load, and Serato wrote a new stems file under the new name, leaving the old one behind.
+- **A path the Stems crate lists, but the database doesn't,** is added back to the database: as a missing "?" track if its file is gone (a renamed track's old path), and as a normal track if it's there (a track `remove_track_files` removed). So `Library` has to update the Stems crate too ([#276](https://github.com/bvandrc/serato-tools/issues/276)). When Serato next saves the Stems crate, it drops the paths whose files are gone, but the "?" tracks stay in the database.
 - **Adding a track to the Stems crate** is what starts separating its stems. A track stays in the crate unanalyzed if separating it fails. Loading a track that has stems, but isn't in the crate, adds it.
 - **Neither the Stems crate's analyzed icon nor the database's `bstm`** shows whether Serato will find a renamed track's stems: both stay as they were through a rename, with or without the stems files.
 
-The same day, after #329 and #330, with the check making its changes through the fixed `rename_track_file` and `remove_track_files`: the same results, line for line. "Stems renamed, Stems crate too", renamed by `rename_track_file` alone, used its stems file when loaded, with no missing track left behind.
+The same day, after [#329](https://github.com/bvandrc/serato-tools/pull/329) and [#330](https://github.com/bvandrc/serato-tools/pull/330), with the check making its changes through the fixed `rename_track_file` and `remove_track_files`: the same results, line for line. "Stems renamed, Stems crate too", renamed by `rename_track_file` alone, used its stems file when loaded, with no missing track left behind.
 
 2026-12-02, on 6.5.0, Serato DJ Pro 3.3.5, Windows: passed, as above.
 
@@ -56,7 +56,7 @@ The same day, after #329 and #330, with the check making its changes through the
 
 2026-11-30, exported on Windows 11 with Serato DJ Pro 3.3.5, checked in Serato DJ Pro 3.2.4 on another computer, twice:
 - First run: all 17 expected files on the drive, and no others, and every item on the checklist passed.
-- Second run, adding tracks named with accents in NFC and NFD, and `Straße` beside `STRASSE`: all 21 expected files, and every item passed again. The export matched each new pair as one name (#283), so the second of each went in a subfolder, and each loaded its own file.
+- Second run, adding tracks named with accents in NFC and NFD, and `Straße` beside `STRASSE`: all 21 expected files, and every item passed again. The export matched each new pair as one name ([#283](https://github.com/bvandrc/serato-tools/issues/283)), so the second of each went in a subfolder, and each loaded its own file.
 
 2026-12-01, on 6.0.3, with its version of this check (without collapsed crates or a second spelling, but with an earlier export on the drive), exported with Serato DJ Pro 3.3.5, checked in Serato DJ Pro 3.2.4 on another computer: all 15 expected files on the drive, and no others, with the earlier export's crate and collapsed crates replaced and its History kept, and every item on the checklist passed.
 
