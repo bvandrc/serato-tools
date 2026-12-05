@@ -36,6 +36,7 @@ def test_reads_each_tag_from_one_open_file_and_saves_none_unchanged(mp3: Path):
         track.autotags,
         track.waveform,
         track.gain,
+        track.rating,
         track.text_frames,
     )
     for tag in tags:
@@ -67,7 +68,9 @@ def test_tag_passed_false_isnt_parsed_or_saved(mp3: Path):
     with pytest.raises(ValueError, match="cues_v1=True"):
         _ = track.cues_v1
 
-    track = Track(mp3, cues_v2=False, cues_v1=False, beatgrid=False, autotags=False, gain=False, text_frames=False)
+    track = Track(
+        mp3, cues_v2=False, cues_v1=False, beatgrid=False, autotags=False, gain=False, rating=False, text_frames=False
+    )
     with tagfile_saves(track.tagfile) as writes:
         assert track.save() is False, "no tags, nothing to save"
     writes.assert_not_called()
@@ -79,6 +82,7 @@ def test_tag_passed_false_isnt_parsed_or_saved(mp3: Path):
         pytest.param(lambda track: track.set_track_color(TrackColors.RED), id="cues_v2"),
         pytest.param(lambda track: track.autotags.set(bpm=128), id="autotags"),
         pytest.param(lambda track: track.gain.set(gain=-2.5), id="gain"),
+        pytest.param(lambda track: track.rating.set_stars(4), id="rating"),
         pytest.param(lambda track: track.text_frames.set("TIT2", "New Title"), id="text_frames"),
     ],
 )
@@ -96,6 +100,7 @@ def test_save_writes_every_change_at_once(mp3: Path):
     assert track.is_beatgrid_locked() is True, "before saving"
     track.autotags.set(bpm=128)
     track.gain.set(gain=-2.5)
+    track.rating.set_stars(4)
     track.text_frames.set("TIT2", "New Title")
     assert track.has_changed
 
@@ -108,6 +113,7 @@ def test_save_writes_every_change_at_once(mp3: Path):
     assert saved.is_beatgrid_locked() is True
     assert saved.autotags.bpm == 128
     assert saved.gain.gain == pytest.approx(-2.5, abs=0.005)
+    assert saved.rating.get_stars() == 4
     assert saved.text_frames.get("TIT2") == "New Title"
 
 

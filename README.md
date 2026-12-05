@@ -22,6 +22,7 @@
   - [Analyzing and setting a dynamic beatgrid](#analyzing-and-setting-a-dynamic-beatgrid)
   - [Changing several of a track's tags at once](#changing-several-of-a-tracks-tags-at-once)
   - [Setting track color](#setting-track-color)
+  - [Setting a track's rating](#setting-a-tracks-rating)
   - [Snapping cue positions to the beatgrid](#snapping-cue-positions-to-the-beatgrid)
   - [Modifying track metadata / hot cues](#modifying-track-metadata--hot-cues)
   - [Listing available crates or smart crates](#listing-available-crates-or-smart-crates)
@@ -232,7 +233,7 @@ track.gain.set(gain=-2.5)
 track.save()  # one write
 ```
 
-Its tags are `cues_v2`, `cues_v1`, `beatgrid`, `autotags`, `waveform`, and `gain`: the same classes as below, so use their own methods to change them, and `Track.save()` rather than theirs. Each is parsed unless you pass it `False`, except `waveform`, which you pass `True` to parse; a tag that isn't parsed isn't saved either:
+Its tags are `cues_v2`, `cues_v1`, `beatgrid`, `autotags`, `waveform`, `gain`, `rating`, and `text_frames`: the same classes as below, so use their own methods to change them, and `Track.save()` rather than theirs. Each is parsed unless you pass it `False`, except `waveform`, which you pass `True` to parse; a tag that isn't parsed isn't saved either:
 
 ```python
 track = Track("/Users/Username/Music/Dubstep/Raaket - ILL.mp3", cues_v1=False, beatgrid=False, waveform=True)
@@ -277,6 +278,22 @@ Only ID3 files (.mp3, .aiff, .aif) are currently supported.
 Inside a `library.batch()` (see [above](#renaming-or-removing-track-files-across-the-library)), the database is written when the batch ends, along with any renames or removals in it, rather than once per call.
 
 Avoid `Track.set_track_color` / `set_beatgrid_locked` (or `TrackCuesV2`'s), or `DatabaseV2.modify` on the `COLOR` / `BEATGRID_LOCKED` fields, on their own, since each changes only one of the two.
+
+### Setting a track's rating
+
+Serato 4 rates tracks from 1 to 5 stars, and can show a track's rating with an emoji other than a star. Both are kept in the track file's tags, and in Serato 4's own library database, but not in the `database V2` that serato-tools writes, so Serato shows a rating set here only once it reads the file again, when the track is loaded. Close Serato first.
+
+```python
+from serato_tools.track_rating import TrackRating
+
+rating = TrackRating("/Users/Username/Music/Dubstep/Raaket - ILL.mp3")
+rating.get_stars()  # 0 to 5, 0 if the track has no rating
+rating.set_stars(4)  # 0 clears it
+rating.set_emoji("🔥")  # "" shows the star again
+rating.save()
+```
+
+Only ID3 files (.mp3, .aiff, .aif) are currently supported.
 
 ### Snapping cue positions to the beatgrid
 

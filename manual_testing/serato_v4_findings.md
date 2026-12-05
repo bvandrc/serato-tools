@@ -185,6 +185,42 @@ For the database, crates, and smart crates (bypass the version check in a scratc
   - ✅ **Action:** listed `sbav` in `Fields`' comment of unnamed fields, with its guessed meaning.
 - **Streaming tracks:** Serato 4 can add streaming tracks (Spotify, Beatport, Beatsource, TIDAL, ...) to crates, and keeps their cues, loops, and beatgrid with no file ([serato_release_notes.md](serato_release_notes.md)'s 4.0.0, 4.0.4, and 4.0.5).
   - 🔲 **Action:** add some to a crate, set a cue, and find where Serato 4 keeps them: `database V2` and the crate file (and how their paths look), the SQLite library only, or both. Then check that serato-tools' crate, database, and USB export code doesn't break on them, or treat them as missing files.
+- **Rating:** new in Serato 4 ([serato_release_notes.md](serato_release_notes.md)'s 4.0.0), with a Rating column. Serato 4 keeps it in two places, and not in `database V2`, which has no field for it:
+  - the MP3's `POPM` frame, with email `Serato` and count 0;
+  - the SQLite library's `asset.rating` column, which is NULL for a track never rated.
+
+  | Stars | `POPM` rating | `asset.rating` |
+  | --- | --- | --- |
+  | cleared | 0 (the frame is kept) | 0.0 |
+  | 1 | 1 | 0.2 |
+  | 2 | 64 | 0.4 |
+  | 3 | 128 | 0.6 |
+  | 4 | 196 | 0.8 |
+  | 5 | 255 | 1.0 |
+
+  - **Reading other values:** Serato 4 reads a file's `POPM` when the track is added, and when it's loaded, as it does the other tags, but not before. It reads its own 5 values as the table says, and any other as rating / 255 (100 as 0.392), shown as the nearest star count (`asset.rating` × 5, rounded):
+
+    | `POPM` rating | `asset.rating` | Stars shown |
+    | --- | --- | --- |
+    | 30 | 0.118 | 1 |
+    | 100 | 0.392 | 2 |
+    | 160 | 0.627 | 3 |
+    | 230 | 0.902 | 5 |
+
+    It leaves the file's value as it is.
+  - **Another email:** a `POPM` with Windows' email (`Windows Media Player 9 Series`) is read too: 196 showed 4 stars, as 0.8.
+    - ⏸️ **Action:** `TrackRating` reads only Serato's own frame. Which wins when a file has both, and whether Serato reads other apps' ratings: [#367](https://github.com/bvandrc/serato-tools/issues/367).
+  - ✅ **Action:** `TrackRating` (`track_rating.py`), a tag class of its own since `POPM` isn't a text frame, reads the rating as Serato shows it and sets it, writing Serato's own 5 values. `Track.rating` parses it with the other tags. `SqliteLibrary` reads Serato 4's (`SqliteTrack.Fields.RATING`).
+  - **Set in SQLite:** a track's rating and emoji set in `root.sqlite` with Serato closed, with the track's and database's `revision` raised, showed in Serato 4 at once, without loading the track, and it synced them into `master.sqlite`.
+  - ⏸️ **Action:** with no `database V2` field, Serato 4 shows a rating set in the file only once the track is loaded. Writing `root.sqlite` too, as above, would show it at once: [#369](https://github.com/bvandrc/serato-tools/issues/369), with the `feat/serato-v4-rating-sqlite` branch's start on it.
+  - ⏸️ **Action:** find where Serato 4 keeps the rating and emoji in each other file type, since only an MP3 was tested: noted on [#69](https://github.com/bvandrc/serato-tools/issues/69), which adds support for them.
+- **Rating emoji:** a track's rating can be shown with an emoji other than a star, chosen per track. Setting 😀 on a 3-star track wrote:
+  - a `TXXX:Serato Rating Emoji` frame in the MP3, holding the emoji as UTF-8 text, and kept `POPM` as it was;
+  - the emoji to the SQLite library's `asset.emoji` column, which is empty for a track never given one;
+  - nothing to `database V2` or the crates, which weren't exported.
+
+  Choosing the star again writes `★` to both, rather than removing the frame. A `TXXX:Serato Rating Emoji` set by another tool is read on adding the track and on loading it, as the rating is: 🔥 showed as 3 fire emojis.
+  - ✅ **Action:** `TrackRating` reads and sets it too (`get_emoji` / `set_emoji`). `SqliteLibrary` reads Serato 4's (`SqliteTrack.Fields.RATING_EMOJI`).
 
 ## 5. Stems
 

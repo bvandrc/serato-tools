@@ -8,6 +8,7 @@ from serato_tools.track_beatgrid import TrackBeatgrid
 from serato_tools.track_cues_v1 import TrackCuesV1
 from serato_tools.track_cues_v2 import TrackCuesV2
 from serato_tools.track_gain import TrackGain
+from serato_tools.track_rating import TrackRating
 from serato_tools.track_text_frames import TrackTextFrames
 from serato_tools.track_waveform import TrackWaveform
 from serato_tools.utils.track_colors import TrackColors
@@ -32,6 +33,7 @@ class Track:
         autotags: bool = True,
         waveform: bool = False,
         gain: bool = True,
+        rating: bool = True,
         text_frames: bool = True,
     ):
         """Opens the track file at `file`, or uses `file` if it's an already open mutagen file, and parses its tags.
@@ -46,6 +48,7 @@ class Track:
         self._autotags = TrackAutotags(tagfile) if autotags else None
         self._waveform = TrackWaveform(tagfile) if waveform else None
         self._gain = TrackGain(tagfile) if gain else None
+        self._rating = TrackRating(tagfile) if rating else None
         self._text_frames = TrackTextFrames(tagfile) if text_frames else None
 
     @property
@@ -88,6 +91,11 @@ class Track:
     def gain(self) -> TrackGain:
         """The `RVA2:SeratoGain` frame: the gain set in Serato."""
         return self._parsed(self._gain, "gain")
+
+    @property
+    def rating(self) -> TrackRating:
+        """The star rating and its emoji, which Serato 4 sets: the `POPM:Serato` and `TXXX:Serato Rating Emoji` frames."""
+        return self._parsed(self._rating, "rating")
 
     @property
     def text_frames(self) -> TrackTextFrames:
@@ -153,6 +161,7 @@ class Track:
             self._autotags,
             self._waveform,
             self._gain,
+            self._rating,
             self._text_frames,
         )
         return [tag for tag in parsed if tag is not None]

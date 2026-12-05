@@ -126,6 +126,8 @@ Each of these accepts *either* a file path / mutagen tagfile *or* raw `bytes` (`
 
 `TrackGain` (`track_gain.py`) subclasses `ID3FileTag` directly, since Serato stores gain as an ID3 `RVA2:SeratoGain` frame rather than a GEOB.
 
+`TrackRating` (`track_rating.py`) also subclasses `ID3FileTag`: Serato 4 keeps a track's star rating in a `POPM:Serato` frame (writing 1, 64, 128, 196, or 255 for 1 to 5 stars, and 0 when cleared, keeping the frame), and the emoji it shows the rating with in a `TXXX:Serato Rating Emoji` frame. It reads any other value in that frame as Serato shows it, the nearest star count, but not another app's `POPM`, such as Windows', which Serato shows too (#367). `database V2` has no field for either, so it isn't in `set_db_track_tags`; Serato 4's SQLite library holds both, which serato-tools doesn't write yet.
+
 `TrackTextFrames` (`track_text_frames.py`) also subclasses `ID3FileTag`: it gets and sets ID3 text frames (`TIT2`, `TBPM`, ...), adding a missing frame, and writes only frames whose text changed.
 - **Naming a frame:** by its ID, or through its `Fields` StrEnum, named as `DatabaseV2.Fields` names the field holding the same value (`Fields.TITLE` is `"TIT2"`).
 - **Setting:** `""` removes the frame, and setting a frame replaces all its values. `set` takes only a text frame stored under its bare ID (not `TXXX`, which its description keys too), or `COMM` for the comment. It raises for text it wouldn't read back, such as:
@@ -137,8 +139,8 @@ Each of these accepts *either* a file path / mutagen tagfile *or* raw `bytes` (`
   - `set` puts the comment in the `COMM` frames Serato writes, found by setting one in Serato: `('', 'eng')`, Latin-1 when the text fits and UTF-16 otherwise, plus `('ID3v1 Comment', 'eng')` only for Latin-1 text.
   - `read_comment` / `write_comment` read and change the comment in `tagfile` directly, without saving, for code such as an `EasyID3` key's getter and setter.
 
-`Track` (`track.py`) isn't a tag itself (no base class): it parses each of these, `TrackGain`, and `TrackTextFrames`, from one open `ID3File` in its constructor.
-- **Which tags:** a keyword flag per tag chooses which it parses (`cues_v2`, `cues_v1`, `beatgrid`, `autotags`, `gain`, `text_frames` default True, `waveform` False). A tag passed False is never constructed, so it's neither parsed nor saved, and its property raises ValueError naming the flag.
+`Track` (`track.py`) isn't a tag itself (no base class): it parses each of these, `TrackGain`, `TrackRating`, and `TrackTextFrames`, from one open `ID3File` in its constructor.
+- **Which tags:** a keyword flag per tag chooses which it parses (`cues_v2`, `cues_v1`, `beatgrid`, `autotags`, `gain`, `rating`, `text_frames` default True, `waveform` False). A tag passed False is never constructed, so it's neither parsed nor saved, and its property raises ValueError naming the flag.
 - **Saving:** its `save()` writes every change in one `tagfile.save()`, skipping it when nothing changed, and its read-only `has_changed` says beforehand whether it would write.
 - **What each tag class implements:**
   - the read-only `has_changed` property;
