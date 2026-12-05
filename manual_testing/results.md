@@ -11,12 +11,24 @@ Each run of a manual check (see [README.md](README.md)): its date, Serato versio
 
 2026-12-01, on 6.0.3, Windows, editing a cue's color: `TrackCuesV2` matched every tag Serato rewrote. Content of 470 and 469 bytes in a 470-byte tag grown to 982 bytes, 468 and 464 kept at 470, and a 982-byte tag that lost a cue kept at 982.
 
+2026-12-04, on 7.1.0, Serato DJ Pro 4.0.10, Windows 11, editing a cue's color: none of the tags Serato rewrote matched `TrackCuesV2`'s, since Serato 4 writes the payload's plain base64, keeping its `=` padding, with no null byte after the payload. The sizes followed the same rules:
+- Content of 470 bytes in a 470-byte tag: grown to 982 bytes.
+- Content of 469 bytes in a 470-byte tag: kept at 470 bytes, since Serato 4's form came to 468 bytes. `TrackCuesV2` grows it to 982.
+- Content of 468 and 464 bytes: kept at 470.
+- A 982-byte tag that lost a cue: kept at 982.
+
 ## `check_cues_v1_shadow`
 
 2026-12-03, on 7.0.0, Serato DJ Pro 3.3.5, Windows 11. A stale `Serato Markers_` still shadows `Serato Markers2` (#290):
 - **`Serato Markers_` kept, holding the cues and color from before a `Serato Markers2` edit:** Serato showed only `Serato Markers_`: the old track color in the library, hot cue 1 at its old position and color, and hot cue 2, which `Serato Markers2` had deleted.
 - **`Serato Markers_` deleted,** as `TrackCuesV2.save()` does: Serato showed every edit.
 - **Neither file was written** by loading and ejecting it without an edit: Serato didn't copy the stale cues into `Serato Markers2`, or write a `Serato Markers_` for the track without one.
+
+2026-12-04, on 7.1.0, Serato DJ Pro 4.0.10, Windows 11. A stale `Serato Markers_` still shadows `Serato Markers2`, as in Serato 3:
+- **`Serato Markers_` kept:** Serato showed `Serato Markers_`'s old track color in the library, and hot cue 1 at its old position. Whether hot cue 2 was gone couldn't be told, with Serato's auto-sort cues on.
+- **`Serato Markers_` deleted:** Serato showed every edit.
+- **Neither file was written** by loading and ejecting it.
+- Serato 4's export rewrote the Stems crate's folder, deleting the check's `Stems.crate.backup`, so restoring the library raised `FileNotFoundError` until the restore skipped a missing backup.
 
 ## `check_pref_files`
 
@@ -26,6 +38,11 @@ Each run of a manual check (see [README.md](README.md)): its date, Serato versio
 - Both files kept as written.
 
 2026-12-01, on 6.2.0, Serato DJ Pro 3.3.5, Windows: passed, as above, except that Serato rewrote `collapsed.pref` with the same crates, the added one moved from the end to the start.
+
+2026-12-04, on 7.1.0, Serato DJ Pro 4.0.10, Windows 11:
+- `neworder.pref` with the last top-level crate moved first: listed first in the sidebar. Serato 4 imported the library on opening, since the file had changed.
+- `collapsed.pref` with an expanded crate added: shown collapsed, but it already was in Serato 4's own library, which keeps which crates are collapsed, so this tells nothing. A crate expanded there, added to `collapsed.pref` with a crate order change that made Serato 4 import the library, stayed expanded: Serato 4 doesn't read `collapsed.pref`. The check now skips it when Serato 4 is installed.
+- Both files kept as written.
 
 ## `check_path_spellings`
 
