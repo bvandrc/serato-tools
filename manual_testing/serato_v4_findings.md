@@ -105,19 +105,54 @@ Never load a track from the backup, whose copies are the old version's tags to c
 
 ### Checklist
 
-- [ ] **Loading:** load each test track's original in your library (listed in `sources.json`), eject them, close Serato, and compare each with the backup's copy. Did loading alone change a tag?
-- [ ] **Editing:** copy the first test track out of the backup, such as to `~/serato-test-tracks`, add it to Serato, edit each kind of tag (a hot cue's position, color, and name, a saved loop, the track color, the beatgrid, and the comment), close Serato, and compare it with the backup's copy.
-  - [ ] Does each tag still parse and round-trip byte for byte, at the same version? Does every field parse to exactly the same value as in the backup's copy? For any that doesn't, which bytes differ?
-  - [ ] Are there new GEOB tags or `Serato Markers2` entry kinds? Is `Serato Markers_` still written?
-  - [ ] Did the ID3 version, text frames (and their encoding), comment frames, gain frame, or color palettes change?
-- [ ] **Analyzing:** turn on every option in Serato's analysis settings (such as "analyze beatgrid"), since a track already analyzed isn't analyzed again on load. Then copy `never analyzed.mp3` there too, load it, let Serato analyze it, close Serato, and compare it with the first test track's backup copy, which is the same audio. Does it match the old version's beatgrid, autotags, overview, and key? Which tags does it write on analyzing, and which only on an edit?
-- [ ] **`check_cues_v2_size` manual script:** the size it writes `Serato Markers2` at. Keep its tags as fixtures if they differ from `TrackCuesV2`'s (the check deletes its tracks at the end, so copy them while it runs).
-- [ ] **`check_cues_v1_shadow` manual script:** whether a stale `Serato Markers_` still shadows `Serato Markers2`, so whether `delete_tags_v1` is still needed.
-- [ ] **serato-tools' edits:** on a copy of a test track, with Serato closed, change each tag serato-tools writes (cues, loops, the track color, BPM lock, the beatgrid, text frames, the comment, and any tag new in this version) through serato-tools. Does the new version show each, once the track is loaded, and keep it as written?
+- [x] **Loading:** load each test track's original in your library (listed in `sources.json`), eject them, close Serato, and compare each with the backup's copy. Did loading alone change a tag?
+- [x] **Editing:** copy the first test track out of the backup, such as to `~/serato-test-tracks`, add it to Serato, edit each kind of tag (a hot cue's position, color, and name, a saved loop, the track color, the beatgrid, and the comment), close Serato, and compare it with the backup's copy.
+  - [x] Does each tag still parse and round-trip byte for byte, at the same version? Does every field parse to exactly the same value as in the backup's copy? For any that doesn't, which bytes differ?
+  - [x] Are there new GEOB tags or `Serato Markers2` entry kinds? Is `Serato Markers_` still written?
+  - [x] Did the ID3 version, text frames (and their encoding), comment frames, gain frame, or color palettes change?
+- [x] **Analyzing:** turn on every option in Serato's analysis settings (such as "analyze beatgrid"), since a track already analyzed isn't analyzed again on load. Then copy `never analyzed.mp3` there too, load it, let Serato analyze it, close Serato, and compare it with the first test track's backup copy, which is the same audio. Does it match the old version's beatgrid, autotags, overview, and key? Which tags does it write on analyzing, and which only on an edit?
+- [x] **`check_cues_v2_size` manual script:** the size it writes `Serato Markers2` at. Keep its tags as fixtures if they differ from `TrackCuesV2`'s (the check deletes its tracks at the end, so copy them while it runs).
+- [x] **`check_cues_v1_shadow` manual script:** whether a stale `Serato Markers_` still shadows `Serato Markers2`, so whether `delete_tags_v1` is still needed.
+- [ ] **serato-tools' edits:** on a copy of a test track, with Serato closed, change each tag serato-tools writes (cues, loops, the track color, BPM lock, the beatgrid, text frames, the comment, and any tag new in this version) through serato-tools. Does the new version show each, once the track is loaded, and keep it as written? Cues and the track color were checked through `check_cues_v1_shadow`; the comment and the other tags are left.
 
 ### Findings
 
-_Not started._
+The library's own test tracks were loaded rather than copies of them, and compared with the backup's copies.
+
+- **Loading alone:** changed nothing: each track and the stems file are byte for byte the backup's copy.
+- **Editing** a copy of the first track (a hot cue moved, one recolored and named, a saved loop added, the track color changed, the beatgrid nudged, and the comment edited), still ID3v2.4, and the same file size:
+  - **`Serato Markers2`:** the same version and size (470 bytes), and every entry parses, with no new entry kinds. But serato-tools' rewrite of it isn't byte for byte: Serato 4 dropped the whole last base64 group, which held only the null byte ending the content, where Serato 3 kept one character of it (`...AAEA` where serato-tools writes `...AAEAA`). Seen once, where the content plus its null byte came to 1 more than a multiple of 3; Serato 3's fixtures of that length keep the character. `check_cues_v2_size` found why (below): Serato 4 writes the payload's plain base64, without the null byte, keeping its `=` padding.
+    - ✅ **Action:** got Serato 4 tags of each length through `check_cues_v2_size`, and decided to keep writing Serato 3's form (below).
+  - **`Serato Markers_`:** written, 318 bytes, version `02 05`, where the track had none.
+    - ✅ **Action:** ran `check_cues_v1_shadow` (below): a stale `Serato Markers_` still shadows `Serato Markers2` in Serato 4, so `delete_tags_v1` stays.
+    - 🔲 **Action:** find out whether Serato 3 wrote a `Serato Markers_` on an edit too (step 8).
+  - **`Serato BeatGrid`:** rewritten, 79 to 78 bytes, and parses.
+    - ➖ **Action:** none.
+  - **`Serato Autotags`:** its BPM changed with the beatgrid (70 to 70.01).
+    - ➖ **Action:** none.
+  - **Text frames:**
+    - `TBPM` is now written as UTF-8 `70.010000`, where it was Latin-1 `70`;
+      - ➖ **Action:** none: `analyze_beatgrid` reads `70.010000` as a float.
+    - a `TLEN` (length in ms) was added;
+      - ✅ **Action:** added `LENGTH` (`TLEN`) to `TrackTextFrames.Fields`, for reading it: Serato works it out from the audio.
+    - the comment is written to `COMM('', 'eng')` as UTF-8, where serato-tools writes Latin-1 when the text fits, and `COMM('ID3v1 Comment', 'eng')` was left holding the old comment.
+      - 🔲 **Action:** check that Serato 4 shows the comment serato-tools writes (🟥 if not), with this step's "serato-tools' edits", then decide whether `TrackTextFrames` should write it as Serato 4 does (UTF-8, leaving `ID3v1 Comment`). Reading already works: `TrackTextFrames` gets Serato 4's new comment, which it wrote before the stale `ID3v1 Comment`.
+- **Analyzing** a copy of `never analyzed.mp3`, imported with "analyze on import" and "analyze beatgrid" on:
+  - `Serato Autotags`, `RVA2:SeratoGain`, and `TKEY` are byte for byte the old version's, and it added `TBPM` (UTF-8 `70.000000`) and `TLEN`;
+  - `Serato BeatGrid`: one marker at 70 BPM, which parses, where the old version's copy has the grid edited by hand;
+  - `Serato Overview` differs from the old version's copy, though an earlier analysis, without the beatgrid, matched it byte for byte;
+  - no `Serato Markers2` (`TrackCuesV2` reads the track as having no cues), `Serato Markers_`, or `Serato Analysis`, which the old version's copy has, though perhaps only from its edits;
+  - ➖ **Action:** none: serato-tools reads all of it.
+- **Analyzing settings:** with "analyze beatgrid" off, Serato 4 wrote no `Serato BeatGrid`, and an analyzed track isn't analyzed again on load, even after turning it on. A copy of an analyzed track, with its `Serato Analysis Flags`, imported with it on, got an empty `Serato BeatGrid` (no markers), with `Serato Markers2` holding only the track color and BPM lock, and a `Serato Markers_`.
+  - ➖ **Action:** none: serato-tools reads an empty beatgrid as no beatgrid (`NoBeatgridError`), as before.
+- **`check_cues_v2_size`:** Serato 4 writes `Serato Markers2`'s payload as plain base64, with its `=` padding and no null byte after the payload, where Serato 3 base64-encoded the payload and a null byte, then dropped the padding and the last character before it. So none of its tags matched `TrackCuesV2`'s, though every one parsed. Its sizes follow Serato 3's rules: at least 470 bytes, growing in 512-byte steps to keep 2 null bytes after the content, and never shrinking. A tag that `TrackCuesV2` grows to 982 bytes (469 bytes of content) Serato 4 kept at 470, since its form came to 468 ([results.md](results.md)).
+  - ➖ **Action:** none: `TrackCuesV2` keeps writing Serato 3's form, which Serato 4 reads (each of this check's tracks, and the edited track's), where Serato 3 reading Serato 4's is untested. The tag's version didn't change, so it can't write each Serato's own form.
+  - ✅ **Action:** Serato 4 tags of each length (0, 1, and 2 `=` of padding) are fixtures (`track_cues_v2_serato_4_padding_*.bin`), which `TrackCuesV2` is tested to parse.
+  - 🔲 **Action:** in step 8, check that Serato 3 reads Serato 4's form, for a track edited in Serato 4 then played on Serato 3.
+- **`check_cues_v1_shadow`:** a stale `Serato Markers_` still shadows `Serato Markers2`, as in Serato 3: Serato 4 showed its track color and hot cues, not the edits in `Serato Markers2`. With it deleted, it showed every edit serato-tools made (a hot cue moved, recolored, and deleted, and the track color changed). Loading and ejecting the tracks wrote neither tag ([results.md](results.md)).
+  - ➖ **Action:** none: `TrackCuesV2.save()` deletes `Serato Markers_` by default (`delete_tags_v1`).
+- **The checks' restore:** Serato 4's export rewrites `Subcrates/Serato Stems`, deleting the checks' backup of the Stems crate beside it, which made their restore raise. The smart crates' backups, in `SmartCrates`, were kept.
+  - ✅ **Action:** the restore skips a backup that's gone, restoring the file from the copy it keeps in memory.
 
 ## 4. Database and crates
 
