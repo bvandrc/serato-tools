@@ -87,6 +87,10 @@ The same day, after [#329](https://github.com/bvandrc/serato-tools/pull/329) and
 
 2026-12-02, on 6.5.0, Serato DJ Pro 3.3.5, Windows: passed, as above.
 
+2026-12-29, on 7.1.0, Serato DJ Pro 4.0.10, Windows 11, with the check's log reading fixed for Serato 4's forward slashes: the same results as Serato 3's, except:
+- **A track renamed without its stems** is separated again on load only if the Stems crate lists its new path: "Stems left behind" loaded without stems.
+- **The paths added back to the database** (the renamed tracks' old paths, and "Removed") showed with no tags, their titles their filenames, and not in the Stems crate.
+
 ## `check_usb_export`
 
 2026-11-30, exported on Windows 11 with Serato DJ Pro 3.3.5, checked in Serato DJ Pro 3.2.4 on another computer, twice:
