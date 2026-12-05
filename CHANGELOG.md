@@ -6,6 +6,11 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 **Support for Serato DJ Pro 4**
 
+### SQLite Library
+
+- **Feature:** `SqliteLibrary` (`serato_tools.sqlite_library`) — reads Serato 4's library database, `master.sqlite`: its tracks, with every column (including the rating, which only it holds), and its crates and smart crates, in sidebar order, with their tracks.
+  - **Feature (CLI):** `serato_sqlite_library`, which prints the crates, every track (`--tracks`), a crate's tracks (`--crate`), or a track's columns (`--track`).
+
 ### General
 
 - **[BREAKING]** The Serato-specific code in `serato_tools.utils` moves to `serato_tools.shared`, and is now internal.
@@ -28,6 +33,11 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **[BREAKING]** `TrackCuesV2.TrackColors` is now `TrackColors`. **Upgrading:** `from serato_tools import TrackColors`.
 - **Feature:** `TrackColors.as_int` and `TrackColors.from_int` convert a color to and from the int the database stores.
+
+### Track Colors
+
+- **Feature:** `TrackColors` is in `serato_tools.utils.track_colors`, since is used by both the v2 database and the SQLite library.
+  - **Feature:** `TrackColors.as_int` and `TrackColors.from_int` convert a color to and from the 0xRRGGBB int the database and the SQLite library store.
 
 ## [7.1.0] - 2026-12-03
 
