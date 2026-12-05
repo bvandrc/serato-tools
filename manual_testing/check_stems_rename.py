@@ -86,10 +86,14 @@ def serato_log() -> str:
 
 def stems_used(log: str, path: Path) -> str:
     """What Serato's `log` says it did for the track at `path`'s stems when it was loaded."""
-    if f"Attempting to create a temporary stems file for {path}" in log:
+    # Serato 4 logs a Windows path with forward slashes
+    spellings = {str(path), path.as_posix()}
+    if any(f"Attempting to create a temporary stems file for {spelling}" in log for spelling in spellings):
         return "separated its stems again"
-    if f"cache://stem-{path}-" in log:
+    if any(f"cache://stem-{spelling}-" in log for spelling in spellings):
         return "used its stems file"
+    if any(f"The cache `{spelling}` was requested" in log for spelling in spellings):
+        return "loaded without stems"
     return "not loaded, by the log"
 
 
