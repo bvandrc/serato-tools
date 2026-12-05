@@ -206,7 +206,9 @@ class SeratoBinFile:
         # - bwlb (False): white label?
         # - blop (False): loop?
         # - bhrt (True), bkrk (False), bwll (False): unknown
-        # Also unnamed: ufsb, maybe the file size in bytes when Serato last read the file, which retagging changes.
+        # Also unnamed: ufsb, maybe the file size in bytes when Serato last read the file, which retagging changes, and
+        # sbav (0 or 513), maybe the analysis version (Serato 4's SQLite library has a batch_analysis_version), on every
+        # track Serato 3 added, and not on one Serato 4 adds.
         # Crates
         SORTING = "osrt"
         REVERSE_ORDER = "brev"
