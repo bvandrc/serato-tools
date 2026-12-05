@@ -31,6 +31,7 @@ from serato_tools.track_beatgrid import TrackBeatgrid
 from serato_tools.track_cues_v1 import TrackCuesV1
 from serato_tools.track_cues_v2 import TrackCuesV2
 from serato_tools.track_gain import TrackGain
+from serato_tools.track_rating import TrackRating
 from serato_tools.track_text_frames import TrackTextFrames
 from serato_tools.track_waveform import TrackWaveform
 from serato_tools.usb_export import copy_crates_to_usb
@@ -64,6 +65,7 @@ __all__ = [
     "TrackCuesV1",
     "TrackCuesV2",
     "TrackGain",
+    "TrackRating",
     "TrackTextFrames",
     "TrackWaveform",
     "allow_serato_running",
