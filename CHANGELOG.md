@@ -2,6 +2,16 @@
 
 Each release groups its changes by the part of the package they're in. Within each part, the most significant changes come first, and each **[BREAKING]** one says how to upgrade past it.
 
+## [Unreleased]
+
+**Support for Serato DJ Pro 4**
+
+### General
+
+- **Fix:** `SeratoRunningWarning` and `SeratoRunningError` say when the open Serato saves its library: Serato 4 a few seconds after each change made in it, and Serato 3 when it closes.
+- **Feature:** `get_installed_seratos()` (`serato_tools.utils.serato_install`) — lists each installed Serato DJ Pro and Lite, with its version, on Windows and macOS.
+- **Feature:** `get_running_seratos()` (`serato_tools.utils.serato_process`) — the install of each open one.
+
 ## [7.1.0] - 2026-12-03
 
 ### General
@@ -889,6 +899,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** First release on PyPI, for changing Serato's library database and track metadata.
 
+[Unreleased]: https://github.com/bvandrc/serato-tools/compare/v7.1.0...HEAD
 [7.1.0]: https://github.com/bvandrc/serato-tools/compare/v7.0.0...v7.1.0
 [7.0.0]: https://github.com/bvandrc/serato-tools/compare/v6.6.0...v7.0.0
 [6.6.0]: https://github.com/bvandrc/serato-tools/compare/v6.5.0...v6.6.0
