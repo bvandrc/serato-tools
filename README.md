@@ -462,7 +462,7 @@ order.crates.sort(key=lambda name: split_crate_name(name.casefold()))
 order.save()  # or save(path) to write it elsewhere
 ```
 
-`CollapsedCrates` reads and writes which crates Serato's sidebar shows collapsed, `collapsed.pref`, the same way: change its `crates` and `save()`.
+`CollapsedCrates` reads and writes which crates Serato's sidebar shows collapsed, `collapsed.pref`, the same way: change its `crates` and `save()`. Only Serato 3 reads it: Serato 4 keeps them in its own library database.
 
 To check them, `serato_pref_files` prints the library's crate order and collapsed crates.
 
