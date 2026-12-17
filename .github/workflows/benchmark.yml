@@ -37,11 +37,11 @@ jobs:
       id-token: write # to authenticate with CodSpeed, which needs no token for a public repository
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
 
     # one version, since instruction counts depend on the interpreter, and a regression shows on any
     - name: Set up Python
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@v7
       with:
         python-version: "3.13"
 

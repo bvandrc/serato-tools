@@ -21,7 +21,7 @@ jobs:
     steps:
       # for CHANGELOG.md
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Sync the release notes
         uses: bvandrc/bvandrc-conventions/.github/actions/sync-release-notes@main
