@@ -75,6 +75,8 @@ Data is stored as `VorbisComment` metadata with the following field names:
 
 For unknown reasons, the data format in Ogg Vorbis files seems differ significantly from other file types.
 
+`serato_overview`, at least, holds the same bytes as the ID3 tag, written as hex text ([serato_overview.md](serato_overview.md#other-file-types)).
+
 ## AAC
 
 Data is stored in XML format inside the `_Serato_/M̀etadata` directory.
