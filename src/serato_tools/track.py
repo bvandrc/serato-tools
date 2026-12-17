@@ -8,8 +8,10 @@ from serato_tools.track_beatgrid import TrackBeatgrid
 from serato_tools.track_cues_v1 import TrackCuesV1
 from serato_tools.track_cues_v2 import TrackCuesV2
 from serato_tools.track_gain import TrackGain
+from serato_tools.track_rating import TrackRating
 from serato_tools.track_text_frames import TrackTextFrames
 from serato_tools.track_waveform import TrackWaveform
+from serato_tools.utils.track_colors import TrackColors
 from serato_tools.utils.track_tags import ID3File, ID3FileOrPath, ID3FileTag, open_tagfile
 
 
@@ -31,6 +33,7 @@ class Track:
         autotags: bool = True,
         waveform: bool = False,
         gain: bool = True,
+        rating: bool = True,
         text_frames: bool = True,
     ):
         """Opens the track file at `file`, or uses `file` if it's an already open mutagen file, and parses its tags.
@@ -45,6 +48,7 @@ class Track:
         self._autotags = TrackAutotags(tagfile) if autotags else None
         self._waveform = TrackWaveform(tagfile) if waveform else None
         self._gain = TrackGain(tagfile) if gain else None
+        self._rating = TrackRating(tagfile) if rating else None
         self._text_frames = TrackTextFrames(tagfile) if text_frames else None
 
     @property
@@ -89,18 +93,23 @@ class Track:
         return self._parsed(self._gain, "gain")
 
     @property
+    def rating(self) -> TrackRating:
+        """The star rating and its emoji, which Serato 4 sets: the `POPM:Serato` and `TXXX:Serato Rating Emoji` frames."""
+        return self._parsed(self._rating, "rating")
+
+    @property
     def text_frames(self) -> TrackTextFrames:
         """The ID3 text frames, such as `TIT2` (title)."""
         return self._parsed(self._text_frames, "text_frames")
 
     def get_track_color(self) -> bytes | None:
-        """The track's color as the bytes of a `TrackCuesV2.TrackColors` value, or None if its tags have none yet.
+        """The track's color as the bytes of a `TrackColors` value, or None if its tags have none yet.
 
         Serato stores the color in `Serato Markers2`, so this is `cues_v2.get_track_color`.
         """
         return self.cues_v2.get_track_color()
 
-    def set_track_color(self, color: TrackCuesV2.TrackColors, delete_tags_v1: bool | None = None):
+    def set_track_color(self, color: TrackColors, delete_tags_v1: bool | None = None):
         """Sets the track's color in memory; call `save()` to write it to the file.
 
         Serato stores the color in `Serato Markers2`, so this is `cues_v2.set_track_color`: see it for a track whose
@@ -152,6 +161,7 @@ class Track:
             self._autotags,
             self._waveform,
             self._gain,
+            self._rating,
             self._text_frames,
         )
         return [tag for tag in parsed if tag is not None]

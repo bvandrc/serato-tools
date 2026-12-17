@@ -29,8 +29,8 @@ class _SeratoPrefFile:
         """Loads the file at `file`, the default library's by default.
 
         Raises FileNotFoundError if it doesn't exist, and ValueError if it isn't UTF-16-BE text. Warns with
-        `SeratoRunningWarning` if Serato is open, which saves its library over the file when it closes, so changing it
-        before then would be lost (see `serato_tools.utils.serato_process`).
+        `SeratoRunningWarning` if Serato is open, which saves its library over the file, so changing it while Serato is
+        open would be lost (see `serato_tools.utils.serato_process`).
         """
         self._filepath = Path(file) if file else self.DEFAULT_FILE
         # read and written in binary, since Serato's \n line endings would be written as \r\n on Windows: one byte that
@@ -47,9 +47,9 @@ class _SeratoPrefFile:
     def save(self, file: StrPath | None = None) -> bool:
         """Writes the file to `file`, or to the path it was loaded from, and returns whether it wrote it.
 
-        While Serato is open, which saves its library over the file when it closes, it writes nothing, keeping the
-        changes to save once Serato is closed, and warns with `SeratoRunningWarning` (see
-        `serato_tools.utils.serato_process` to save anyway).
+        While Serato is open, which saves its library over the file, it writes nothing, keeping the changes to save
+        once Serato is closed, and warns with `SeratoRunningWarning` (see `serato_tools.utils.serato_process` to save
+        anyway).
         """
         path = Path(file) if file else self._filepath
         if warn_if_serato_open_at_save(path):
@@ -73,8 +73,8 @@ class CrateOrder(_SeratoPrefFile):
     (`Bass%%DnB`) and `≫≫` in a smart crate's, which `serato_tools.library.split_crate_name` splits. Change the list
     and `save()` to reorder, add, or remove crates. The file's other lines are kept as they are.
 
-    `crates` includes the Stems crate, as `Library.STEMS_CRATE_NAME` (`Stems`), but Serato always shows it above the
-    other crates, wherever it is in the list.
+    Serato always shows the Stems crate above the other crates, whatever the file says. Serato 3 lists it, as
+    `Library.STEMS_CRATE_NAME` (`Stems`), so `crates` includes it, and Serato 4 leaves it out.
     """
 
     FILENAME = "neworder.pref"
@@ -101,6 +101,8 @@ class CollapsedCrates(_SeratoPrefFile):
     """Serato's collapsed crates file: the crates whose subcrates its sidebar hides, by name.
 
     `crates` holds their names, as `CrateOrder` writes them. Change the list and `save()` to collapse or expand crates.
+    Only Serato 3 reads and writes it: Serato 4 keeps which crates are collapsed in its own library database, taking
+    them from this file only when it first converts a Serato 3 library.
     Raises ValueError for a file that isn't a record per crate, as Serato writes it, rather than risk rewriting one it
     doesn't understand.
     """

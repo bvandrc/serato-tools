@@ -16,6 +16,7 @@ from mutagen.mp3 import MP3
 
 from serato_tools.track_cues_v1 import TrackCuesV1
 from serato_tools.track_cues_v2 import TrackCuesV2
+from serato_tools.utils.track_colors import TrackColors
 from serato_tools.utils.track_tags import get_geob, set_geob
 
 from manual_testing.helpers.cues import read_cues
@@ -31,7 +32,7 @@ FOLDER = CHECKS_DIR / "cues-v1-shadow"
 # the edit, against the test mp3's cues: hot cue 1 at 0:45.1 and yellow, hot cue 2 at 1:07.5, and a grey track
 CUE_1_POSITION = 10_000
 CUE_1_COLOR = b"\xcc\x00\x00"
-TRACK_COLOR = TrackCuesV2.TrackColors.RED
+TRACK_COLOR = TrackColors.RED
 
 STALE = "Stale Markers_ kept"
 DELETED = "Markers_ deleted"

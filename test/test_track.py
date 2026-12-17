@@ -10,6 +10,7 @@ from serato_tools.track import Track
 from serato_tools.track_autotags import TrackAutotags
 from serato_tools.track_cues_v2 import TrackCuesV2
 from serato_tools.track_gain import TrackGain
+from serato_tools.utils.track_colors import TrackColors
 from serato_tools.utils.track_tags import GeobKeys
 
 from test.helpers.track_tags import (
@@ -24,8 +25,6 @@ from test.helpers.track_tags import (
     untagged_aiff,
 )
 
-Colors = TrackCuesV2.TrackColors
-
 
 def test_reads_each_tag_from_one_open_file_and_saves_none_unchanged(mp3: Path):
     track = Track(mp3, waveform=True)
@@ -37,6 +36,7 @@ def test_reads_each_tag_from_one_open_file_and_saves_none_unchanged(mp3: Path):
         track.autotags,
         track.waveform,
         track.gain,
+        track.rating,
         track.text_frames,
     )
     for tag in tags:
@@ -68,7 +68,9 @@ def test_tag_passed_false_isnt_parsed_or_saved(mp3: Path):
     with pytest.raises(ValueError, match="cues_v1=True"):
         _ = track.cues_v1
 
-    track = Track(mp3, cues_v2=False, cues_v1=False, beatgrid=False, autotags=False, gain=False, text_frames=False)
+    track = Track(
+        mp3, cues_v2=False, cues_v1=False, beatgrid=False, autotags=False, gain=False, rating=False, text_frames=False
+    )
     with tagfile_saves(track.tagfile) as writes:
         assert track.save() is False, "no tags, nothing to save"
     writes.assert_not_called()
@@ -77,9 +79,10 @@ def test_tag_passed_false_isnt_parsed_or_saved(mp3: Path):
 @pytest.mark.parametrize(
     "edit",
     [
-        pytest.param(lambda track: track.set_track_color(Colors.RED), id="cues_v2"),
+        pytest.param(lambda track: track.set_track_color(TrackColors.RED), id="cues_v2"),
         pytest.param(lambda track: track.autotags.set(bpm=128), id="autotags"),
         pytest.param(lambda track: track.gain.set(gain=-2.5), id="gain"),
+        pytest.param(lambda track: track.rating.set_stars(4), id="rating"),
         pytest.param(lambda track: track.text_frames.set("TIT2", "New Title"), id="text_frames"),
     ],
 )
@@ -92,11 +95,12 @@ def test_one_tags_change_is_a_change(mp3: Path, edit: Callable[[Track], object])
 def test_save_writes_every_change_at_once(mp3: Path):
     track = Track(mp3)
     assert track.is_beatgrid_locked() is False, "fixture is unlocked"
-    track.set_track_color(Colors.RED)
+    track.set_track_color(TrackColors.RED)
     track.set_beatgrid_locked(True)
     assert track.is_beatgrid_locked() is True, "before saving"
     track.autotags.set(bpm=128)
     track.gain.set(gain=-2.5)
+    track.rating.set_stars(4)
     track.text_frames.set("TIT2", "New Title")
     assert track.has_changed
 
@@ -105,10 +109,11 @@ def test_save_writes_every_change_at_once(mp3: Path):
     writes.assert_called_once()
     assert not track.has_changed, "saved"
     saved = Track(mp3)
-    assert saved.get_track_color() == Colors.RED.value
+    assert saved.get_track_color() == TrackColors.RED.value
     assert saved.is_beatgrid_locked() is True
     assert saved.autotags.bpm == 128
     assert saved.gain.gain == pytest.approx(-2.5, abs=0.005)
+    assert saved.rating.get_stars() == 4
     assert saved.text_frames.get("TIT2") == "New Title"
 
 
@@ -122,15 +127,15 @@ def test_save_writes_every_change_at_once(mp3: Path):
 def test_save_deletes_tags_v1_unless_told_not_to(mp3: Path, save_kwargs: dict[str, bool], kept: bool):
     track = Track(mp3)
     assert track.cues_v1.entries is not None, "fixture has the v1 tag, read before it's deleted"
-    track.set_track_color(Colors.RED)
+    track.set_track_color(TrackColors.RED)
     track.save(**save_kwargs)
 
     assert has_tags_v1(mp3) == kept, "an unchanged v1 tag isn't restored"
 
 
 def _changed_back(cues: TrackCuesV2):
-    color = Colors(cues.get_track_color())
-    cues.set_track_color(Colors.RED)
+    color = TrackColors(cues.get_track_color())
+    cues.set_track_color(TrackColors.RED)
     cues.set_track_color(color)
 
 
@@ -238,9 +243,9 @@ def test_an_aiff_reads_and_saves_as_an_mp3_does(tmp_path: Path, name: str):
     assert track.text_frames.get("TIT2") == mp3.text_frames.get("TIT2")
 
     assert has_tags_v1(path), "the mp3's v1 tag copied"
-    track.set_track_color(Colors.BLUE1)
+    track.set_track_color(TrackColors.BLUE1)
     assert track.save() is True
-    assert Track(path).get_track_color() == Colors.BLUE1.value
+    assert Track(path).get_track_color() == TrackColors.BLUE1.value
     assert not has_tags_v1(path), "the v1 tag deleted, as from an mp3"
 
 
@@ -258,9 +263,9 @@ def test_a_file_with_no_tags_reads_and_saves(tmp_path: Path, make_file):
     assert track.get_track_color() is None, "no color yet"
     assert track.text_frames.get("TIT2") is None, "no title yet"
 
-    track.set_track_color(Colors.RED)
+    track.set_track_color(TrackColors.RED)
     track.text_frames.set("TIT2", "A Title")
     assert track.save() is True
     saved = Track(path)
-    assert saved.get_track_color() == Colors.RED.value
+    assert saved.get_track_color() == TrackColors.RED.value
     assert saved.text_frames.get("TIT2") == "A Title"

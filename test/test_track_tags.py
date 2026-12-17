@@ -14,6 +14,7 @@ from serato_tools.track_beatgrid import TrackBeatgrid
 from serato_tools.track_cues_v1 import TrackCuesV1
 from serato_tools.track_cues_v2 import TrackCuesV2
 from serato_tools.track_gain import TrackGain
+from serato_tools.track_rating import TrackRating
 from serato_tools.track_tagdump import get_serato_tagdata
 from serato_tools.track_text_frames import TrackTextFrames
 from serato_tools.utils.track_tags import ID3FileTag, NoCuesError, get_geob
@@ -24,7 +25,7 @@ from test.helpers.track_tags import GEOB_DATA, TEST_MP3, copy_mp3_with_empty_id3
 GEOB_TAG_CLASSES = tuple(GEOB_DATA)
 # all but TrackWaveform, which is read-only
 WRITABLE_GEOB_TAG_CLASSES = (TrackCuesV2, TrackCuesV1, TrackBeatgrid, TrackAutotags)
-TAG_CLASSES = (*GEOB_TAG_CLASSES, TrackGain, TrackTextFrames)
+TAG_CLASSES = (*GEOB_TAG_CLASSES, TrackGain, TrackRating, TrackTextFrames)
 
 
 @pytest.mark.parametrize("tag_class", GEOB_TAG_CLASSES, ids=lambda cls: cls.__name__)

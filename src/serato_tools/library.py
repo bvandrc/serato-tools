@@ -126,10 +126,10 @@ class Library:
     Each file is parsed the first time it's needed, then kept, so many changes in a row don't re-parse the library.
     Keep one Library per library folder: another copy's save would overwrite this one's changes, and the reverse.
 
-    Serato saves its library when it closes, over any change saved while it was open. So while it's open, loading a file
-    warns, `save()` skips each file with a warning, keeping its changes, and the methods that rename, delete, or tag
-    track files raise `SeratoRunningError` before changing anything (see `serato_tools.utils.serato_process` to go ahead
-    anyway).
+    Serato saves its library over any change saved while it's open. So while it's open, loading a file warns, `save()`
+    skips each file with a warning, keeping its changes, and the methods that rename, delete, or tag track files raise
+    `SeratoRunningError` before changing anything (see `serato_tools.utils.serato_process`, which says when Serato
+    saves, and how to go ahead anyway).
     """
 
     STEMS_CRATE_NAME = "Stems"
