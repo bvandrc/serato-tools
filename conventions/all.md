@@ -46,7 +46,7 @@ An existing `perf` label is renamed `performance`.
 ## Comments
 
 - **Where a comment goes**: A doc comment is for callers: what the thing does, returns, and costs them. How it works, and notes on a cast, a workaround, or a library's behavior, go in a line comment inside the function, at the code they describe. This holds for every function, exported or not.
-- **Doc comment shape**: A multi-line doc comment opens with its summary alone, usually one sentence, then a blank line before the specifics (conditions, defaults, why it's built that way). A summary-only comment needs no gap, however many lines it wraps to.
+- **Doc comment shape**: Open with the summary: what a caller most needs to know. Secondary detail (edge cases, why it's built that way, pointers elsewhere) goes after a blank line.
 
 ## Writing
 
