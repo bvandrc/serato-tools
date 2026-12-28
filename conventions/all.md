@@ -13,6 +13,8 @@ Applies to every repo, independent of language or framework.
   - **Breaking changes**: `!` only in a repo that versions a public API.
   - **Squash merges**: the PR title is the commit message, with ` (#<number>)` appended.
   - **Squashing several PRs together**: only on command. One summary covering them all, with every PR number at the end, oldest first (`chore: update dependencies (#534, #538, #539)`).
+- **Updating a PR from `main`**: When merging in the latest `main`, if the branch's last commit was already a merge from `main`, squash the new merge and every consecutive one before it into a single merge commit, then force-push. Stop at the first commit that is anything else.
+  - **Keep it a merge commit**: `main` stays its second parent (use `git commit-tree`, not `git reset --soft`), or `main`'s changes show up in the PR's diff.
 - **PR review threads**: On every thread you act on, reply with what changed (or why not), then resolve it.
 - **Labels**: Every PR, and every issue that asks for a change, carries at least one _type_ label; more than one is fine where a change really is more than one kind.
   - **Type labels**: named for the Conventional Commits type, except `feat` is `feature` and `perf` is `performance`. A PR's labels include its title's type.
@@ -46,7 +48,7 @@ An existing `perf` label is renamed `performance`.
 ## Comments
 
 - **Where a comment goes**: A doc comment is for callers: what the thing does, returns, and costs them. How it works, and notes on a cast, a workaround, or a library's behavior, go in a line comment inside the function, at the code they describe. This holds for every function, exported or not.
-- **Doc comment shape**: A multi-line doc comment opens with its summary alone, usually one sentence, then a blank line before the specifics (conditions, defaults, why it's built that way). A summary-only comment needs no gap, however many lines it wraps to.
+- **Doc comment shape**: Open with the summary: what a caller most needs to know. Secondary detail (edge cases, why it's built that way, pointers elsewhere) goes after a blank line.
 
 ## Writing
 
