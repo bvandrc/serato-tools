@@ -17,10 +17,17 @@ from serato_tools.track_gain import TrackGain
 from serato_tools.track_rating import TrackRating
 from serato_tools.track_tagdump import get_serato_tagdata
 from serato_tools.track_text_frames import TrackTextFrames
-from serato_tools.utils.track_tags import ID3FileTag, NoCuesError, get_geob
+from serato_tools.utils.track_tags import ID3FileTag, NoCuesError
 
 from test.helpers.cli import cli_args
-from test.helpers.track_tags import GEOB_DATA, TEST_MP3, copy_mp3_with_empty_id3, copy_mp3_without_id3, tagfile_saves
+from test.helpers.track_tags import (
+    GEOB_DATA,
+    TEST_MP3,
+    copy_mp3_with_empty_id3,
+    copy_mp3_without_id3,
+    has_geob,
+    tagfile_saves,
+)
 
 GEOB_TAG_CLASSES = tuple(GEOB_DATA)
 # all but TrackWaveform, which is read-only
@@ -30,11 +37,11 @@ TAG_CLASSES = (*GEOB_TAG_CLASSES, TrackGain, TrackRating, TrackTextFrames)
 
 @pytest.mark.parametrize("tag_class", GEOB_TAG_CLASSES, ids=lambda cls: cls.__name__)
 def test_delete_then_save_persists_deletion(mp3: Path, tag_class):
-    assert get_geob(MP3(mp3), tag_class.GEOB_KEY) is not None, "fixture has the tag"
+    assert has_geob(mp3, tag_class.GEOB_KEY), "fixture has the tag"
     tags = tag_class(mp3)
     tags.delete()
     assert tags.save() is True, "returns that it wrote"
-    assert get_geob(MP3(mp3), tag_class.GEOB_KEY) is None, "deletion saved"
+    assert not has_geob(mp3, tag_class.GEOB_KEY), "deletion saved"
 
 
 @pytest.mark.parametrize("tag_class", TAG_CLASSES, ids=lambda cls: cls.__name__)

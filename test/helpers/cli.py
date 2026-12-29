@@ -2,7 +2,7 @@
 
 import contextlib
 import io
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from unittest import mock
 
 from serato_tools.utils import StrPath
@@ -21,3 +21,10 @@ def cli_args(*argv: StrPath) -> Iterator[io.StringIO]:
         contextlib.redirect_stderr(io.StringIO()),
     ):
         yield stdout
+
+
+def cli_output(main: Callable[[], object], *argv: StrPath) -> str:
+    """Runs `main` with `argv` as the command line, and returns what it printed to stdout."""
+    with cli_args(*argv) as stdout:
+        main()
+    return stdout.getvalue()
