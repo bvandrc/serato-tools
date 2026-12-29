@@ -240,6 +240,7 @@ For the database, crates, and smart crates (bypass the version check in a scratc
   - **The check** looked for each path in Serato's log with backslashes, where Serato 4 writes forward slashes: fixed.
   - ➖ **Action:** none: `rename_track_file` and `remove_track_files` still need to update the Stems crate, and a track renamed by `rename_track_file` used its stems file.
 - **USB export:**
+  - ✅ **Action:** checked in step 7: Serato 4 showed serato-tools' export, its crates and tracks, and its own export writes the same files. But none of the tracks had stems.
   - ⏸️ **Action:** check that Serato 4 shows a drive's Stems crate and its tracks' stems, and whether its own export writes them: [#390](https://github.com/bvandrc/serato-tools/issues/390). Low risk: Serato 4 finds a track's stems by its stems file's name when the track is added, and the export copies the stems files beside the tracks.
   - ⏸️ **Action:** check whether Serato 3 does too ([#381](https://github.com/bvandrc/serato-tools/issues/381)). Low risk: at worst, a drive exported from a Serato 4 library and played on Serato 3 doesn't show its Stems crate or stems indicators, with its tracks and crates the same.
 - **Docs:**
@@ -270,7 +271,7 @@ For the database, crates, and smart crates (bypass the version check in a scratc
   - **Reading it:** it doesn't read a change to it either: with Serato closed, serato-tools collapsed one expanded crate and expanded one collapsed crate in `collapsed.pref`, and on opening, Serato 4 showed both as before. Nor when a changed `neworder.pref` made it import the library (below).
   - ✅ **Action:** `CollapsedCrates`' docstring and the README now say only Serato 3 reads and writes it.
   - ⏸️ **Action:** collapse and expand crates for Serato 4 through the SQLite library's `container.expanded`: [#365](https://github.com/bvandrc/serato-tools/issues/365).
-  - 🔲 **Action:** in step 7, check whether Serato 4 reads a drive's `collapsed.pref`, which the USB export writes.
+  - ✅ **Action:** checked in step 7: Serato 4 showed `check_usb_export`'s drive with its crates collapsed and expanded as its `collapsed.pref` said, so it reads a drive's on importing it.
 - **`check_pref_files`:** Serato 4 took the crate order serato-tools wrote, imported on opening, since `neworder.pref` had changed, and kept both files as written. It also showed the crate the check collapsed in `collapsed.pref` as collapsed, but that crate was already collapsed in its SQLite library: the check picks one `collapsed.pref` lists as expanded, which, as Serato 4 no longer writes it, is Serato 3's state.
   - **Reading `collapsed.pref` on an import:** with Serato closed, a crate expanded in Serato 4 was added to `collapsed.pref`, and another crate moved first in `neworder.pref`, which made Serato 4 import the library on opening (its log: "IMPORT_REQUIRED", then "Starting DBv2 import"). The crate moved first, but the other stayed expanded. A first try that moved a crate already first in Serato 4 didn't import at all: `neworder.pref` matched what it last exported.
   - ✅ **Action:** `check_pref_files` doesn't check collapsed crates when Serato 4 is installed.
@@ -279,14 +280,22 @@ For the database, crates, and smart crates (bypass the version check in a scratc
 
 ### Checklist
 
-- [ ] **Serato's:** which files does it write on the drive, how are track paths stored, and are its files in the library's format? Clear the drive, then run the `check_serato_usb_export` manual script, which sets up the crates to export.
-- [ ] **`check_usb_export` manual script:** does serato-tools' export load in the new version?
-- [ ] **`check_usb_reexport` manual script:** does the new version show a second export over a drive it has opened, and nothing the first held that the second doesn't?
+- [x] **Serato's:** which files does it write on the drive, how are track paths stored, and are its files in the library's format? Clear the drive, then run the `check_serato_usb_export` manual script, which sets up the crates to export.
+- [x] **`check_usb_export` manual script:** does serato-tools' export load in the new version?
+- [x] **`check_usb_reexport` manual script:** does the new version show a second export over a drive it has opened, and nothing the first held that the second doesn't?
 - [ ] **The old version:** does serato-tools' export of the new version's library still load on the old one?
 
 ### Findings
 
-_Not started._
+- **`check_usb_export`:** checked in Serato 4 on the same computer, since the check's tracks are only on the drive: every crate, its order, which were collapsed, and every track, the right file each, as on Serato 3 (`results.md`).
+- **What Serato 4 writes to a drive:** once plugged in, it backed up the exported files and made the drive's location database, then exported back to the drive once tracks were loaded, the crates and `neworder.pref` unchanged, and `database V2` keeping every value ([serato_4_library.md](../docs/serato_4_library.md#database-v2-and-the-crates)).
+  - **Exporting again** over a drive Serato 4 has opened (`check_usb_reexport`): Serato 4 showed only the new export, with a crate it left out gone, a renamed crate under its new name only, a track removed from a crate gone, and a retitled track under its new title. It rebuilt the drive's `location.sqlite` from the new `database V2` and crates, holding only their tracks and crates.
+  - ➖ **Action:** none: the export can keep Serato 4's files on the drive.
+  - ⏸️ **Action:** setting a rating in a drive's library would write its `location.sqlite`: [#369](https://github.com/bvandrc/serato-tools/issues/369).
+- **Serato's own export** (`check_serato_usb_export`, a crate dragged onto a blank drive):
+  - **Files:** `database V2`, the crate, and `neworder.pref` in `_Serato_`, at the versions serato-tools reads, with each track's fields as in the library's `database V2`. No `collapsed.pref`. Beside them, the drive's location database, `_Serato_/Library/location.sqlite`, with a backup zip in `_Serato_/Library/Backups/`. On closing, Serato copied `_Serato_` to `_Serato_Backup`, byte for byte.
+  - **Tracks:** copied into one folder named for the crate (`serato-export/`), whatever folders they were in, with paths stored relative to the drive's root, as serato-tools' export stores them. Of two tracks with the same filename, it copied only the first, saying "Some items weren't moved or copied because items with same name exist in the destination", and left the other out of the drive's database and crate. serato-tools' export keeps both, putting the second in a subfolder.
+  - ➖ **Action:** none: serato-tools' export writes the same files, in the same format, apart from `collapsed.pref`, which Serato 4 reads when it imports the drive (step 6), and keeps tracks that share a filename.
 
 ## 8. Going back (optional)
 
