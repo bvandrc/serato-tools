@@ -93,6 +93,14 @@ The same day, after [#329](https://github.com/bvandrc/serato-tools/pull/329) and
 
 2026-12-02, on 6.5.0, Serato DJ Pro 3.3.5, Windows: passed, as above.
 
+2026-12-29, on 7.1.0, Serato DJ Pro 4.0.10, Windows 11, with the check's log reading fixed for Serato 4's forward slashes (read from that run's log):
+- **Serato finds a track's stems by filename alone,** as Serato 3 does. When loaded:
+  - "Unchanged", "Stems renamed too", "Stems renamed, Stems crate too", and "Removed" used their stems files. Serato added "Stems renamed too" to the Stems crate.
+  - "Stems left behind, Stems crate too" was separated again, and Serato wrote a new stems file under the new name, leaving the old one behind.
+  - "Stems left behind", which the Stems crate didn't list under its new name, loaded without stems: unlike Serato 3, Serato 4 doesn't separate a track again on load unless the Stems crate lists it.
+- **A path the Stems crate lists, but the database doesn't,** is still added back to the database (its log: "Adding track not found in database ... but found in crate 'Stems'"): the renamed tracks' old paths, whose files are gone, and "Removed". Each showed in All... with no tags, its title its filename. The Stems crate showed none of them, though it kept "Removed"'s path. When Serato next saved the Stems crate, it dropped the old paths, but they stayed in the database.
+- **Neither the Stems crate's analyzed icon nor the database** shows whether Serato will find a renamed track's stems: the icon went by the Stems crate's path, showing for "Stems left behind, Stems crate too", and Serato 4 writes no `bstm`.
+
 ## `check_usb_export`
 
 2026-11-30, exported on Windows 11 with Serato DJ Pro 3.3.5, checked in Serato DJ Pro 3.2.4 on another computer, twice:
