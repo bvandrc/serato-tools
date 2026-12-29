@@ -22,6 +22,15 @@ Each run of a manual check (see [README.md](README.md)): its date, Serato versio
 
 2026-12-04, on 7.1.0, Serato DJ Pro 4.0.10, Windows 11: the same as above, except that whether the stale `Serato Markers_` still showed hot cue 2 couldn't be told, with Serato's auto-sort cues on.
 
+## `check_tag_edits`
+
+2026-12-29, on 7.1.0, Serato DJ Pro 4.0.10, Windows 11. Serato showed every edit, once each track was loaded:
+- **Cues:** hot cue 1 moved, renamed, and recolored, hot cue 6 deleted, a saved loop added, the track color, and BPM lock.
+- **Beatgrid:** `analyze_and_write`'s grid, which roughly lined up with the beats.
+- **Autotags and gain:** the gain, but not `Serato Autotags`' BPM: Serato showed the `TBPM` text frame's.
+- **Text frames:** every one serato-tools sets, written as UTF-8, and the comment in Latin-1 (with `ID3v1 Comment`) and in UTF-16.
+- **Written back:** every frame was kept as serato-tools wrote it. Serato wrote only to the two tracks it counted as played, adding a play count (`TXXX:SERATO_PLAYCOUNT`) and a `TLEN`.
+
 ## `check_pref_files`
 
 2026-11-30, Serato DJ Pro 3.3.5, Windows 11:
