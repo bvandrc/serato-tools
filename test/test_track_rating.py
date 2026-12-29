@@ -4,6 +4,7 @@ import pytest
 from mutagen.id3 import POPM, TXXX, Encoding
 from mutagen.mp3 import MP3
 
+from serato_tools.track import Track
 from serato_tools.track_rating import TrackRating
 
 from test.helpers.track_tags import add_id3_frames
@@ -35,6 +36,16 @@ def test_reads_no_rating_as_0_stars(mp3: Path):
     assert TrackRating(mp3).get_stars() == 0
 
 
+def test_reads_a_rating_without_a_play_counter(mp3: Path):
+    # the counter is optional in ID3, and mutagen's frame then has no `count`
+    add_id3_frames(mp3, POPM(email="Serato", rating=196))
+    rating = Track(mp3).rating
+    assert rating.get_stars() == 4
+    rating.set_stars(5)
+    rating.save()
+    assert MP3(mp3)[TrackRating.POPM_KEY].rating == 255
+
+
 def test_set_stars_writes_seratos_rating_on_save(mp3: Path):
     rating = TrackRating(mp3)
     rating.set_stars(3)
@@ -57,6 +68,9 @@ def test_clearing_a_track_never_rated_changes_nothing(mp3: Path):
     rating = TrackRating(mp3)
     rating.set_stars(0)
     assert not rating.has_changed
+    rating.set_stars(3)
+    rating.set_stars(0)
+    assert not rating.has_changed, "nor clearing one that was set but not saved"
 
 
 @pytest.mark.parametrize("stars", [-1, 6, 2.5, True])

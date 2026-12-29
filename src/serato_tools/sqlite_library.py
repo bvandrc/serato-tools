@@ -215,6 +215,8 @@ class SqliteLibrary:
         # mode=ro: never writes, not even to make the file if it's gone
         with closing(sqlite3.connect(f"{self._filepath.resolve().as_uri()}?mode=ro", uri=True)) as connection:
             connection.row_factory = sqlite3.Row
+            # one transaction, so every query reads the library as it was at the first, whatever Serato saves meanwhile
+            connection.execute("BEGIN")
             version = connection.execute("PRAGMA user_version").fetchone()[0]
             if version not in self.TESTED_VERSIONS:
                 raise ValueError(f"untested library database version {version}: {self._filepath}")
@@ -324,15 +326,23 @@ def main():
     parser.add_argument("--track", help="Print each column of a track, by its path as Serato stores it")
     args = Args(**vars(parser.parse_args()))
 
+    def crate_label(crate: SqliteCrate) -> str:
+        return f"{crate.name}{' (smart)' if crate.is_smart else ''}"
+
     library = SqliteLibrary(args.file)
     if args.tracks:
         print(*(track.path for track in library.tracks), sep="\n")
     elif args.crate is not None:
         crates = [*library.crates, *filter(None, [library.stems_crate])]
-        crate = next((c for c in crates if split_crate_name(c.full_name) == split_crate_name(args.crate)), None)
-        if crate is None:
+        named = [c for c in crates if split_crate_name(c.full_name) == split_crate_name(args.crate)]
+        if not named:
             sys.exit(f"no crate named {args.crate}")
-        print(*crate.track_paths, sep="\n")
+        if len(named) == 1:
+            print(*named[0].track_paths, sep="\n")
+        else:
+            # a crate and a smart crate can share a name, so each under a heading saying which it is
+            sections = ["\n  ".join([f"{crate_label(c)}:", *c.track_paths]) for c in named]
+            print(*sections, sep="\n\n")
     elif args.track is not None:
         track = next((t for t in library.tracks if t.path == args.track.lstrip("/\\")), None)
         if track is None:
@@ -342,9 +352,9 @@ def main():
         # each crate under its parent, as the sidebar shows them
         for crate in library.crates:
             depth = len(split_crate_name(crate.full_name)) - 1
-            print(f"{'  ' * depth}{crate.name}{' (smart)' if crate.is_smart else ''}: {len(crate.track_paths)} tracks")
+            print(f"{'  ' * depth}{crate_label(crate)}: {len(crate.track_paths)} tracks")
         if library.stems_crate is not None:
-            print(f"\n{library.stems_crate.name} (smart): {len(library.stems_crate.track_paths)} tracks")
+            print(f"\n{crate_label(library.stems_crate)}: {len(library.stems_crate.track_paths)} tracks")
         print(f"\n{len(library.tracks)} tracks")
     # ruff: enable[PLC0415, T201]
 

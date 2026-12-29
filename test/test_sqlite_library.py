@@ -1,7 +1,10 @@
+import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 import pytest
 
+from serato_tools import sqlite_library
 from serato_tools.sqlite_library import SqliteCrate, SqliteLibrary, SqliteTrack, main
 from serato_tools.utils.bin_file_base import DEFAULT_TRACK_ROOT, DataTypeError
 
@@ -76,6 +79,26 @@ def test_reads_the_crates_in_sidebar_order(master: MasterSqlite):
     assert library.stems_crate == SqliteCrate(bass + 5, "Stems", "Stems", True, None, ["Music/b.mp3"], {})
 
 
+def test_reads_the_library_as_it_was_when_serato_saves_meanwhile(master: MasterSqlite, monkeypatch: pytest.MonkeyPatch):
+    master.add_crate("Bass", tracks=(master.add_track("Music/a.mp3"),))
+    file = master.save()
+    with closing(sqlite3.connect(file)) as serato:
+        # as Serato keeps it, so that it can save while the library is read
+        serato.execute("PRAGMA journal_mode = WAL")
+
+        def save_then_make_track(*args, **kwargs) -> SqliteTrack:
+            # between the tracks' query and the crates', renumbering the tracks, as a rebuilt library's are
+            serato.execute("UPDATE asset SET id = id + 100")
+            serato.execute("UPDATE container_asset SET asset_id = asset_id + 100")
+            serato.commit()
+            return SqliteTrack(*args, **kwargs)
+
+        save_then_make_track.Fields = SqliteTrack.Fields  # pyright: ignore[reportFunctionMemberAccess]  # as the class
+        monkeypatch.setattr(sqlite_library, "SqliteTrack", save_then_make_track)
+        library = SqliteLibrary(file)
+    assert [crate.track_paths for crate in library.crates] == [["Music/a.mp3"]]
+
+
 def test_has_no_stems_crate_until_serato_makes_one(master: MasterSqlite):
     assert SqliteLibrary(master.save()).stems_crate is None
 
@@ -124,6 +147,19 @@ def test_cli_lists_every_track(cli_library: Path):
 @pytest.mark.parametrize("name", ["Bass%%DnB", "Bass≫≫DnB"])
 def test_cli_lists_a_crates_tracks(cli_library: Path, name: str):
     assert cli_output(main, "serato_sqlite_library", cli_library, "--crate", name).splitlines() == ["Music/b.mp3"]
+
+
+def test_cli_lists_the_tracks_of_each_crate_sharing_a_name(master: MasterSqlite):
+    a, b = master.add_track("Music/a.mp3"), master.add_track("Music/b.mp3")
+    master.add_crate("Bass", tracks=(a,))
+    master.add_crate("Bass", smart=True, tracks=(b,), rules={})
+    assert cli_output(main, "serato_sqlite_library", master.save(), "--crate", "Bass").splitlines() == [
+        "Bass:",
+        "  Music/a.mp3",
+        "",
+        "Bass (smart):",
+        "  Music/b.mp3",
+    ]
 
 
 def test_cli_prints_a_tracks_columns(cli_library: Path):

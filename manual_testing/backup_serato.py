@@ -43,6 +43,8 @@ BACKUPS_DIR = Path.home() / "serato-backups"
 # how many of the library's tracks with the most kinds of tag are copied, to compare with after the upgrade
 LIBRARY_TRACK_COUNT = 5
 NEVER_ANALYZED_NAME = "never analyzed.mp3"
+# where Serato 4 records what it has analyzed, which it doesn't analyze again
+ANALYSIS_FLAGS_KEY = "TXXX:Serato Analysis Flags"
 
 
 def settings_dirs() -> dict[str, Path]:
@@ -124,7 +126,8 @@ def find_stems_track(library: Library, track_paths: list[Path]) -> tuple[Path, l
 
 
 def make_never_analyzed(source: Path, dest: Path):
-    """A copy of `source` at `dest` without any of Serato's GEOB tags or its gain, as a track Serato never analyzed."""
+    """A copy of `source` at `dest` without any of Serato's GEOB tags, its gain, or its analysis flags, as a track Serato
+    never analyzed."""
     shutil.copyfile(source, dest)
     tagfile = MP3(dest)
     assert tagfile.tags is not None, f"no ID3 tags: {dest}"
@@ -132,6 +135,7 @@ def make_never_analyzed(source: Path, dest: Path):
     for key in [key for key in tagfile.tags if key.startswith("GEOB:Serato ")]:
         del_tag(tagfile, key)
     del_tag(tagfile, TrackGain.RVA2_KEY)
+    del_tag(tagfile, ANALYSIS_FLAGS_KEY)
     tagfile.save()
 
 
@@ -195,6 +199,12 @@ def main():
     if backup_dir.exists():
         raise SystemExit(f"Already backed up: {backup_dir}. Delete it, or pick another label, to back up again.")
 
+    # named as the backup only once it's complete, so one that failed part way isn't taken for it
+    partial_dir = backup_dir.with_name(f"{backup_dir.name}.partial")
+    if partial_dir.exists():
+        print(f"\nDeleting a backup that didn't finish: {partial_dir}")
+        shutil.rmtree(partial_dir)
+
     # so the backup is what Serato last saved, and nothing changes while it copies
     wait_for_serato(running=False)
 
@@ -209,16 +219,17 @@ def main():
             lines.append(f"{source}: not found")
             continue
         print(f"\nCopying {source}...")
-        shutil.copytree(source, backup_dir / name)
+        shutil.copytree(source, partial_dir / name)
         lines.append(f"{name}: {source}")
 
-    lines.extend(copy_test_tracks(Library(), backup_dir / "test-tracks"))
+    lines.extend(copy_test_tracks(Library(), partial_dir / "test-tracks"))
 
     print("\nHashing every file...")
-    snapshot_file = backup_dir / "snapshot.json"
-    files = snapshot(backup_dir)
+    snapshot_file = partial_dir / "snapshot.json"
+    files = snapshot(partial_dir)
     snapshot_file.write_text(json.dumps(files, indent=2, ensure_ascii=False), encoding="utf-8")
     lines.append(f"{snapshot_file.name}: {len(files)} files")
+    partial_dir.rename(backup_dir)
 
     print_summary(f"Backed up to {backup_dir}", lines)
 

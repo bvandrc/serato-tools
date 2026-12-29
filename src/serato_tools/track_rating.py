@@ -27,7 +27,8 @@ class TrackRating(ID3FileTag):
         super().__init__(file)
         frame = self.tagfile.get(self.POPM_KEY)
         self._popm_rating: int | None = frame.rating if frame is not None else None
-        self._popm_count: int = frame.count if frame is not None else 0
+        # a frame may leave the play counter out, when mutagen doesn't set `count`
+        self._popm_count: int = getattr(frame, "count", 0)
         emoji_frame = self.tagfile.get(self.EMOJI_KEY)
         self._emoji: str = str(emoji_frame.text[0]) if emoji_frame is not None and emoji_frame.text else ""
         # the values the tagfile holds, saved to disk or not, so _write_to_tagfile can tell if there's anything to write
@@ -58,9 +59,9 @@ class TrackRating(ID3FileTag):
         """
         if not isinstance(stars, int) or isinstance(stars, bool) or not 0 <= stars <= len(self._STAR_RATINGS) - 1:
             raise ValueError(f"a rating is 0 to 5 stars, not {stars!r}")
-        if stars == 0 and self._popm_rating is None:
-            return
-        self._popm_rating = self._STAR_RATINGS[stars]
+        tagged_rating, _ = self._tagged
+        # back to no rating for a file without one, even if one was set since and not saved
+        self._popm_rating = None if stars == 0 and tagged_rating is None else self._STAR_RATINGS[stars]
 
     def get_emoji(self) -> str:
         """The emoji Serato shows the rating with, or `""` if the track has none, which Serato shows as a star."""

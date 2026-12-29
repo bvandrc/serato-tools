@@ -30,6 +30,22 @@ def test_installed_seratos_on_macos_lists_each_app_newest_last(on_macos: Path):
     ]
 
 
+@pytest.mark.parametrize(
+    "plist",
+    [
+        pytest.param(b"not a plist", id="not a plist"),
+        pytest.param(b"<?xml version='1.0'?><plist><dict>", id="cut short"),
+        pytest.param(b"<plist><dict><string>a</string></dict></plist>", id="no key for a value"),
+        pytest.param(b"<plist><array/></plist>", id="not a dict"),
+    ],
+)
+def test_installed_seratos_on_macos_skips_an_app_whose_info_it_cant_read(on_macos: Path, plist: bytes):
+    pro = make_app(on_macos, "Serato DJ Pro.app", "Serato DJ Pro", "4.0.10")
+    broken = make_app(on_macos, "Serato DJ Pro old.app", "Serato DJ Pro", "3.3.5")
+    (broken / "Contents" / "Info.plist").write_bytes(plist)
+    assert get_installed_seratos() == [SeratoInstall("Serato DJ Pro", "4.0.10", pro)]
+
+
 def test_installed_seratos_on_windows_lists_each_once(on_windows: mock.Mock):
     pro, lite = SeratoInstall("Serato DJ Pro", "4.0.10.213"), SeratoInstall("Serato DJ Lite", "3.3.5.12")
     # Serato's installer lists Pro twice: its own entry, and its bundled installer's

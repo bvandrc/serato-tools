@@ -6,6 +6,7 @@ import sys
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
+from xml.parsers.expat import ExpatError
 
 SERATO_APP_NAMES = ("Serato DJ Pro", "Serato DJ Lite")
 """The Serato apps that keep a library: those whose installs `get_installed_seratos` lists, and whose processes
@@ -36,7 +37,10 @@ class SeratoInstall:
         try:
             with (app / "Contents" / "Info.plist").open("rb") as file:
                 info = plistlib.load(file)
-        except (OSError, plistlib.InvalidFileException):
+        except (OSError, ValueError, ExpatError):
+            # ValueError for a file that isn't a plist, and ExpatError for malformed XML, such as a file cut short
+            return None
+        if not isinstance(info, dict):
             return None
         # the executable's name, which is the process's too, rather than the app's, which a renamed copy changes
         name, version = info.get("CFBundleExecutable"), info.get("CFBundleShortVersionString")
