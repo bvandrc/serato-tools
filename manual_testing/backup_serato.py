@@ -33,7 +33,7 @@ from serato_tools.track_gain import TrackGain
 from serato_tools.utils.cli import ArgumentParser
 from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR, SERATO_DIR_NAME
 from serato_tools.utils.track_colors import TrackColors
-from serato_tools.utils.track_tags import GeobKeys, del_tag, get_geob
+from serato_tools.utils.track_tags import ANALYSIS_FLAGS_KEY, GeobKeys, del_tag, get_geob
 
 from manual_testing.helpers.prompts import print_summary, run
 from manual_testing.helpers.serato import wait_for_serato
@@ -43,8 +43,6 @@ BACKUPS_DIR = Path.home() / "serato-backups"
 # how many of the library's tracks with the most kinds of tag are copied, to compare with after the upgrade
 LIBRARY_TRACK_COUNT = 5
 NEVER_ANALYZED_NAME = "never analyzed.mp3"
-# where Serato 4 records what it has analyzed, which it doesn't analyze again
-ANALYSIS_FLAGS_KEY = "TXXX:Serato Analysis Flags"
 
 
 def settings_dirs() -> dict[str, Path]:
