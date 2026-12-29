@@ -177,8 +177,8 @@ For the database, crates, and smart crates (bypass the version check in a scratc
 - [x] **Names:** are subcrate names, the Stems crate, and crate folders the same?
 - [x] **Changes serato-tools makes:** with the new version closed, change a track's field in the database, add a track to a crate, and make a new crate, through serato-tools, each on a track the new version hasn't been used to change. Does the new version show each when opened? Once it has exited, are the files still as serato-tools wrote them?
 - [x] **Changes made while it's open:** made by serato-tools (inside `allow_serato_running()`), does the new version show them, and when does it write over them? serato-tools' messages say when Serato saves.
-- [ ] **`Library`'s changes:** with the new version closed, `set_db_tracks_tags` (each kind of value), `rename_track_file`, and `remove_track_files`. Does the new version show each, with no track left missing or listed twice?
-- [ ] **`check_path_spellings` manual script:** what it does with a track listed under more than one spelling of its path.
+- [x] **`check_library_changes` manual script:** whether the new version shows the changes `Library` makes with it closed (`set_db_track_tags` with each kind of value, `rename_track_file`, and `remove_track_files`, keeping and deleting the file), with no track left missing or listed twice, and keeps them in the database and crate it saves.
+- [x] **`check_path_spellings` manual script:** what it does with a track listed under more than one spelling of its path.
 
 ### Findings
 
@@ -194,6 +194,21 @@ For the database, crates, and smart crates (bypass the version check in a scratc
 - **Tracks added in Serato 4:** the same fields as the old version's tracks, but without `sbav`, a 2-byte number every Serato 3 track has (0 or 513), and which Serato 4 kept on them. Perhaps the analysis version: the SQLite library has a `batch_analysis_version` for each track.
   - ➖ **Action:** none: serato-tools doesn't read `sbav`.
   - ✅ **Action:** listed `sbav` in `Fields`' comment of unnamed fields, with its guessed meaning.
+- **`check_library_changes`:** with Serato 4 closed, `Library` set every value `set_db_track_tags` takes on a track, renamed another with `rename_track_file`, and removed two with `remove_track_files`, keeping one's file and deleting the other's. Serato 4 showed each:
+  - every value, in the track's row before it was loaded, and once it was;
+  - the renamed track once in the library and the crate, under its new name, and it played;
+  - both removed tracks gone from the library and the crate.
+
+  The database and crate it saved kept every change.
+  - ➖ **Action:** none.
+- **Tracks Serato 4 adds from a crate made elsewhere:** a crate that serato-tools made, listing tracks the library didn't have, was imported on opening, adding them to the SQLite library. But Serato 4 didn't export `database V2` afterwards, since it exports only after a change made in it, so the tracks stayed out of `database V2`, where `Library`'s methods look for them: `set_db_track_tags` set only the file's tags, warning that the track isn't in the database. At the next import, after the crate changed, Serato 4 rebuilt its library from `database V2` and the crates: the tracks the crate still listed were added again, without the values Serato had read from them until loaded, and the others were dropped. Serato 3 wrote every track to `database V2` when it closed.
+  - 🔲 **Action:** decide whether to say so where a crate's tracks are added (`add_tracks`, `add_tracks_from_dir`), and whether serato-tools should add the tracks to `database V2` too.
+- **`check_path_spellings`:** Serato 4 still keeps a path in the other Unicode normalization as its own track, but now merges paths that differ only in case:
+  - **The same path twice, and in another case:** listed once, under the entry listed last, in lower case, in the database and the crate Serato saved. Serato 3 kept the other case as its own track. The same as `database V2`'s import on first launch (step 2, [#174](https://github.com/bvandrc/serato-tools/issues/174)).
+  - **Accents in the other form (NFC or NFD) from the file's:** kept as its own track, with its title and artist, and not missing, where Serato 3 showed it as missing, losing its artist and title.
+  - **A file Serato adds itself:** stored as it's named (NFD), as before.
+  - ✅ **Action:** `CLAUDE.md` says how each version treats them.
+  - ➖ **Action:** none in the code: serato-tools already matches paths ignoring case and normalization, as Serato 4 now does for case.
 - **Streaming tracks:** Serato 4 can add streaming tracks (Spotify, Beatport, Beatsource, TIDAL, ...) to crates, and keeps their cues, loops, and beatgrid with no file ([serato_release_notes.md](../docs/serato_release_notes.md)'s 4.0.0, 4.0.4, and 4.0.5).
   - 🔲 **Action:** add some to a crate, set a cue, and find where Serato 4 keeps them: `database V2` and the crate file (and how their paths look), the SQLite library only, or both. Then check that serato-tools' crate, database, and USB export code doesn't break on them, or treat them as missing files.
 
