@@ -294,5 +294,5 @@ Both bases refuse unknown formats: `SeratoBinFile._check_version` rejects any `v
   - `helpers/`: what the checks share, a module for each kind, as in `test/helpers/`.
 - `test/data/` — fixtures for the test suite. Tests assert **byte-exact** round-trips (parse → serialize must reproduce the input), so regenerate fixtures deliberately, never to make a test pass.
 - `data/` — reference dumps of raw GEOB tags captured from real tracks, organized by container (`id3`, `flac`, `mp4`, `aif`, `ogg`) and scenario (`hotcue-colors`, `saved-loops`, `bpmlock`, ...). Used as evidence for the format writeups in `docs/`, not by the test suite. Committed as binary via `.gitattributes`.
-- `docs/` — per-tag format documentation; `docs/fileformats.md` covers how each container stores the tags, and `docs/serato_release_notes.md` each Serato version's features that may change the files.
+- `docs/` — per-tag format documentation; `docs/fileformats.md` covers how each container stores the tags, `docs/serato_4_library.md` Serato 4's SQLite library and when it imports and exports `database V2`, `docs/rating.md` the rating, and `docs/serato_release_notes.md` each Serato version's features that may change the files.
 - `conventions/` — see [Conventions](#conventions) above; imported, not editable in place.

@@ -101,8 +101,9 @@ class CollapsedCrates(_SeratoPrefFile):
     """Serato's collapsed crates file: the crates whose subcrates its sidebar hides, by name.
 
     `crates` holds their names, as `CrateOrder` writes them. Change the list and `save()` to collapse or expand crates.
-    Only Serato 3 reads and writes it: Serato 4 keeps which crates are collapsed in its own library database, taking
-    them from this file only when it first converts a Serato 3 library.
+    Only Serato 3 writes it: Serato 4 keeps which crates are collapsed in its own library database, taking them from
+    this file only when it first imports a library, such as a Serato 3 one or a drive's, so the USB export's still
+    reaches it.
     Raises ValueError for a file that isn't a record per crate, as Serato writes it, rather than risk rewriting one it
     doesn't understand.
     """
