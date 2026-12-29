@@ -109,7 +109,7 @@ _NOTE: Never load a track from the backup, whose copies are the old version's ta
 - [x] **Analyzing:** turn on every option in Serato's analysis settings (such as "analyze beatgrid"), since a track already analyzed isn't analyzed again on load. Then copy `never analyzed.mp3` there too, load it, let Serato analyze it, close Serato, and compare it with the first test track's backup copy, which is the same audio. Does it match the old version's beatgrid, autotags, overview, and key? Which tags does it write on analyzing, and which only on an edit?
 - [x] **`check_cues_v2_size` manual script:** the size it writes `Serato Markers2` at. Keep its tags as fixtures if they differ from `TrackCuesV2`'s (the check deletes its tracks at the end, so copy them while it runs).
 - [x] **`check_cues_v1_shadow` manual script:** whether a stale `Serato Markers_` still shadows `Serato Markers2`, so whether `delete_tags_v1` is still needed.
-- [ ] **serato-tools' edits:** on a copy of a test track, with Serato closed, change each tag serato-tools writes (cues, loops, the track color, BPM lock, the beatgrid, text frames, the comment, and any tag new in this version) through serato-tools. Does the new version show each, once the track is loaded, and keep it as written? Cues and the track color were checked through `check_cues_v1_shadow`; the comment and the other tags are left.
+- [x] **`check_tag_edits` manual script:** whether the new version shows each tag serato-tools writes (cues, loops, the track color, BPM lock, the beatgrid, autotags, gain, text frames, and the comment, in Latin-1 and not), once the track is loaded, and keeps it as written. Add any tag new in this version to the check first.
 
 ### Findings
 
@@ -130,7 +130,8 @@ The library's own test tracks were loaded rather than copies of them, and compar
     - a `TLEN` (length in ms) was added;
       - ✅ **Action:** added `LENGTH` (`TLEN`) to `TrackTextFrames.Fields`, for reading it: Serato works it out from the audio.
     - the comment is written to `COMM('', 'eng')` as UTF-8, where serato-tools writes Latin-1 when the text fits, and `COMM('ID3v1 Comment', 'eng')` was left holding the old comment.
-      - 🔲 **Action:** check that Serato 4 shows the comment serato-tools writes (🟥 if not), with this step's "serato-tools' edits", then decide whether `TrackTextFrames` should write it as Serato 4 does (UTF-8, leaving `ID3v1 Comment`). Reading already works: `TrackTextFrames` gets Serato 4's new comment, which it wrote before the stale `ID3v1 Comment`.
+      - ✅ **Action:** checked with `check_tag_edits` (below): Serato 4 shows the comment serato-tools writes, in Latin-1 or UTF-16.
+      - ➖ **Action:** none: `TrackTextFrames` keeps writing it as it does, which Serato 4 shows and keeps. Reading already works: `TrackTextFrames` gets Serato 4's new comment, which it wrote before the stale `ID3v1 Comment`.
 - **Analyzing** a copy of `never analyzed.mp3`, imported with "analyze on import" and "analyze beatgrid" on:
   - `Serato Autotags`, `RVA2:SeratoGain`, and `TKEY` are byte for byte the old version's, and it added `TBPM` (UTF-8 `70.000000`) and `TLEN`;
   - `Serato BeatGrid`: one marker at 70 BPM, which parses, where the old version's copy has the grid edited by hand;
@@ -145,6 +146,15 @@ The library's own test tracks were loaded rather than copies of them, and compar
   - 🔲 **Action:** in step 8, check that Serato 3 reads Serato 4's form, for a track edited in Serato 4 then played on Serato 3.
 - **`check_cues_v1_shadow`:** a stale `Serato Markers_` still shadows `Serato Markers2`, as in Serato 3: Serato 4 showed its track color and hot cues, not the edits in `Serato Markers2`. With it deleted, it showed every edit serato-tools made (a hot cue moved, recolored, and deleted, and the track color changed). Loading and ejecting the tracks wrote neither tag ([results.md](results.md)).
   - ➖ **Action:** none: `TrackCuesV2.save()` deletes `Serato Markers_` by default (`delete_tags_v1`).
+- **`check_tag_edits`:** Serato 4 showed every edit serato-tools made with it closed, once each track was loaded, apart from `Serato Autotags`' BPM:
+  - the cues: a hot cue moved, renamed, and recolored, one deleted, a saved loop added, the track color, and BPM lock;
+  - the beatgrid `analyze_and_write` found;
+  - the gain;
+  - every text frame serato-tools sets, written as UTF-8, and the comment in Latin-1 and in UTF-16;
+  - **`Serato Autotags`' BPM:** Serato 4 showed the `TBPM` text frame's BPM, not the one in `Serato Autotags`.
+    - ✅ **Action:** `TrackAutotags`' docstring says so, pointing at `TrackTextFrames.Fields.BPM`, as does the README's `Track` example, which set `Serato Autotags`' BPM. What Serato uses that BPM for is now in `docs/mysteries.md`.
+
+  Serato 4 kept every frame as serato-tools wrote it, `Serato Markers2` in Serato 3's form included. It wrote back only to the two tracks it counted as played, adding a play count and a `TLEN`.
 - **The checks' restore:** Serato 4's export rewrites `Subcrates/Serato Stems`, deleting the checks' backup of the Stems crate beside it, which made their restore raise. The smart crates' backups, in `SmartCrates`, were kept.
   - ✅ **Action:** the restore skips a backup that's gone, restoring the file from the copy it keeps in memory.
   - ➖ **Action:** none for the SQLite library, which the checks don't back up: the files they put back differ from those Serato 4 last exported, so it should import them on opening, rebuilding its library from them (step 4).

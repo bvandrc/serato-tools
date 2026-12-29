@@ -73,7 +73,7 @@ _NOTE: Never load a track from the backup, whose copies are the old version's ta
 - [ ] **Analyzing:** turn on every option in Serato's analysis settings (such as "analyze beatgrid"), since a track already analyzed isn't analyzed again on load. Then copy `never analyzed.mp3` there too, load it, let Serato analyze it, close Serato, and compare it with the first test track's backup copy, which is the same audio. Does it match the old version's beatgrid, autotags, overview, and key? Which tags does it write on analyzing, and which only on an edit?
 - [ ] **`check_cues_v2_size` manual script:** the size it writes `Serato Markers2` at. Keep its tags as fixtures if they differ from `TrackCuesV2`'s (the check deletes its tracks at the end, so copy them while it runs).
 - [ ] **`check_cues_v1_shadow` manual script:** whether a stale `Serato Markers_` still shadows `Serato Markers2`, so whether `delete_tags_v1` is still needed.
-- [ ] **serato-tools' edits:** on a copy of a test track, with Serato closed, change each tag serato-tools writes (cues, loops, the track color, BPM lock, the beatgrid, text frames, the comment, and any tag new in this version) through serato-tools. Does the new version show each, once the track is loaded, and keep it as written?
+- [ ] **`check_tag_edits` manual script:** whether the new version shows each tag serato-tools writes (cues, loops, the track color, BPM lock, the beatgrid, autotags, gain, text frames, and the comment, in Latin-1 and not), once the track is loaded, and keeps it as written. Add any tag new in this version to the check first.
 
 ### Findings
 
