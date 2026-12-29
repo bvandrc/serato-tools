@@ -2,17 +2,11 @@
 
 Each release groups its changes by the part of the package they're in. Within each part, the most significant changes come first, and each **[BREAKING]** one says how to upgrade past it.
 
-## [8.0.0] - TODO
+## [8.0.0] - 2026-12-30
 
 **Support for Serato DJ Pro 4**
 
-serato-tools needs few changes to work with Serato 4, so this release is mainly new features, and warnings that say when the installed Serato saves its library. Serato 4 now keeps its library in a SQLite database, but whenever `database V2` or the crates have changed since it last wrote them, it imports them on opening. It still writes them too, and their format hasn't changed: the same version, with few changes. So serato-tools' changes to them still reach Serato 4. Changing the SQLite library directly will come later. See [what Serato 4 changes](https://github.com/bvandrc/serato-tools/blob/main/manual_testing/serato_v4_findings.md).
-
-### SQLite Library
-
-- **Feature:** `SqliteLibrary` (`serato_tools.sqlite_library`) — reads Serato 4's library database, `master.sqlite`: its tracks, with every column (including the rating, which `database V2` doesn't hold), and its crates and smart crates, in sidebar order, with their tracks.
-  - **Feature:** `SqliteTrack.is_streaming` says whether a track is from a streaming service, such as Spotify, with no file, so its `abspath` raises.
-  - **Feature (CLI):** `serato_sqlite_library`, which prints the crates, every track (`--tracks`), a crate's tracks (`--crate`), or a track's columns (`--track`).
+serato-tools needs few changes to work with Serato 4, so this release is mainly new features, and warnings that say when the installed Serato saves its library. Serato 4 now keeps its library in a SQLite database, but whenever `database V2` or the crates have changed since it last wrote them, it imports them on opening. It still writes them too, and their format hasn't changed: the same version, with few changes. So serato-tools' changes to them still reach Serato 4. Changing the SQLite library directly will come later. None of the breaking changes are for Serato 4. See [what Serato 4 changes](https://github.com/bvandrc/serato-tools/blob/main/manual_testing/serato_v4_findings.md).
 
 ### General
 
@@ -23,9 +17,20 @@ serato-tools needs few changes to work with Serato 4, so this release is mainly 
 - **Fix:** `SeratoRunningWarning` and `SeratoRunningError` say when the open Serato saves its library, which differs between Serato 3 and 4.
 - **Feature:** `get_installed_seratos()` and `get_running_seratos()` list the installed and the open Serato DJ Pro and Lite, with their versions.
 
+### SQLite Library
+
+- **Feature:** `SqliteLibrary` reads the tracks, crates, and smart crates in Serato 4's library database, `master.sqlite`.
+  - `SqliteTrack.is_streaming` says whether a track is from a streaming service, with no file.
+- **Feature (CLI):** `serato_sqlite_library` prints its crates (default), its tracks (`--tracks`), a crate's tracks (`--crate`), or a track's columns (`--track`).
+
 ### Database / Crates
 
 - **Feature (CLI):** `serato_database`, a command for `python -m serato_tools.database_v2`.
+
+### Track Rating
+
+- **Feature:** `TrackRating` and `Track.rating` read and set a track's Serato 4 rating (0 to 5 stars) and rating emoji in the file's tags.
+  - Serato shows a rating set this way only once the track is loaded ([#369](https://github.com/bvandrc/serato-tools/issues/369)).
 
 ### Track Cues
 
@@ -35,18 +40,7 @@ serato-tools needs few changes to work with Serato 4, so this release is mainly 
 ### Track Colors
 
 - **[BREAKING]** `TrackCuesV2.TrackColors` is now `TrackColors`. **Upgrading:** `from serato_tools import TrackColors`.
-- **Feature:** `TrackColors.as_int` and `TrackColors.from_int` convert a color to and from the int the database stores.
-
-### Track Colors
-
-- **Feature:** `TrackColors` is in `serato_tools.utils.track_colors`, since is used by both the v2 database and the SQLite library.
-  - **Feature:** `TrackColors.as_int` and `TrackColors.from_int` convert a color to and from the 0xRRGGBB int the database and the SQLite library store.
-
-### Track Rating
-
-- **Feature:** `TrackRating` (`serato_tools.track_rating`) — reads and sets a track's rating (0 to 5 stars) and rating emoji in the file's tags. `Track.rating` parses it with the other tags.
-  - NOTE: currently only shown once the track is loaded, since it's set only in the track file, not in the library database (feature request: [#369](https://github.com/bvandrc/serato-tools/issues/369)).
-  - NOTE: Serato 3 has no ratings.
+- **Feature:** `TrackColors.as_int` and `TrackColors.from_int` convert a color to and from the int the database and the SQLite library store.
 
 ### Track Text Frames
 
@@ -54,7 +48,7 @@ serato-tools needs few changes to work with Serato 4, so this release is mainly 
 
 ### Pref Files
 
-- **Docs:** `CollapsedCrates` says that only Serato 3 reads `collapsed.pref`, since Serato 4 keeps collapsed crates in its own library database.
+- **Docs:** `CollapsedCrates` says that only Serato 3 reads `collapsed.pref`.
 
 ## [7.1.0] - 2026-12-03
 
