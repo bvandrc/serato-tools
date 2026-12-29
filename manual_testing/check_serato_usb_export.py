@@ -22,11 +22,11 @@ from serato_tools.database_v2 import DatabaseV2
 from serato_tools.utils.bin_file_base import SeratoBinFile
 from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR, SERATO_DIR_NAME
 
-from manual_testing.check_usb_export import SYSTEM_ENTRIES, ask_for_drive, shown
+from manual_testing.helpers.drive import ask_for_drive, drive_files
 from manual_testing.helpers.library import reverting_library
 from manual_testing.helpers.prompts import pause, print_summary, run
 from manual_testing.helpers.serato import wait_for_serato
-from manual_testing.helpers.tracks import CHECKS_ARTIST, CHECKS_DIR, empty_dir, make_track
+from manual_testing.helpers.tracks import CHECKS_ARTIST, CHECKS_DIR, empty_dir, make_track, shown
 
 TITLE = "Serato's USB export"
 FOLDER = CHECKS_DIR / "serato-export"
@@ -59,12 +59,7 @@ def fields_by_title(database: DatabaseV2) -> dict[str, list[str]]:
 
 
 def read_drive(drive: Path) -> list[str]:
-    files = sorted(
-        path.relative_to(drive)
-        for path in drive.rglob("*")
-        if path.is_file() and path.relative_to(drive).parts[0] not in SYSTEM_ENTRIES
-    )
-    results = [f"Files on the drive: {', '.join(shown(path.as_posix()) for path in files)}"]
+    results = [f"Files on the drive: {', '.join(map(shown, drive_files(drive)))}"]
 
     serato_dir = drive / SERATO_DIR_NAME
     database_file = serato_dir / DatabaseV2.FILENAME

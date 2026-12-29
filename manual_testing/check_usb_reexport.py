@@ -29,7 +29,7 @@ from serato_tools.library import Library
 from serato_tools.usb_export import copy_crates_to_usb
 from serato_tools.utils.serato_dir import SERATO_DIR_NAME
 
-from manual_testing.check_usb_export import ask_for_drive
+from manual_testing.helpers.drive import ask_for_drive
 from manual_testing.helpers.prompts import ask, pause, print_summary, run
 from manual_testing.helpers.serato import wait_for_serato
 from manual_testing.helpers.tracks import CHECKS_ARTIST, CHECKS_DIR, empty_dir, make_track

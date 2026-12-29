@@ -33,7 +33,7 @@ from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR
 from manual_testing.helpers.library import reverting_library
 from manual_testing.helpers.prompts import ask, pause, print_summary, run
 from manual_testing.helpers.serato import wait_for_serato
-from manual_testing.helpers.tracks import CHECKS_ARTIST, CHECKS_DIR, SHORT_MP3, empty_dir, make_track
+from manual_testing.helpers.tracks import CHECKS_ARTIST, CHECKS_DIR, SHORT_MP3, empty_dir, filenames_in, make_track
 
 TITLE = "Stems after a rename"
 FOLDER = CHECKS_DIR / "stems-rename"
@@ -60,12 +60,6 @@ def stems_files() -> list[str]:
     return sorted(p.name for p in FOLDER.iterdir() if p.suffix.lower() == ".serato-stems")
 
 
-def in_folder(relpaths: list[str], file: DatabaseV2 | Crate) -> list[str]:
-    """The filenames of the paths in `relpaths` in the check's folder."""
-    folder = file.get_relative_path(FOLDER).upper() + "/"
-    return [p.rsplit("/", 1)[-1] for p in relpaths if p.upper().startswith(folder)]
-
-
 def describe_library(library: Library) -> list[str]:
     """The database's and the Stems crate's entries for the check's tracks: each track's has-stems flag (`bstm`), and
     which paths the Stems crate lists."""
@@ -79,7 +73,8 @@ def describe_library(library: Library) -> list[str]:
         if t.relpath.upper().startswith(folder)
     ]
     stems_crate = (
-        "; ".join(in_folder(Crate(library.stems_crate_file).get_track_relpaths(), database)) or "none of them"
+        "; ".join(filenames_in(Crate(library.stems_crate_file).get_track_relpaths(), database, FOLDER))
+        or "none of them"
         if library.stems_crate_file.exists()
         else "no Stems crate"
     )
@@ -146,7 +141,7 @@ def check():
     if needed := [t for t in missing if t != REMOVED]:
         raise SystemExit(f"Serato didn't separate stems for: {', '.join(needed)}. Run the check again.")
     stems_crate_names = (
-        in_folder(Crate(library.stems_crate_file).get_track_relpaths(), library.database)
+        filenames_in(Crate(library.stems_crate_file).get_track_relpaths(), library.database, FOLDER)
         if library.stems_crate_file.exists()
         else []
     )

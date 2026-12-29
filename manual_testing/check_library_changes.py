@@ -26,9 +26,9 @@ from serato_tools.utils.bin_file_base import SeratoBinFile
 from serato_tools.utils.track_colors import TrackColors
 
 from manual_testing.helpers.library import reverting_library
-from manual_testing.helpers.prompts import ask, pause, print_summary, run
+from manual_testing.helpers.prompts import ask_or_note, pause, print_summary, run
 from manual_testing.helpers.serato import wait_for_serato
-from manual_testing.helpers.tracks import CHECKS_ARTIST, CHECKS_DIR, empty_dir, make_track
+from manual_testing.helpers.tracks import CHECKS_ARTIST, CHECKS_DIR, empty_dir, filenames_in, make_track
 
 TITLE = "Library's changes"
 FOLDER = CHECKS_DIR / "library-changes"
@@ -65,8 +65,7 @@ DB_TAGS: DbTrackTags = {
 
 def filenames(file: SeratoBinFile) -> list[str]:
     """The filenames of `file`'s tracks in the check's folder, in order."""
-    folder = file.get_relative_path(FOLDER).upper()
-    return [t.relpath.rsplit("/", 1)[-1] for t in file.get_tracks() if t.relpath.upper().startswith(folder)]
+    return filenames_in(file.get_track_relpaths(), file, FOLDER)
 
 
 def listed(file: SeratoBinFile) -> str:
@@ -79,11 +78,8 @@ def ask_each(name: str, questions: list[str]) -> str:
     print(f"\n{name}:")
     answers: list[str] = []
     for question in questions:
-        if ask(f"  {question}?"):
-            answers.append(f"yes, {question}")
-        else:
-            note = input("    What does it show instead? ").strip()
-            answers.append(f"no, {question}" + (f": {note}" if note else ""))
+        note = ask_or_note(f"  {question}?")
+        answers.append(f"yes, {question}" if note is None else f"no, {question}" + (f": {note}" if note else ""))
     return f"{name}: " + "; ".join(answers)
 
 
