@@ -5,7 +5,7 @@
 - Serato crate parsing and modification
 - Serato smart crate parsing and rule modification
 - Serato crate order reading and modification
-- Serato 4's library database reading (`master.sqlite`), including what only it holds, such as ratings
+- Serato 4's library database reading (`master.sqlite`), including what `database V2` doesn't hold, such as ratings
 - Dynamic beatgrid analysis that can be saved to a track's beatgrid.
 - Serato USB export that beats Serato's sync by putting all files in 1 folder (without duplicates) and only copying changed files, unlike Serato's sync which takes forever and creates many duplicate file locations
 
@@ -281,7 +281,7 @@ Avoid `Track.set_track_color` / `set_beatgrid_locked` (or `TrackCuesV2`'s), or `
 
 ### Setting a track's rating
 
-Serato 4 rates tracks from 1 to 5 stars, and can show a track's rating with an emoji other than a star. Both are kept in the track file's tags, and in Serato 4's own library database, but not in the `database V2` that serato-tools writes, so Serato shows a rating set here only once it reads the file again, when the track is loaded. Close Serato first.
+Serato 4 rates tracks from 1 to 5 stars, and can show a track's rating with an emoji other than a star. `TrackRating` sets both in the track file, which Serato reads when the track is loaded, so it shows a rating set here only then. Close Serato first.
 
 ```python
 from serato_tools.track_rating import TrackRating
@@ -462,7 +462,7 @@ order.crates.sort(key=lambda name: split_crate_name(name.casefold()))
 order.save()  # or save(path) to write it elsewhere
 ```
 
-`CollapsedCrates` reads and writes which crates Serato's sidebar shows collapsed, `collapsed.pref`, the same way: change its `crates` and `save()`. Only Serato 3 reads it: Serato 4 keeps them in its own library database.
+`CollapsedCrates` reads and writes which crates Serato's sidebar shows collapsed, `collapsed.pref`, the same way: change its `crates` and `save()`. Serato 4 reads it only when it first imports a library, such as a drive's, then keeps them in its own library database.
 
 To check them, `serato_pref_files` prints the library's crate order and collapsed crates.
 
@@ -481,7 +481,7 @@ Serato then analyzes them again the next time the track is loaded. [`docs/stems.
 
 ### Reading Serato 4's library database
 
-Serato 4 keeps its library in a database, `master.sqlite`, and exports it to `database V2` and the crates, which hold less: a track's rating is only in the database. `SqliteLibrary` reads it, never changing it:
+Serato 4 keeps its library in a database, `master.sqlite`, which holds more than `database V2`, such as each track's rating, and streaming tracks. `SqliteLibrary` reads it, never changing it:
 
 ```python
 from serato_tools.sqlite_library import SqliteLibrary, SqliteTrack
@@ -490,7 +490,7 @@ library = SqliteLibrary()  # this computer's; or pass a path
 for track in library.tracks:
     rating = track.get_value(SqliteTrack.Fields.RATING, float)  # 0 to 1, None if never rated
     if rating is not None and rating >= 0.8:
-        print(track.abspath)
+        print(track.path if track.is_streaming else track.abspath)  # a streaming track has no file
 
 for crate in library.crates:  # in the order Serato's sidebar shows them
     print(crate.full_name, len(crate.track_paths))
@@ -514,7 +514,7 @@ Original writeup on Serato GEOB tag discoveries: [blog post](https://homepage.ru
 
 What's still unknown in these formats — including the rare, mostly undecoded `Serato Offsets_` tag — is collected in [`docs/mysteries.md`](https://github.com/bvandrc/serato-tools/blob/main/docs/mysteries.md).
 
-The different file/tag formats that Serato uses to store the information are documented in [`docs/fileformats.md`](https://github.com/bvandrc/serato-tools/blob/main/docs/fileformats.md), a script to dump the tag data can be found at [`track_tagdump.py`](https://github.com/bvandrc/serato-tools/blob/main/src/serato_tools/track_tagdump.py).
+The different file/tag formats that Serato uses to store the information are documented in [`docs/fileformats.md`](https://github.com/bvandrc/serato-tools/blob/main/docs/fileformats.md), and how Serato keeps the rest in [`docs/serato_4_library.md`](https://github.com/bvandrc/serato-tools/blob/main/docs/serato_4_library.md) (Serato 4's library database), [`docs/rating.md`](https://github.com/bvandrc/serato-tools/blob/main/docs/rating.md), and [`docs/stems.md`](https://github.com/bvandrc/serato-tools/blob/main/docs/stems.md). A script to dump the tag data can be found at [`track_tagdump.py`](https://github.com/bvandrc/serato-tools/blob/main/src/serato_tools/track_tagdump.py).
 
 # Sources
 

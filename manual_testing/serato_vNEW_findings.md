@@ -23,7 +23,7 @@ The new version's installer or first launch may change the library, so do all of
 
 ### Checklist
 
-- [ ] **Release notes:** add the new version's to [serato_release_notes.md](serato_release_notes.md), and list the new features that may need new data (cue kinds, crate options, analysis), to look for later.
+- [ ] **Release notes:** add the new version's to [serato_release_notes.md](../docs/serato_release_notes.md), and list the new features that may need new data (cue kinds, crate options, analysis), to look for later.
 - [ ] **Baseline:** record the Serato version, OS, install path, and process name above.
 - [ ] **Manual checks:** make sure every check's result in [results.md](results.md) is up to date on the old version, to compare the new one's with.
 - [ ] **Every tag on one track:** make sure some MP3 in your library has hot cues, saved loops, a flip, BPM lock, a track color, an edited beatgrid, analysis, a comment, and a key, adding any that none has in Serato, where you can (a flip needs Serato's Flip expansion).
