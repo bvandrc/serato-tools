@@ -2,6 +2,10 @@
 
 What's left to discover about Serato's tag formats. Everything else in each tag is decoded and documented in its own file in this folder.
 
+## [`Serato Autotags`](serato_autotags.md)
+
+- What Serato uses the BPM for. Serato shows the `TBPM` text frame's BPM, not this one, even for a track loaded after the tag's BPM was changed: seen on Serato 4, and believed to be the same on Serato 3. It may be the BPM Serato's analysis found, kept apart from the one a user can edit, but nothing seen so far reads it.
+
 ## [`Serato BeatGrid`](serato_beatgrid.md)
 
 - The single footer byte. It looks random, we just preserve it on round-trip, and a freshly analyzed beatgrid writes `0` — which Serato accepts — but nobody knows what it encodes.
