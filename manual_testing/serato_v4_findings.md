@@ -90,8 +90,8 @@ Serato 4 keeps its library in SQLite, and writes `database V2` and the crates fr
     - ✅ **Action:** found how Serato 4 knows a track has stems, now that it doesn't keep `bstm` (step 5).
   - `utpc` (play count) was added to every track that didn't have it, and now follows `ufsb`;
     - ➖ **Action:** none: `PLAY_COUNT` is already named.
-  - the tracks that were listed twice, under paths differing only in case, now are once, keeping the entry added later (later `tadd`), whatever the file's own case (#174);
-    - ✅ **Action:** commented on #174.
+  - the tracks that were listed twice, under paths differing only in case, now are once, keeping the entry added later (later `tadd`), whatever the file's own case ([#174](https://github.com/bvandrc/serato-tools/issues/174));
+    - ✅ **Action:** commented on [#174](https://github.com/bvandrc/serato-tools/issues/174).
 - **Crates:** the crates whose `osrt` (sorting) held only `brev` (reverse), with no column (`tvcn`), lost it, and were still without it after "unique crate columns" was checked again. The others, each with a column, kept theirs. Otherwise unchanged, and they still parse and round-trip byte for byte.
   - ➖ **Action:** none: serato-tools reads `osrt` either way.
 - **`neworder.pref`:** the Stems crate's line was removed. Serato never went by it, always showing the Stems crate above the others.
@@ -125,7 +125,7 @@ The library's own test tracks were loaded rather than copies of them, and compar
     - ✅ **Action:** got Serato 4 tags of each length through `check_cues_v2_size`, and decided to keep writing Serato 3's form (below).
   - **`Serato Markers_`:** written, 318 bytes, version `02 05`, where the track had none.
     - ✅ **Action:** ran `check_cues_v1_shadow` (below): a stale `Serato Markers_` still shadows `Serato Markers2` in Serato 4, so `delete_tags_v1` stays.
-    - ⏸️ **Action:** find out whether Serato 3 wrote a `Serato Markers_` on an edit too (#381). Low risk: it only compares the two, and `delete_tags_v1` stays whatever the answer.
+    - ⏸️ **Action:** find out whether Serato 3 wrote a `Serato Markers_` on an edit too ([#381](https://github.com/bvandrc/serato-tools/issues/381)). Low risk: it only compares the two, and `delete_tags_v1` stays whatever the answer.
   - **`Serato BeatGrid`:** rewritten, 79 to 78 bytes, and parses.
     - ➖ **Action:** none.
   - **`Serato Autotags`:** its BPM changed with the beatgrid (70 to 70.01).
@@ -149,7 +149,7 @@ The library's own test tracks were loaded rather than copies of them, and compar
 - **`check_cues_v2_size`:** Serato 4 writes `Serato Markers2`'s payload as plain base64, with its `=` padding and no null byte after the payload, where Serato 3 base64-encoded the payload and a null byte, then dropped the padding and the last character before it. So none of its tags matched `TrackCuesV2`'s, though every one parsed. Its sizes follow Serato 3's rules: at least 470 bytes, growing in 512-byte steps to keep 2 null bytes after the content, and never shrinking. A tag that `TrackCuesV2` grows to 982 bytes (469 bytes of content) Serato 4 kept at 470, since its form came to 468 ([results.md](results.md)).
   - ➖ **Action:** none: `TrackCuesV2` keeps writing Serato 3's form, which Serato 4 reads (each of this check's tracks, and the edited track's), where Serato 3 reading Serato 4's is untested. The tag's version didn't change, so it can't write each Serato's own form.
   - ✅ **Action:** Serato 4 tags of each length (0, 1, and 2 `=` of padding) are fixtures (`track_cues_v2_serato_4_padding_*.bin`), which `TrackCuesV2` is tested to parse.
-  - ⏸️ **Action:** check that Serato 3 reads Serato 4's form, for a track edited in Serato 4 then played on Serato 3 (#381). Low risk: it's what Serato 3 makes of Serato 4's own writes, and serato-tools writes Serato 3's form, which both read.
+  - ⏸️ **Action:** check that Serato 3 reads Serato 4's form, for a track edited in Serato 4 then played on Serato 3 ([#381](https://github.com/bvandrc/serato-tools/issues/381)). Low risk: it's what Serato 3 makes of Serato 4's own writes, and serato-tools writes Serato 3's form, which both read.
 - **`check_cues_v1_shadow`:** a stale `Serato Markers_` still shadows `Serato Markers2`, as in Serato 3: Serato 4 showed its track color and hot cues, not the edits in `Serato Markers2`. With it deleted, it showed every edit serato-tools made (a hot cue moved, recolored, and deleted, and the track color changed). Loading and ejecting the tracks wrote neither tag ([results.md](results.md)).
   - ➖ **Action:** none: `TrackCuesV2.save()` deletes `Serato Markers_` by default (`delete_tags_v1`).
 - **`check_tag_edits`:** Serato 4 showed every edit serato-tools made with it closed, once each track was loaded, apart from `Serato Autotags`' BPM:
@@ -204,7 +204,7 @@ For the database, crates, and smart crates (bypass the version check in a scratc
 - **Tracks Serato 4 adds from a crate made elsewhere:** a crate that serato-tools made, listing tracks the library didn't have, was imported on opening, adding them to the SQLite library. But Serato 4 didn't export `database V2` afterwards, since it exports only after a change made in it, so the tracks stayed out of `database V2`, where `Library`'s methods look for them: `set_db_track_tags` set only the file's tags, warning that the track isn't in the database. At the next import, after the crate changed, Serato 4 rebuilt its library from `database V2` and the crates: the tracks the crate still listed were added again, without the values Serato had read from them until loaded, and the others were dropped. Serato 3 wrote every track to `database V2` when it closed.
   - 🔲 **Action:** decide whether to say so where a crate's tracks are added (`add_tracks`, `add_tracks_from_dir`), and whether serato-tools should add the tracks to `database V2` too.
 - **`check_path_spellings`:** Serato 4 still keeps a path in the other Unicode normalization as its own track, but now merges paths that differ only in case:
-  - **The same path twice, and in another case:** listed once, under the entry listed last, in lower case, in the database and the crate Serato saved. Serato 3 kept the other case as its own track. The same as `database V2`'s import on first launch (step 2, #174).
+  - **The same path twice, and in another case:** listed once, under the entry listed last, in lower case, in the database and the crate Serato saved. Serato 3 kept the other case as its own track. The same as `database V2`'s import on first launch (step 2, [#174](https://github.com/bvandrc/serato-tools/issues/174)).
   - **Accents in the other form (NFC or NFD) from the file's:** kept as its own track, with its title and artist, and not missing, where Serato 3 showed it as missing, losing its artist and title.
   - **A file Serato adds itself:** stored as it's named (NFD), as before.
   - ✅ **Action:** `CLAUDE.md` says how each version treats them.
@@ -269,10 +269,10 @@ For the database, crates, and smart crates (bypass the version check in a scratc
 - **New stems:** made in Serato 4 for a track without any, they're as Serato 3's: the stems file is beside the track, named `<track name>.1.2.serato-stems`, and in the same format (its header unchanged), and the track was added to the Stems crate, in the SQLite library and the exported crate. `database V2` got no `bstm` for it.
   - ➖ **Action:** none.
 - **Renaming and removing tracks:**
-  - 🔲 **Action:** run `check_stems_rename`. `Library`'s `rename_track_file` and `remove_track_files` update the Stems crate because Serato 3 added a path only it listed back to the database (#276). If Serato 4 doesn't, they needn't, though it's harmless.
+  - 🔲 **Action:** run `check_stems_rename`. `Library`'s `rename_track_file` and `remove_track_files` update the Stems crate because Serato 3 added a path only it listed back to the database ([#276](https://github.com/bvandrc/serato-tools/issues/276)). If Serato 4 doesn't, they needn't, though it's harmless.
 - **USB export:**
   - 🔲 **Action:** in step 7, check the USB export of a Serato 4 library, whose `neworder.pref` has no Stems line and whose database has no `bstm`, so the drive's won't either: does Serato 4 still show the drive's Stems crate and its tracks' stems? And does Serato 4's own export write the Stems crate and the stems files?
-  - ⏸️ **Action:** check whether Serato 3 does too (#381). Low risk: at worst, a drive exported from a Serato 4 library and played on Serato 3 doesn't show its Stems crate or stems indicators, with its tracks and crates the same.
+  - ⏸️ **Action:** check whether Serato 3 does too ([#381](https://github.com/bvandrc/serato-tools/issues/381)). Low risk: at worst, a drive exported from a Serato 4 library and played on Serato 3 doesn't show its Stems crate or stems indicators, with its tracks and crates the same.
 - **Docs:**
   - ✅ **Action:** [docs/stems.md](../docs/stems.md) says what Serato 4 goes by, and that Serato 3 kept `bstm`.
 
@@ -313,7 +313,7 @@ For the database, crates, and smart crates (bypass the version check in a scratc
 ### Findings
 
 - **The old version:** not checked, since this investigation didn't reinstall Serato 3.
-  - ⏸️ **Action:** check it (#381). Low risk: the export writes `database V2` and the crates at the same version as before, so only what's missing from a Serato 4 library (the Stems line and `bstm`, in step 5) could show differently.
+  - ⏸️ **Action:** check it ([#381](https://github.com/bvandrc/serato-tools/issues/381)). Low risk: the export writes `database V2` and the crates at the same version as before, so only what's missing from a Serato 4 library (the Stems line and `bstm`, in step 5) could show differently.
 
 The rest isn't started.
 
@@ -326,7 +326,7 @@ The rest isn't started.
 ### Findings
 
 - **Not done,** since it needs Serato 3 reinstalled. It also has step 3's two questions about Serato 3 and `Serato Markers_` / `Serato Markers2`, and step 7's export to Serato 3.
-  - ⏸️ **Action:** do it (#381). Low risk: `database V2` and the crates are still at the version Serato 3 wrote, so serato-tools writes nothing Serato 3 wouldn't read, and what's left is what Serato 3 makes of Serato 4's own writes.
+  - ⏸️ **Action:** do it ([#381](https://github.com/bvandrc/serato-tools/issues/381)). Low risk: `database V2` and the crates are still at the version Serato 3 wrote, so serato-tools writes nothing Serato 3 wouldn't read, and what's left is what Serato 3 makes of Serato 4's own writes.
 
 ## 9. Wrapping up
 
