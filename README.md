@@ -228,7 +228,7 @@ from serato_tools.utils.track_colors import TrackColors
 
 track = Track("/Users/Username/Music/Dubstep/Raaket - ILL.mp3")
 track.set_track_color(TrackColors.PURPLE)  # Serato stores it in cues_v2
-track.autotags.set(bpm=128)
+track.text_frames.set(track.text_frames.Fields.BPM, "128")  # the BPM Serato shows
 track.gain.set(gain=-2.5)
 track.save()  # one write
 ```
