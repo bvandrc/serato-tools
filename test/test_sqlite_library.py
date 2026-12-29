@@ -5,7 +5,7 @@ import pytest
 from serato_tools.sqlite_library import SqliteCrate, SqliteLibrary, SqliteTrack, main
 from serato_tools.utils.bin_file_base import DEFAULT_TRACK_ROOT, DataTypeError
 
-from test.helpers.cli import cli_args
+from test.helpers.cli import cli_output
 from test.helpers.sqlite_library import MasterSqlite
 
 F = SqliteTrack.Fields
@@ -102,14 +102,8 @@ def cli_library(master: MasterSqlite) -> Path:
     return master.save()
 
 
-def run_cli(*args: str | Path) -> str:
-    with cli_args("serato_sqlite_library", *args) as stdout:
-        main()
-    return stdout.getvalue()
-
-
 def test_cli_prints_the_crates(cli_library: Path):
-    assert run_cli(cli_library).splitlines() == [
+    assert cli_output(main, "serato_sqlite_library", cli_library).splitlines() == [
         "Bass: 2 tracks",
         "  DnB: 1 tracks",
         "Mashups (smart): 1 tracks",
@@ -121,16 +115,19 @@ def test_cli_prints_the_crates(cli_library: Path):
 
 
 def test_cli_lists_every_track(cli_library: Path):
-    assert run_cli(cli_library, "--tracks").splitlines() == ["Music/a.mp3", "Music/b.mp3"]
+    assert cli_output(main, "serato_sqlite_library", cli_library, "--tracks").splitlines() == [
+        "Music/a.mp3",
+        "Music/b.mp3",
+    ]
 
 
 @pytest.mark.parametrize("name", ["Bass%%DnB", "Bass≫≫DnB"])
 def test_cli_lists_a_crates_tracks(cli_library: Path, name: str):
-    assert run_cli(cli_library, "--crate", name).splitlines() == ["Music/b.mp3"]
+    assert cli_output(main, "serato_sqlite_library", cli_library, "--crate", name).splitlines() == ["Music/b.mp3"]
 
 
 def test_cli_prints_a_tracks_columns(cli_library: Path):
-    lines = run_cli(cli_library, "--track", "/Music/a.mp3").splitlines()
+    lines = cli_output(main, "serato_sqlite_library", cli_library, "--track", "/Music/a.mp3").splitlines()
     assert "FILE_PATH: 'Music/a.mp3'" in lines
     assert "RATING: 0.6" in lines
 
@@ -138,4 +135,4 @@ def test_cli_prints_a_tracks_columns(cli_library: Path):
 @pytest.mark.parametrize("args", [["--crate", "Missing"], ["--track", "Music/missing.mp3"]])
 def test_cli_exits_for_what_the_library_doesnt_have(cli_library: Path, args: list[str]):
     with pytest.raises(SystemExit, match="no "):
-        run_cli(cli_library, *args)
+        cli_output(main, "serato_sqlite_library", cli_library, *args)

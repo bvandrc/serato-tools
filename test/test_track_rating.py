@@ -6,13 +6,7 @@ from mutagen.mp3 import MP3
 
 from serato_tools.track_rating import TrackRating
 
-
-def add_frames(mp3: Path, *frames: POPM | TXXX) -> Path:
-    tagfile = MP3(mp3)
-    for frame in frames:
-        tagfile.tags.add(frame)  # pyright: ignore[reportOptionalMemberAccess]
-    tagfile.save()
-    return mp3
+from test.helpers.track_tags import add_id3_frames
 
 
 @pytest.mark.parametrize(
@@ -33,7 +27,7 @@ def add_frames(mp3: Path, *frames: POPM | TXXX) -> Path:
     ],
 )
 def test_reads_the_stars_serato_shows(mp3: Path, popm_rating: int, stars: int):
-    add_frames(mp3, POPM(email="Serato", rating=popm_rating, count=0))
+    add_id3_frames(mp3, POPM(email="Serato", rating=popm_rating, count=0))
     assert TrackRating(mp3).get_stars() == stars
 
 
@@ -52,7 +46,7 @@ def test_set_stars_writes_seratos_rating_on_save(mp3: Path):
 
 
 def test_clearing_keeps_the_frame_at_0(mp3: Path):
-    add_frames(mp3, POPM(email="Serato", rating=196, count=0))
+    add_id3_frames(mp3, POPM(email="Serato", rating=196, count=0))
     rating = TrackRating(mp3)
     rating.set_stars(0)
     rating.save()
@@ -88,7 +82,7 @@ def test_emoji(mp3: Path):
 
 
 def test_saving_the_rating_leaves_the_emoji_frame_as_written(mp3: Path):
-    add_frames(mp3, TXXX(encoding=Encoding.UTF16, desc=TrackRating._EMOJI_DESC, text=["😀"]))
+    add_id3_frames(mp3, TXXX(encoding=Encoding.UTF16, desc=TrackRating._EMOJI_DESC, text=["😀"]))
     rating = TrackRating(mp3)
     rating.set_stars(5)
     rating.save()

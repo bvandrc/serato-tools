@@ -5,19 +5,13 @@ from mutagen.id3 import COMM, ID3, TPE1, Encoding, Frame
 
 from serato_tools.track_text_frames import TrackTextFrames
 
+from test.helpers.track_tags import add_id3_frames
+
 
 def comm_frames(path: Path) -> dict[str, tuple[int, list[str]]]:
     """The COMM frames of the file at `path`, by key, with their encoding and text."""
     tags = ID3(path)
     return {key: (tags[key].encoding, list(tags[key].text)) for key in tags if key.startswith("COMM")}
-
-
-def add_frames(path: Path, *frames: Frame):
-    """Adds `frames` to the file at `path`, and saves it."""
-    tags = ID3(path)
-    for frame in frames:
-        tags.add(frame)
-    tags.save(path)
 
 
 def comm_frame(desc: str, lang: str, *text: str) -> COMM:
@@ -113,7 +107,7 @@ def test_set_raises_for_text_the_frame_cant_hold(mp3: Path):
     ],
 )
 def test_set_replaces_every_value_of_a_multi_valued_frame(mp3: Path, frame_id: str, key: str, frame: Frame):
-    add_frames(mp3, frame)
+    add_id3_frames(mp3, frame)
     frames = TrackTextFrames(mp3)
     assert frames.get(frame_id) == "A", "the first value"
     frames.set(frame_id, "A")
@@ -168,7 +162,7 @@ def test_set_comm_writes_the_frames_serato_does(mp3: Path):
 
 def test_get_comm_is_the_first_comment_frame(mp3: Path):
     # Serato shows the file's first COMM frame, whatever its description or language; mutagen saves the smaller first
-    add_frames(
+    add_id3_frames(
         mp3,
         comm_frame("", "eng", "A comment longer than the other frame"),
         comm_frame("Songs-DB_Custom1", "eng", "Short"),
@@ -177,12 +171,12 @@ def test_get_comm_is_the_first_comment_frame(mp3: Path):
 
 
 def test_get_comm_skips_itunes_frames(mp3: Path):
-    add_frames(mp3, comm_frame("iTunNORM", "eng", " 00000A2B 00000B1C"))
+    add_id3_frames(mp3, comm_frame("iTunNORM", "eng", " 00000A2B 00000B1C"))
     assert TrackTextFrames(mp3).get("COMM") is None, "iTunes data, not a comment"
 
 
 def test_set_comm_removes_every_other_comment_frame_but_itunes(mp3: Path):
-    add_frames(
+    add_id3_frames(
         mp3,
         comm_frame("", "\0\0\0", "No language"),
         comm_frame("", "deu", "German"),
@@ -204,7 +198,7 @@ def test_set_comm_has_changed_with_another_comment_frame(mp3: Path):
     frames = TrackTextFrames(mp3)
     frames.set("COMM", "A Comment")
     frames.save()
-    add_frames(mp3, comm_frame("Songs-DB_Custom1", "eng", "A Label"))
+    add_id3_frames(mp3, comm_frame("Songs-DB_Custom1", "eng", "A Label"))
     frames = TrackTextFrames(mp3)
     frames.set("COMM", "A Comment")
     assert frames.has_changed, "the other frame would be removed"
