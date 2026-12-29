@@ -117,3 +117,9 @@ The same day, after [#329](https://github.com/bvandrc/serato-tools/pull/329) and
 - **Files:** `_Serato_/database V2`, `_Serato_/Subcrates/serato-export.crate`, `_Serato_/neworder.pref`, `_Serato_/Library/location.sqlite` with a backup zip in `_Serato_/Library/Backups/`, the same 4 in `_Serato_Backup`, byte for byte (copied when Serato closed), and the tracks. No `collapsed.pref`.
 - **Tracks:** in `serato-export/`, the crate's name, flattened: `Basic.mp3`, `Café.mp3` (NFC, as the source was), and `Same Name.mp3`, Folder A's. Folder B's `Same Name.mp3` wasn't copied, Serato saying "Some items weren't moved or copied because items with same name exist in the destination", nor listed in the drive's database or crate.
 - **Format:** `database V2` and the crate at the versions serato-tools reads, with paths relative to the drive's root (`serato-export/Basic.mp3`), and each track's fields the same as in the library's `database V2`.
+
+## `check_usb_reexport`
+
+2026-12-29, on 7.1.0, exported on Windows 11, and checked in Serato DJ Pro 4.0.10 on the same computer: passed, every item.
+- **After the first export,** opened in Serato 4 and a track loaded: its `location.sqlite` held the first export's 4 tracks and 3 crates.
+- **After the second,** with `delete_unused_tracks`: Serato 4 showed only Kept, with `Basic, retitled` and `Added`, and New name, with `In renamed crate`, and the drive's All... only those 3, none missing. Its `location.sqlite` held just those 3 tracks and 2 crates, under the root crate, so it rebuilt it from the new `database V2` and crates.
