@@ -202,7 +202,8 @@ For the database, crates, and smart crates (bypass the version check in a scratc
   The database and crate it saved kept every change.
   - ➖ **Action:** none.
 - **Tracks Serato 4 adds from a crate made elsewhere:** a crate that serato-tools made, listing tracks the library didn't have, was imported on opening, adding them to the SQLite library. But Serato 4 didn't export `database V2` afterwards, since it exports only after a change made in it, so the tracks stayed out of `database V2`, where `Library`'s methods look for them: `set_db_track_tags` set only the file's tags, warning that the track isn't in the database. At the next import, after the crate changed, Serato 4 rebuilt its library from `database V2` and the crates: the tracks the crate still listed were added again, without the values Serato had read from them until loaded, and the others were dropped. Serato 3 wrote every track to `database V2` when it closed.
-  - 🔲 **Action:** decide whether to say so where a crate's tracks are added (`add_tracks`, `add_tracks_from_dir`), and whether serato-tools should add the tracks to `database V2` too.
+  - ✅ **Action:** `add_tracks` and `add_tracks_from_dir` say so.
+  - ⏸️ **Action:** have serato-tools add the tracks to `database V2` too: [#389](https://github.com/bvandrc/serato-tools/issues/389).
 - **`check_path_spellings`:** Serato 4 still keeps a path in the other Unicode normalization as its own track, but now merges paths that differ only in case:
   - **The same path twice, and in another case:** listed once, under the entry listed last, in lower case, in the database and the crate Serato saved. Serato 3 kept the other case as its own track. The same as `database V2`'s import on first launch (step 2, [#174](https://github.com/bvandrc/serato-tools/issues/174)).
   - **Accents in the other form (NFC or NFD) from the file's:** kept as its own track, with its title and artist, and not missing, where Serato 3 showed it as missing, losing its artist and title.
@@ -276,7 +277,8 @@ For the database, crates, and smart crates (bypass the version check in a scratc
   - **The check** looked for each path in Serato's log with backslashes, where Serato 4 writes forward slashes: fixed.
   - ➖ **Action:** none: `rename_track_file` and `remove_track_files` still need to update the Stems crate, and a track renamed by `rename_track_file` used its stems file.
 - **USB export:**
-  - 🔲 **Action:** in step 7, check the USB export of a Serato 4 library, whose `neworder.pref` has no Stems line and whose database has no `bstm`, so the drive's won't either: does Serato 4 still show the drive's Stems crate and its tracks' stems? And does Serato 4's own export write the Stems crate and the stems files?
+  - ✅ **Action:** checked in step 7: Serato 4 showed serato-tools' export, its crates and tracks, and its own export writes the same files. But none of the tracks had stems.
+  - ⏸️ **Action:** check that Serato 4 shows a drive's Stems crate and its tracks' stems, and whether its own export writes them: [#390](https://github.com/bvandrc/serato-tools/issues/390). Low risk: Serato 4 finds a track's stems by its stems file's name when the track is added, and the export copies the stems files beside the tracks.
   - ⏸️ **Action:** check whether Serato 3 does too ([#381](https://github.com/bvandrc/serato-tools/issues/381)). Low risk: at worst, a drive exported from a Serato 4 library and played on Serato 3 doesn't show its Stems crate or stems indicators, with its tracks and crates the same.
 - **Docs:**
   - ✅ **Action:** [docs/stems.md](../docs/stems.md) says what Serato 4 goes by, and that Serato 3 kept `bstm`.
@@ -302,7 +304,7 @@ For the database, crates, and smart crates (bypass the version check in a scratc
   - **Reading it:** it doesn't read a change to it either: with Serato closed, serato-tools collapsed one expanded crate and expanded one collapsed crate in `collapsed.pref`, and on opening, Serato 4 showed both as before. Nor when a changed `neworder.pref` made it import the library (below).
   - ✅ **Action:** `CollapsedCrates`' docstring and the README now say only Serato 3 reads and writes it.
   - ⏸️ **Action:** collapse and expand crates for Serato 4 through the SQLite library's `container.expanded`: [#365](https://github.com/bvandrc/serato-tools/issues/365).
-  - 🔲 **Action:** in step 7, check whether Serato 4 reads a drive's `collapsed.pref`, which the USB export writes.
+  - ✅ **Action:** checked in step 7: Serato 4 showed `check_usb_export`'s drive with its crates collapsed and expanded as its `collapsed.pref` said, so it reads a drive's on importing it.
 - **`check_pref_files`:** Serato 4 took the crate order serato-tools wrote, imported on opening, since `neworder.pref` had changed, and kept both files as written. It also showed the crate the check collapsed in `collapsed.pref` as collapsed, but that crate was already collapsed in its SQLite library: the check picks one `collapsed.pref` lists as expanded, which, as Serato 4 no longer writes it, is Serato 3's state.
   - **Reading `collapsed.pref` on an import:** with Serato closed, a crate expanded in Serato 4 was added to `collapsed.pref`, and another crate moved first in `neworder.pref`, which made Serato 4 import the library on opening (its log: "IMPORT_REQUIRED", then "Starting DBv2 import"). The crate moved first, but the other stayed expanded. A first try that moved a crate already first in Serato 4 didn't import at all: `neworder.pref` matched what it last exported.
   - ✅ **Action:** `check_pref_files` doesn't check collapsed crates when Serato 4 is installed.
@@ -346,11 +348,18 @@ For the database, crates, and smart crates (bypass the version check in a scratc
 
 ### Checklist
 
-- [ ] **Both versions' files:** keep supporting the old version's: add what the new one adds, and where a bin file (database or crate) differs more, branch on its version (`vrsn`).
-- [ ] **Fixtures:** add the new files as fixtures with round-trip tests, then add their versions to `TESTED_VERSIONS` or `VERSION`.
-- [ ] **Docs:** update `docs/`, the README, `CLAUDE.md`, and `CHANGELOG.md`.
-- [ ] **This template:** add any step that would have found something sooner.
+- [x] **Both versions' files:** keep supporting the old version's: add what the new one adds, and where a bin file (database or crate) differs more, branch on its version (`vrsn`).
+- [x] **Fixtures:** add the new files as fixtures with round-trip tests, then add their versions to `TESTED_VERSIONS` or `VERSION`.
+- [x] **Docs:** update `docs/`, the README, `CLAUDE.md`, and `CHANGELOG.md`.
+- [x] **This template:** add any step that would have found something sooner.
 
 ### Findings
 
-_Not started._
+- **Both versions' files:** `database V2`, the crates, and the pref files kept the version Serato 3 wrote, so serato-tools reads and writes them as before. Of the tags, only `Serato Markers2` changed, in its base64 form alone (step 3): `TrackCuesV2` reads both forms, and writes Serato 3's, which both read. Serato 4's SQLite library is new, and `SqliteLibrary` reads it.
+  - ✅ **Action:** done in steps 2 and 3.
+- **Fixtures:** Serato 4's `Serato Markers2` tags of each padding length (step 3), and its SQLite library's schema (step 2). No version was added to `TESTED_VERSIONS` or `VERSION`, as none changed.
+  - ✅ **Action:** done in steps 2 and 3.
+- **Docs:** `docs/serato_markers2.md` described only Serato 3's form. The README, `CLAUDE.md`, `CHANGELOG.md`, and `docs/stems.md` were updated in their steps.
+  - ✅ **Action:** `docs/serato_markers2.md` describes Serato 4's form too.
+- **This template:**
+  - ✅ **Action:** step 4 asks about streaming tracks, which neither version's investigation had covered until step 4 here. Step 7 runs `check_serato_usb_export` and `check_usb_reexport`, added in step 7.
