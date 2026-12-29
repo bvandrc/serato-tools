@@ -106,3 +106,14 @@ The same day, after [#329](https://github.com/bvandrc/serato-tools/pull/329) and
 2026-12-01, on 6.0.3, with its version of this check (without collapsed crates or a second spelling, but with an earlier export on the drive), exported with Serato DJ Pro 3.3.5, checked in Serato DJ Pro 3.2.4 on another computer: all 15 expected files on the drive, and no others, with the earlier export's crate and collapsed crates replaced and its History kept, and every item on the checklist passed.
 
 2026-12-02, on 6.4.0, exported with Serato DJ Pro 3.3.5, checked in Serato DJ Pro 3.2.4 on another computer: passed, every item on the checklist.
+
+2026-12-29, on 7.1.0, exported on Windows 11 with Serato 4's library on the computer, and checked in Serato DJ Pro 4.0.10 on the same computer: the check's tracks are only on the drive, as the check deletes its library once it has exported it. All 21 expected files on the drive, and every item on the checklist passed. Serato 4 then wrote to the drive:
+- **Once plugged in:** it zipped the export's `database V2`, crates, and `neworder.pref` into `_Serato_/DBV2-legacy.zip`, and made the drive's location database, `_Serato_/Library/location.sqlite`, listed in the computer's `master.sqlite`.
+- **Once tracks were loaded:** it exported `database V2`, the crates, and `neworder.pref` back to the drive, zipping them in `_Serato_/Export Backups/` first. The crates and `neworder.pref` were byte for byte the export's, and `database V2` kept every track and value, adding the fields Serato gives every track (`tadd`, `uadd`, `bhrt`, and others), which the check's library doesn't have. It changed neither the track files nor `collapsed.pref`.
+
+## `check_serato_usb_export`
+
+2026-12-29, on 7.1.0, Serato DJ Pro 4.0.10, Windows 11, the folder dragged onto the crate list, which made one crate of its 4 tracks (no subcrates for its folders), then the crate onto a blank drive:
+- **Files:** `_Serato_/database V2`, `_Serato_/Subcrates/serato-export.crate`, `_Serato_/neworder.pref`, `_Serato_/Library/location.sqlite` with a backup zip in `_Serato_/Library/Backups/`, the same 4 in `_Serato_Backup`, byte for byte (copied when Serato closed), and the tracks. No `collapsed.pref`.
+- **Tracks:** in `serato-export/`, the crate's name, flattened: `Basic.mp3`, `Café.mp3` (NFC, as the source was), and `Same Name.mp3`, Folder A's. Folder B's `Same Name.mp3` wasn't copied, Serato saying "Some items weren't moved or copied because items with same name exist in the destination", nor listed in the drive's database or crate.
+- **Format:** `database V2` and the crate at the versions serato-tools reads, with paths relative to the drive's root (`serato-export/Basic.mp3`), and each track's fields the same as in the library's `database V2`.

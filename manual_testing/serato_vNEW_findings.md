@@ -126,7 +126,7 @@ _Not started._
 
 ### Checklist
 
-- [ ] **Serato's:** which files does it write on the drive, how are track paths stored, and are its files in the library's format?
+- [ ] **Serato's:** which files does it write on the drive, how are track paths stored, and are its files in the library's format? Clear the drive, then run the `check_serato_usb_export` manual script, which sets up the crates to export.
 - [ ] **`check_usb_export` manual script:** does serato-tools' export load in the new version?
 - [ ] **The old version:** does serato-tools' export of the new version's library still load on the old one?
 
