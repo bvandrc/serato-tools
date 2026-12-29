@@ -10,7 +10,7 @@ serato-tools needs few changes to work with Serato 4, so this release is mainly 
 
 ### SQLite Library
 
-- **Feature:** `SqliteLibrary` (`serato_tools.sqlite_library`) — reads Serato 4's library database, `master.sqlite`: its tracks, with every column (including the rating, which only it holds), and its crates and smart crates, in sidebar order, with their tracks.
+- **Feature:** `SqliteLibrary` (`serato_tools.sqlite_library`) — reads Serato 4's library database, `master.sqlite`: its tracks, with every column (including the rating, which `database V2` doesn't hold), and its crates and smart crates, in sidebar order, with their tracks.
   - **Feature:** `SqliteTrack.is_streaming` says whether a track is from a streaming service, such as Spotify, with no file, so its `abspath` raises.
   - **Feature (CLI):** `serato_sqlite_library`, which prints the crates, every track (`--tracks`), a crate's tracks (`--crate`), or a track's columns (`--track`).
 
