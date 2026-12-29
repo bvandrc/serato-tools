@@ -26,7 +26,7 @@ class TrackRating(ID3FileTag):
     def __init__(self, file: ID3FileOrPath):
         super().__init__(file)
         frame = self.tagfile.get(self.POPM_KEY)
-        self._popm_rating: int | None = frame.rating if frame is not None else None
+        self._popm_rating: int | None = getattr(frame, "rating", None)
         # a frame may leave the play counter out, when mutagen doesn't set `count`
         self._popm_count: int = getattr(frame, "count", 0)
         emoji_frame = self.tagfile.get(self.EMOJI_KEY)
