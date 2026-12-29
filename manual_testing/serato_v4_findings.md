@@ -310,13 +310,23 @@ For the database, crates, and smart crates (bypass the version check in a scratc
 
 ### Checklist
 
-- [ ] **Serato's:** which files does it write on the drive, how are track paths stored, and are its files in the library's format?
-- [ ] **`check_usb_export` manual script:** does serato-tools' export load in the new version?
+- [x] **Serato's:** which files does it write on the drive, how are track paths stored, and are its files in the library's format? Clear the drive, then run the `check_serato_usb_export` manual script, which sets up the crates to export.
+- [x] **`check_usb_export` manual script:** does serato-tools' export load in the new version?
+- [x] **`check_usb_reexport` manual script:** does the new version show a second export over a drive it has opened, and nothing the first held that the second doesn't?
 - [ ] **The old version:** does serato-tools' export of the new version's library still load on the old one?
 
 ### Findings
 
-_Not started._
+- **`check_usb_export`:** checked in Serato 4 on the same computer, since the check's tracks are only on the drive: every crate, its order, which were collapsed, and every track, the right file each, as on Serato 3 (`results.md`).
+  - ➖ **Action:** none.
+- **What Serato 4 writes to a drive:** once plugged in, it zipped the exported `database V2`, crates, and `neworder.pref` into `_Serato_/DBV2-legacy.zip`, and made the drive's location database, `_Serato_/Library/location.sqlite`, which the computer's `master.sqlite` lists in its `connection` table. Once tracks were loaded, it exported them back from that, the crates and `neworder.pref` unchanged, and `database V2` keeping every value.
+  - **Exporting again** over a drive Serato 4 has opened (`check_usb_reexport`): Serato 4 showed only the new export, with a crate it left out gone, a renamed crate under its new name only, a track removed from a crate gone, and a retitled track under its new title. It rebuilt the drive's `location.sqlite` from the new `database V2` and crates, holding only their tracks and crates.
+  - ➖ **Action:** none: the export can keep Serato 4's files on the drive.
+  - ⏸️ **Action:** setting a rating in a drive's library would write its `location.sqlite`: [#369](https://github.com/bvandrc/serato-tools/issues/369).
+- **Serato's own export** (`check_serato_usb_export`, a crate dragged onto a blank drive):
+  - **Files:** `database V2`, the crate, and `neworder.pref` in `_Serato_`, at the versions serato-tools reads, with each track's fields as in the library's `database V2`. No `collapsed.pref`. Beside them, the drive's location database, `_Serato_/Library/location.sqlite`, with a backup zip in `_Serato_/Library/Backups/`. On closing, Serato copied `_Serato_` to `_Serato_Backup`, byte for byte.
+  - **Tracks:** copied into one folder named for the crate (`serato-export/`), whatever folders they were in, with paths stored relative to the drive's root, as serato-tools' export stores them. Of two tracks with the same filename, it copied only the first, saying "Some items weren't moved or copied because items with same name exist in the destination", and left the other out of the drive's database and crate. serato-tools' export keeps both, putting the second in a subfolder.
+  - ➖ **Action:** none: serato-tools' export writes the same files, in the same format, apart from `collapsed.pref`, which Serato 4 ignores (step 6), and keeps tracks that share a filename.
 
 ## 8. Going back (optional)
 
