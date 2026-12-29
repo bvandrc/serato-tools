@@ -26,7 +26,7 @@ from serato_tools.utils.bin_file_base import SeratoBinFile
 from manual_testing.helpers.library import reverting_library
 from manual_testing.helpers.prompts import pause, print_summary, run
 from manual_testing.helpers.serato import wait_for_serato
-from manual_testing.helpers.tracks import CHECKS_ARTIST, CHECKS_DIR, empty_dir, make_track
+from manual_testing.helpers.tracks import CHECKS_ARTIST, CHECKS_DIR, empty_dir, make_track, shown
 
 type Spelling = Literal["as named", "in lower case", "NFC", "NFD"]
 
@@ -62,13 +62,6 @@ def spelled(relpath: str, spelling: Spelling) -> str:
         folder, name = relpath.rsplit("/", 1)
         return f"{folder}/{name.lower()}"
     return unicodedata.normalize(spelling, relpath)
-
-
-def shown(name: str) -> str:
-    """`name`, saying which normalization it's in if it has accents, as both forms print the same."""
-    if name.isascii():
-        return name
-    return f"{name} ({'NFC' if unicodedata.is_normalized('NFC', name) else 'NFD'})"
 
 
 def listed(file: SeratoBinFile) -> list[str]:

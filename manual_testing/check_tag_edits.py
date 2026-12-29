@@ -27,7 +27,7 @@ from serato_tools.track_text_frames import TrackTextFrames
 from serato_tools.utils.track_colors import TrackColors
 
 from manual_testing.helpers.library import reverting_library
-from manual_testing.helpers.prompts import ask, pause, print_summary, run
+from manual_testing.helpers.prompts import ask, ask_or_note, pause, print_summary, run
 from manual_testing.helpers.serato import wait_for_serato
 from manual_testing.helpers.tracks import CHECKS_DIR, empty_dir, make_track
 
@@ -174,11 +174,8 @@ def ask_about(name: str, expected: list[str]) -> list[str]:
     print(f"\n{name}:")
     answers: list[str] = []
     for item in expected:
-        if ask(f"  Does it show {item}?"):
-            answers.append(f"shows {item}")
-        else:
-            note = input("    What does it show instead? ").strip()
-            answers.append(f"doesn't show {item}" + (f": {note}" if note else ""))
+        note = ask_or_note(f"  Does it show {item}?")
+        answers.append(f"shows {item}" if note is None else f"doesn't show {item}" + (f": {note}" if note else ""))
     return answers
 
 
