@@ -20,10 +20,7 @@ such as `E:\\` or `/Volumes/USB`.
 import shutil
 from pathlib import Path
 
-from serato_tools.database_v2 import DatabaseV2
-from serato_tools.library import Library
-from serato_tools.shared.serato_dir import SERATO_DIR_NAME
-from serato_tools.usb_export import copy_crates_to_usb
+from serato_tools import SERATO_DIR_NAME, DatabaseV2, Library, copy_crates_to_usb
 
 from manual_testing.helpers.drive import ask_for_drive
 from manual_testing.helpers.prompts import ask, pause, print_summary, run

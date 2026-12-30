@@ -19,7 +19,7 @@ from serato_tools.shared.track_tags import get_geob, set_geob
 
 from manual_testing.helpers.cues import read_cues
 from manual_testing.helpers.library import reverting_library
-from manual_testing.helpers.prompts import answered, ask_or_note, pause, print_summary, run
+from manual_testing.helpers.prompts import ask_or_note, pause, print_summary, run
 from manual_testing.helpers.serato import wait_for_serato
 from manual_testing.helpers.tracks import CHECKS_DIR, empty_dir, make_track
 from test.helpers.track_tags import TEST_MP3
@@ -99,16 +99,18 @@ def check():
     seen: dict[Path, list[str]] = {}
     for p in tracks:
         print(f"\n{p.stem}:")
-        color = ask_or_note(f"In the library, is its track color red (#{TRACK_COLOR.value.hex()}), not grey?")
+        color = ask_or_note(
+            f"In the library, is its track color red (#{TRACK_COLOR.value.hex()}), not grey?",
+            "track color red, as Markers2",
+            "track color not red",
+        )
         pause("Load it on a deck.")
-        cue_1 = ask_or_note("Is hot cue 1 at 0:10, near the start, and red?")
-        no_cue_2 = ask_or_note("Is hot cue 2 gone (its pad empty)?")
+        cue_1 = ask_or_note(
+            "Is hot cue 1 at 0:10, near the start, and red?", "hot cue 1 as Markers2", "hot cue 1 not as Markers2"
+        )
+        cue_2 = ask_or_note("Is hot cue 2 gone (its pad empty)?", "hot cue 2 gone, as Markers2", "hot cue 2 shown")
         pause("Eject it.")
-        seen[p] = [
-            "track color " + answered(color, "red, as Markers2", "not red"),
-            "hot cue 1 " + answered(cue_1, "as Markers2", "not as Markers2"),
-            "hot cue 2 " + answered(no_cue_2, "gone, as Markers2", "shown"),
-        ]
+        seen[p] = [color, cue_1, cue_2]
     wait_for_serato(running=False)
 
     results: list[str] = []

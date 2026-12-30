@@ -16,10 +16,8 @@ such as `E:\\` or `/Volumes/USB`.
 import struct
 from pathlib import Path
 
-from serato_tools.crate import Crate
-from serato_tools.database_v2 import DatabaseV2
+from serato_tools import DEFAULT_SERATO_DIR, SERATO_DIR_NAME, Crate, DatabaseV2
 from serato_tools.shared.bin_file_base import SeratoBinFile
-from serato_tools.shared.serato_dir import DEFAULT_SERATO_DIR, SERATO_DIR_NAME
 
 from manual_testing.helpers.drive import ask_for_drive, drive_files
 from manual_testing.helpers.library import reverting_library

@@ -18,18 +18,12 @@ def ask(question: str) -> bool:
             return answer == "y"
 
 
-def ask_or_note(question: str) -> str | None:
-    """Asks a yes or no question about what Serato shows: None for a yes, and for a no, what it shows instead, if you
-    say ("" if not)."""
+def ask_or_note(question: str, yes: str, no: str) -> str:
+    """Asks a yes or no question about what Serato shows, returning `yes` for a yes, and for a no, `no` and what it
+    shows instead, if you say."""
     if ask(question):
-        return None
-    return input("    What does it show instead? ").strip()
-
-
-def answered(note: str | None, yes: str, no: str) -> str:
-    """`ask_or_note`'s answer, to print: `yes` for a yes, and for a no, `no` and what Serato shows instead, if given."""
-    if note is None:
         return yes
+    note = input("    What does it show instead? ").strip()
     return f"{no}: {note}" if note else no
 
 

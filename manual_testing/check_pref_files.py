@@ -13,7 +13,7 @@ from pathlib import Path
 from serato_tools import CollapsedCrates, CrateOrder, Library, split_crate_name
 
 from manual_testing.helpers.library import reverting_library
-from manual_testing.helpers.prompts import answered, ask_or_note, print_summary, run
+from manual_testing.helpers.prompts import ask_or_note, print_summary, run
 from manual_testing.helpers.serato import wait_for_serato
 
 
@@ -94,8 +94,7 @@ def check():
         if changes:
             wait_for_serato(running=True)
             results += [
-                f"{expected}: " + answered(ask_or_note(f"In Serato, {expected}?"), "yes", "no")
-                for _, expected in changes
+                f"{expected}: " + ask_or_note(f"In Serato, {expected}?", "yes", "no") for _, expected in changes
             ]
             wait_for_serato(running=False)
             results += [f"{path.name}: {lines_changed(data, path)}" for path, data in written.items()]

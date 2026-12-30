@@ -21,15 +21,12 @@ from pathlib import Path
 from mutagen.id3 import Frame, TextFrame
 from mutagen.mp3 import MP3
 
-from serato_tools.shared.track_colors import TrackColors
-from serato_tools.track import Track
-from serato_tools.track_cues_v2 import TrackCuesV2
-from serato_tools.track_text_frames import TrackTextFrames
+from serato_tools import Track, TrackColors, TrackCuesV2, TrackTextFrames
 
 from manual_testing.helpers.library import reverting_library
-from manual_testing.helpers.prompts import answered, ask, ask_or_note, pause, print_summary, run
+from manual_testing.helpers.prompts import ask, ask_or_note, pause, print_summary, run
 from manual_testing.helpers.serato import wait_for_serato
-from manual_testing.helpers.tracks import CHECKS_DIR, empty_dir, make_track
+from manual_testing.helpers.tracks import CHECKS_DIR, TEXT_VALUES, UTF_16_COMMENT, empty_dir, make_track
 
 TITLE = "serato-tools' tag edits"
 FOLDER = CHECKS_DIR / "tag-edits"
@@ -38,21 +35,7 @@ Fields = TrackTextFrames.Fields
 
 LOOP_NAME = "serato-tools loop"
 LATIN_1_COMMENT = "serato-tools comment, café"
-UTF_16_COMMENT = "serato-tools コメント ✓"
-TEXT_FRAMES: dict[str, str] = {
-    Fields.ALBUM: "serato-tools album",
-    Fields.GENRE: "serato-tools genre",
-    Fields.KEY: "4A",
-    Fields.GROUPING: "serato-tools grouping",
-    Fields.PUBLISHER: "serato-tools label",
-    Fields.COMPOSER: "serato-tools composer",
-    Fields.YEAR: "2001",
-    Fields.REMIXER: "serato-tools remixer",
-    Fields.BPM: "123",
-    Fields.TRACK_NUMBER: "7",
-    Fields.DISC_NUMBER: "2",
-    Fields.COMMENT: LATIN_1_COMMENT,
-}
+TEXT_FRAMES: dict[str, str] = {**TEXT_VALUES, Fields.BPM: "123", Fields.COMMENT: LATIN_1_COMMENT}
 
 
 def seconds(ms: int) -> str:
@@ -172,11 +155,7 @@ def compare_frames(written: dict[str, Frame], after: dict[str, Frame]) -> list[s
 def ask_about(name: str, expected: list[str]) -> list[str]:
     """Asks whether Serato shows each of `expected` for the track, returning the answers."""
     print(f"\n{name}:")
-    answers: list[str] = []
-    for item in expected:
-        note = ask_or_note(f"  Does it show {item}?")
-        answers.append(answered(note, f"shows {item}", f"doesn't show {item}"))
-    return answers
+    return [ask_or_note(f"  Does it show {item}?", f"shows {item}", f"doesn't show {item}") for item in expected]
 
 
 def check():

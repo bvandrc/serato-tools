@@ -17,17 +17,24 @@ Changes your own library's database and adds a crate, restoring the library at t
 Run from the repo root: `python -m manual_testing.check_library_changes`.
 """
 
-from serato_tools.crate import Crate
-from serato_tools.database_v2 import DatabaseV2
+from typing import cast
+
+from serato_tools import Crate, DatabaseV2, Library, TrackColors, TrackTextFrames
 from serato_tools.db_track_props import DbTrackTags
-from serato_tools.library import Library
 from serato_tools.shared.bin_file_base import SeratoBinFile
-from serato_tools.shared.track_colors import TrackColors
 
 from manual_testing.helpers.library import reverting_library
-from manual_testing.helpers.prompts import answered, ask_or_note, pause, print_summary, run
+from manual_testing.helpers.prompts import ask_or_note, pause, print_summary, run
 from manual_testing.helpers.serato import wait_for_serato
-from manual_testing.helpers.tracks import CHECKS_ARTIST, CHECKS_DIR, empty_dir, filenames_in, make_track
+from manual_testing.helpers.tracks import (
+    CHECKS_ARTIST,
+    CHECKS_DIR,
+    TEXT_VALUES,
+    UTF_16_COMMENT,
+    empty_dir,
+    filenames_in,
+    make_track,
+)
 
 TITLE = "Library's changes"
 FOLDER = CHECKS_DIR / "library-changes"
@@ -42,24 +49,21 @@ DELETED = "Removed, file deleted"
 RENAMED_TO = "Renamed.mp3"
 NEW_TITLE = "Tags, set by serato-tools"
 
+NUMBERS = {TrackTextFrames.Fields.TRACK_NUMBER, TrackTextFrames.Fields.DISC_NUMBER}
 # a value for each key of DbTrackTags, which Serato shows in the library's columns
-DB_TAGS: DbTrackTags = {
-    "color": TrackColors.PURPLE,
-    "beatgrid_locked": True,
-    "title": NEW_TITLE,
-    "artist": f"{CHECKS_ARTIST}, edited",
-    "album": "serato-tools album",
-    "genre": "serato-tools genre",
-    "key": "4A",
-    "grouping": "serato-tools grouping",
-    "publisher": "serato-tools label",
-    "composer": "serato-tools composer",
-    "year": "2001",
-    "remixer": "serato-tools remixer",
-    "track_number": 7,
-    "disc_number": 2,
-    "comment": "serato-tools コメント ✓",
-}
+DB_TAGS = cast(
+    "DbTrackTags",
+    {
+        "color": TrackColors.PURPLE,
+        "beatgrid_locked": True,
+        "title": NEW_TITLE,
+        "artist": f"{CHECKS_ARTIST}, edited",
+        # named as DbTrackTags names them
+        **{field.name.lower(): int(text) if field in NUMBERS else text for field, text in TEXT_VALUES.items()},
+        "comment": UTF_16_COMMENT,
+    },
+)
+assert DB_TAGS.keys() == DbTrackTags.__optional_keys__, "a value for each key of DbTrackTags"
 
 
 def filenames(file: SeratoBinFile) -> list[str]:
@@ -75,10 +79,7 @@ def listed(file: SeratoBinFile) -> str:
 def ask_each(name: str, questions: list[str]) -> str:
     """Asks each of `questions` about a track, returning the answers."""
     print(f"\n{name}:")
-    answers: list[str] = []
-    for question in questions:
-        note = ask_or_note(f"  {question}?")
-        answers.append(answered(note, f"yes, {question}", f"no, {question}"))
+    answers = [ask_or_note(f"  {question}?", f"yes, {question}", f"no, {question}") for question in questions]
     return f"{name}: " + "; ".join(answers)
 
 
