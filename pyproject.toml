@@ -29,8 +29,6 @@ license = "MIT"
 dependencies = ["mutagen", "tqdm>=4.66"]
 
 [project.optional-dependencies]
-# empty, and kept so that installs naming it still work: it held mutagen, before the package itself needed it
-track_tags = []
 waveform_drawing = [
     'pillow>=0; python_version<"3.14"',
     'pillow>=12; python_version>="3.14"',
