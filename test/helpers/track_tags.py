@@ -9,8 +9,10 @@ from pathlib import Path
 from unittest import mock
 
 from mutagen.aiff import AIFF
+from mutagen.id3 import ID3, Frame
 from mutagen.mp3 import MP3
 
+from serato_tools.shared.bin_file_base import SeratoBinFile
 from serato_tools.shared.track_tags import ID3File, SeratoGeobTag, del_geob, open_tagfile
 from serato_tools.track_autotags import TrackAutotags
 from serato_tools.track_beatgrid import TrackBeatgrid
@@ -18,6 +20,7 @@ from serato_tools.track_cues_v1 import TrackCuesV1
 from serato_tools.track_cues_v2 import TrackCuesV2
 from serato_tools.track_waveform import TrackWaveform
 
+from test.helpers.bin_files import LibraryFolders
 from test.helpers.files import copy_into
 
 TEST_MP3 = Path("test/data/test_mp3.mp3")
@@ -56,6 +59,13 @@ def cues_v2_data(variant: str = "") -> bytes:
 def copy_mp3(folder: Path, name: str = "test.mp3") -> Path:
     """A copy of the test mp3, which has every Serato tag, as `name` in `folder`."""
     return copy_into(folder, TEST_MP3, name)
+
+
+def library_mp3s(folders: LibraryFolders, *names: str, fields: SeratoBinFile.EntryList | None = None) -> list[Path]:
+    """Copies of the test mp3 in `folders`' music folder, as `names`, each added to its database with `fields`."""
+    tracks = [copy_mp3(folders.music_dir, name) for name in names]
+    folders.add_to_database(*tracks, fields=fields)
+    return tracks
 
 
 def copy_mp3_without_cues(folder: Path, name: str = "no_cues.mp3") -> Path:
@@ -115,9 +125,22 @@ def copy_mp3_without(folder: Path, *geob_keys: str, name: str = "stripped.mp3") 
     return path
 
 
+def add_id3_frames(path: Path, *frames: Frame):
+    """Adds `frames` to the ID3 tag of the file at `path`, and saves it."""
+    tags = ID3(path)
+    for frame in frames:
+        tags.add(frame)
+    tags.save(path)
+
+
+def has_geob(path: Path, geob_key: str) -> bool:
+    """Whether the audio file at `path` has the GEOB tag `geob_key`."""
+    return f"GEOB:{geob_key}" in open_tagfile(path)
+
+
 def has_tags_v1(path: Path) -> bool:
     """Whether the audio file at `path` has a Serato Markers_ tag."""
-    return f"GEOB:{TrackCuesV1.GEOB_KEY}" in open_tagfile(path)
+    return has_geob(path, TrackCuesV1.GEOB_KEY)
 
 
 def cue_positions(tags: TrackCuesV2) -> list[int]:

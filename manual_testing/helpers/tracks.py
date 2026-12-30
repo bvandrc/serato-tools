@@ -3,8 +3,11 @@
 import dataclasses
 import shutil
 import tempfile
+import unicodedata
+from collections.abc import Iterable
 from pathlib import Path
 
+from serato_tools.shared.bin_file_base import SeratoBinFile
 from serato_tools.track import Track
 
 from test.helpers.track_tags import TEST_MP3
@@ -43,3 +46,16 @@ def make_track(path: Path, title: str, source: Path = TEST_MP3) -> Path:
     )
     track.save()
     return path
+
+
+def shown(name: str) -> str:
+    """`name`, saying which normalization it's in if it has accents, as both forms print the same."""
+    if name.isascii():
+        return name
+    return f"{name} ({'NFC' if unicodedata.is_normalized('NFC', name) else 'NFD'})"
+
+
+def filenames_in(relpaths: Iterable[str], file: SeratoBinFile, folder: Path) -> list[str]:
+    """The filenames of the track paths in `relpaths`, as `file` stores them, that are in `folder`, in order."""
+    prefix = file.get_relative_path(folder).upper() + "/"
+    return [path.rsplit("/", 1)[-1] for path in relpaths if path.upper().startswith(prefix)]

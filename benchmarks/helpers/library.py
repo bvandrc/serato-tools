@@ -7,6 +7,7 @@ from pathlib import Path
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
 
+from benchmarks.helpers.files import make_file
 from test.helpers.bin_files import TEST_DATABASE, LibraryFolders
 
 # how many tracks the database holds: fewer than a large DJ library's 10,000 or more, since CodSpeed runs each benchmark
@@ -34,13 +35,12 @@ class SyntheticLibrary:
 
     @property
     def database_file(self) -> Path:
-        return self.serato_dir / "database V2"
+        return self.serato_dir / DatabaseV2.FILENAME
 
     def make_track_files(self):
         """Creates a small file for each track, for the operations that read or move the tracks themselves."""
         for path in map(Path, self.track_paths):
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(path.name.encode())
+            make_file(path, path.name.encode())
 
 
 def write_library(root: Path, track_count: int = TRACK_COUNT) -> SyntheticLibrary:

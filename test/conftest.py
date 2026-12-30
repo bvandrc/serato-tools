@@ -1,5 +1,7 @@
 """The fixtures every test module can ask for. Helpers that aren't fixtures are in test/helpers/."""
 
+import os
+from collections.abc import Callable
 from pathlib import Path
 from unittest import mock
 
@@ -19,6 +21,19 @@ def serato_running(monkeypatch: pytest.MonkeyPatch) -> mock.Mock:
     is_running = mock.Mock(return_value=False)
     monkeypatch.setattr(serato_process, "serato_is_running", is_running)
     return is_running
+
+
+@pytest.fixture
+def as_mount(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
+    """Makes os.path.ismount, which Path.is_mount calls, report only the mount points it's called with as mounted, for
+    the rest of the test.
+    """
+
+    def as_mount(*mount_points: Path):
+        mounted = {os.path.normcase(p) for p in mount_points}
+        monkeypatch.setattr(os.path, "ismount", lambda p: os.path.normcase(p) in mounted)
+
+    return as_mount
 
 
 @pytest.fixture

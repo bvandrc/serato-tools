@@ -29,6 +29,11 @@ def home_abspath(path: StrPath) -> Path:
     return Path(_abspath_str(path, DEFAULT_TRACK_ROOT))
 
 
+def saved_track_paths(file: SeratoBinFile) -> list[str]:
+    """The track paths in `file` as saved, read again from disk rather than from its entries in memory."""
+    return type(file)(file.filepath).get_track_relpaths()
+
+
 class MP3_FILENAMES:
     """The track filenames the tests' paths use, most of them tracks in the database and crate fixtures."""
 
@@ -88,6 +93,10 @@ class LibraryFolders:
             # the database has no method that adds a track
             db._entries.append((DatabaseV2.Fields.TRACK, entries))
         db.save()
+
+    def db_track_paths(self) -> list[str]:
+        """The track paths in the saved database."""
+        return DatabaseV2(self.db_file).get_track_relpaths()
 
     def db_track(self, track: StrPath) -> SeratoBinFile.Track:
         """`track`'s entry in the saved database."""
