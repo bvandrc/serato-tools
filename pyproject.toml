@@ -25,8 +25,12 @@ authors = [
     { name = "bvandrc", email = "bvandercar@outlook.com" },
 ]
 license = "MIT"
-# mutagen for reading and writing track tags, and tqdm for USB export's progress bar
-dependencies = ["mutagen", "tqdm>=4.66"]
+dependencies = [
+    # reading and writing track tags
+    "mutagen",
+    # the USB export's progress bar
+    "tqdm>=4.66",
+]
 
 [project.optional-dependencies]
 waveform_drawing = [
