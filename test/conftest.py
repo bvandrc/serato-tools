@@ -7,9 +7,8 @@ from unittest import mock
 
 import pytest
 
-from serato_tools.crate import Crate
+from serato_tools import Crate, TrackBeatgrid
 from serato_tools.shared import serato_process
-from serato_tools.track_beatgrid import TrackBeatgrid
 
 from test.helpers.track_tags import copy_mp3, copy_mp3_without, copy_mp3_without_cues
 

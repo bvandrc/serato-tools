@@ -4,7 +4,7 @@ from pathlib import Path
 
 from pytest_codspeed import BenchmarkFixture
 
-from serato_tools.crate import Crate
+from serato_tools import Crate
 
 from benchmarks.helpers.library import SyntheticLibrary
 from benchmarks.helpers.pedantic import target_args

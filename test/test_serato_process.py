@@ -5,12 +5,7 @@ from unittest import mock
 
 import pytest
 
-from serato_tools.shared.serato_process import (
-    SeratoRunningError,
-    allow_serato_running,
-    check_serato_closed,
-    serato_is_running,
-)
+from serato_tools import SeratoRunningError, allow_serato_running, check_serato_closed, serato_is_running
 
 
 @pytest.mark.skipif(platform.system() not in {"Windows", "Darwin"}, reason="lists processes only where Serato runs")

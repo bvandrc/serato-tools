@@ -20,12 +20,16 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Literal
 
-from serato_tools.crate import Crate
-from serato_tools.database_v2 import DatabaseV2
-from serato_tools.library import Library, split_crate_name
-from serato_tools.pref_files import CollapsedCrates, CrateOrder
-from serato_tools.smart_crate import SmartCrate
-from serato_tools.usb_export import copy_crates_to_usb
+from serato_tools import (
+    CollapsedCrates,
+    Crate,
+    CrateOrder,
+    DatabaseV2,
+    Library,
+    SmartCrate,
+    copy_crates_to_usb,
+    split_crate_name,
+)
 
 from manual_testing.helpers.drive import ask_for_drive, drive_files
 from manual_testing.helpers.prompts import Tree, print_summary, print_tree, run

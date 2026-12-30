@@ -7,17 +7,25 @@ from unittest import mock
 
 import pytest
 
-from serato_tools import TrackColors, library as library_module
-from serato_tools.crate import Crate
-from serato_tools.database_v2 import DatabaseV2
-from serato_tools.library import Library, open_crate_file, split_crate_name
-from serato_tools.shared.bin_file_base import DataTypeError, SeratoBinFile
-from serato_tools.shared.serato_process import SeratoRunningError, SeratoRunningWarning, allow_serato_running
-from serato_tools.shared.track_tags import GeobKeys
-from serato_tools.smart_crate import SmartCrate
-from serato_tools.track import Track
-from serato_tools.track_cues_v2 import TrackCuesV2
-from serato_tools.track_text_frames import TrackTextFrames
+from serato_tools import (
+    Crate,
+    DatabaseV2,
+    DataTypeError,
+    GeobKeys,
+    Library,
+    SeratoRunningError,
+    SeratoRunningWarning,
+    SmartCrate,
+    Track,
+    TrackColors,
+    TrackCuesV2,
+    TrackTextFrames,
+    allow_serato_running,
+    library as library_module,
+    split_crate_name,
+)
+from serato_tools.library import open_crate_file
+from serato_tools.shared.bin_file_base import SeratoBinFile
 from serato_tools.utils import cli
 from serato_tools.utils.files import path_match_key
 

@@ -4,8 +4,7 @@ helpers."""
 from dataclasses import dataclass
 from pathlib import Path
 
-from serato_tools.crate import Crate
-from serato_tools.database_v2 import DatabaseV2
+from serato_tools import Crate, DatabaseV2
 
 from benchmarks.helpers.files import make_file
 from test.helpers.bin_files import TEST_DATABASE, LibraryFolders

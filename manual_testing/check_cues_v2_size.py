@@ -12,7 +12,7 @@ Run from the repo root: `python -m manual_testing.check_cues_v2_size`.
 import dataclasses
 from typing import TYPE_CHECKING
 
-from serato_tools.track_cues_v2 import TrackCuesV2
+from serato_tools import TrackCuesV2
 
 from manual_testing.helpers.cues import read_cues, wait_for_tag_change, write_cues
 from manual_testing.helpers.library import reverting_library

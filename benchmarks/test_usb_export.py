@@ -6,8 +6,7 @@ from pathlib import Path
 import pytest
 from pytest_codspeed import BenchmarkFixture
 
-from serato_tools import usb_export
-from serato_tools.library import Library
+from serato_tools import Library, usb_export
 
 from benchmarks.helpers.library import SyntheticLibrary, write_library
 

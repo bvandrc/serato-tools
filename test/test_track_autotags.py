@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from serato_tools.track_autotags import TrackAutotags
+from serato_tools import TrackAutotags
 
 from test.helpers.track_tags import DATA_FILES, copy_mp3_without
 

@@ -6,12 +6,7 @@ from unittest import mock
 import pytest
 from mutagen.aiff import AIFF
 
-from serato_tools import TrackColors
-from serato_tools.shared.track_tags import GeobKeys
-from serato_tools.track import Track
-from serato_tools.track_autotags import TrackAutotags
-from serato_tools.track_cues_v2 import TrackCuesV2
-from serato_tools.track_gain import TrackGain
+from serato_tools import GeobKeys, Track, TrackAutotags, TrackColors, TrackCuesV2, TrackGain
 
 from test.helpers.track_tags import (
     SNAPPED_CUE_POSITIONS,

@@ -10,8 +10,7 @@ Run from the repo root: `python -m manual_testing.check_pref_files`.
 import difflib
 from pathlib import Path
 
-from serato_tools.library import Library, split_crate_name
-from serato_tools.pref_files import CollapsedCrates, CrateOrder
+from serato_tools import CollapsedCrates, CrateOrder, Library, split_crate_name
 
 from manual_testing.helpers.library import reverting_library
 from manual_testing.helpers.prompts import ask, print_summary, run
