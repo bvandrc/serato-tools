@@ -97,7 +97,6 @@ _NOTE: Close Serato first. It keeps the library in memory, and saves it over any
 
 ```python
 from serato_tools import Library
-
 library = Library()  # or Library("/Volumes/USB") for the library on another drive
 library.rename_track_file(
     src="/Users/Username/Music/Dubstep/Raaket - ILL - Original Mix.mp3",
@@ -185,7 +184,6 @@ For a track whose audio changed, since Serato otherwise keeps its old waveform a
 
 ```python
 from serato_tools import Library
-
 # deletes the waveform, beatgrid, autotags, and gain from each file, and marks each not yet analyzed in the database
 Library().delete_analysis(["/Users/Username/Music/Dubstep/Raaket - ILL.mp3"])
 ```
@@ -295,7 +293,6 @@ In Python, use `Track.snap_cues_to_beats`, which reads the track's `Serato Marke
 
 ```python
 from serato_tools.track import Track
-
 track = Track("/Users/Username/Music/Dubstep/Raaket - ILL.mp3", cues_v1=False, autotags=False, gain=False)
 for snapped in track.snap_cues_to_beats(tolerance_beats=1 / 16):
     print(f"cue {snapped.index + 1}: {snapped.old_position} ms -> {snapped.new_position} ms")
@@ -348,11 +345,9 @@ if not tags.save(delete_tags_v1=True):
 
 ```python
 from serato_tools import Crate
-
 print(*Crate.get_crate_files(), sep="\n")
 
 from serato_tools import SmartCrate
-
 print(*SmartCrate.get_crate_files(), sep="\n")
 ``` 
 
@@ -376,7 +371,6 @@ __via code__
 
 ```python
 from serato_tools import SmartCrate
-
 crate = SmartCrate("/Users/Username/Music/_Serato_/SmartCrates/Dubstep.scrate")
 
 # updates the rule on this field, or adds the rule if the crate doesn't have one for it.
@@ -389,7 +383,6 @@ crate.save()
 
 ```python
 from serato_tools import Crate
-
 crate = Crate("/Users/Username/Music/_Serato_/Subcrates/Dubstep.crate")
 
 crate.print_track_paths()
@@ -426,7 +419,6 @@ empty.save()
 
 ```python
 from serato_tools import SmartCrate
-
 s_crate = SmartCrate("/Users/Username/Music/_Serato_/SmartCrates/Dubstep.scrate")
 print(s_crate)
 ```
@@ -437,7 +429,6 @@ print(s_crate)
 
 ```python
 from serato_tools import CrateOrder, split_crate_name
-
 order = CrateOrder()  # the default library's; or pass a path
 # sorted by each name's parts, so a crate's subcrates stay right after it
 order.crates.sort(key=lambda name: split_crate_name(name.casefold()))
@@ -454,7 +445,6 @@ For a track whose audio changed, since Serato otherwise keeps using the stems it
 
 ```python
 from serato_tools import Library
-
 for stems_file in Library().find_stems_files("/Users/Username/Music/Dubstep/Raaket - ILL.mp3"):
     stems_file.unlink()
 ```

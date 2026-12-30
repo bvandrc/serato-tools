@@ -68,6 +68,10 @@ include = ["serato_tools*"]
 [tool.ruff]
 line-length = 120
 
+[tool.ruff.format]
+# its examples leave out the blank line the formatter puts after an import, where there's only one
+exclude = ["./README.md"]
+
 [tool.ruff.lint]
 # Every stable rule, less those below. A Ruff minor release can add stable rules, which only reach CI through a PR
 # that bumps the pinned Ruff, so each one gets a decision there.
