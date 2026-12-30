@@ -9,6 +9,7 @@ from unittest import mock
 
 import pytest
 
+from serato_tools import library as library_module
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.library import Library, open_crate_file, split_crate_name
@@ -16,12 +17,14 @@ from serato_tools.smart_crate import SmartCrate
 from serato_tools.track import Track
 from serato_tools.track_cues_v2 import TrackCuesV2
 from serato_tools.track_text_frames import TrackTextFrames
+from serato_tools.utils import cli
 from serato_tools.utils.bin_file_base import DataTypeError, SeratoBinFile
 from serato_tools.utils.files import path_match_key
 from serato_tools.utils.serato_process import SeratoRunningError, SeratoRunningWarning, allow_serato_running
 from serato_tools.utils.track_tags import GeobKeys
 
 from test.helpers.bin_files import LibraryFolders, home_relpath
+from test.helpers.cli import cli_args
 from test.helpers.files import mock_files
 from test.helpers.track_tags import copy_mp3, copy_mp3_without_cues, has_tags_v1
 
@@ -1105,3 +1108,13 @@ def test_methods_take_str_paths_and_return_paths(folders: LibraryFolders):
     assert result.library_files_changed == [folders.db_file]
     assert home_relpath(renamed) in track_paths(library.database), "renamed in the database"
     assert library.remove_track_files([str(renamed)], delete_files=True).files_deleted == [renamed]
+
+
+def test_cli_takes_a_drive_letter_as_the_library_on_that_drive():
+    with (
+        cli_args("serato_library", "--find_orphaned_stems", "--source", "D"),
+        mock.patch.object(cli.platform, "system", return_value="Windows"),
+        mock.patch.object(library_module, "Library") as library_class,
+    ):
+        library_module.main()
+    library_class.assert_called_once_with(Path("D:\\"))
