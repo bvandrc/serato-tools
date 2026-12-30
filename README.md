@@ -173,7 +173,7 @@ db.modify_and_save(
 ### Listing corrupt tracks
 
 ```cmd
->>> python -m serato_tools.database_v2 --list_corrupt
+>>> serato_database --list_corrupt
 /Users/Username/Music/Dubstep/Raaket - ILL.mp3: Corrupt file: This file contains invalid audio data
 ```
 
@@ -220,7 +220,8 @@ _NOTE: This feature has only been tested on a couple of tracks. Recommend review
 `Track` opens the file once and parses its Serato tags; `save()` then writes all of your changes in a single write, instead of rewriting the whole file once per tag:
 
 ```python
-from serato_tools import Track, TrackCuesV2
+from serato_tools.track import Track
+from serato_tools.track_cues_v2 import TrackCuesV2
 
 track = Track("/Users/Username/Music/Dubstep/Raaket - ILL.mp3")
 track.set_track_color(TrackCuesV2.TrackColors.PURPLE)  # Serato stores it in cues_v2
@@ -240,7 +241,8 @@ track = Track("/Users/Username/Music/Dubstep/Raaket - ILL.mp3", cues_v1=False, b
 Set a track's color, or lock its beatgrid, with `Library`, which sets it in both the track file's tags and the library database. Serato shows the database, and only reads a file's tags again when the track is loaded or on "Rescan File Tags", so changing only one of the two leaves Serato showing a stale value, or the file losing the change. Close Serato first.
 
 ```python
-from serato_tools import Library, TrackCuesV2
+from serato_tools import Library
+from serato_tools.track_cues_v2 import TrackCuesV2
 
 library = Library()
 library.set_db_track_tags(
@@ -292,7 +294,7 @@ Only cue points within the tolerance window of some beat are moved; others are l
 In Python, use `Track.snap_cues_to_beats`, which reads the track's `Serato Markers2` and `Serato BeatGrid` tags, so needs `cues_v2` and `beatgrid` parsed (the default):
 
 ```python
-from serato_tools import Track
+from serato_tools.track import Track
 
 track = Track("/Users/Username/Music/Dubstep/Raaket - ILL.mp3", cues_v1=False, autotags=False, gain=False)
 for snapped in track.snap_cues_to_beats(tolerance_beats=1 / 16):
@@ -305,7 +307,7 @@ track.save()
 ```python
 import dataclasses
 from mutagen.id3._frames import TIT1
-from serato_tools import TrackCuesV2
+from serato_tools.track_cues_v2 import TrackCuesV2
 
 CueColors = TrackCuesV2.CueColors
 TrackColors = TrackCuesV2.TrackColors

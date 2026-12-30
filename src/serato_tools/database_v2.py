@@ -56,8 +56,9 @@ class DatabaseV2(SeratoBinFile):
         return self.modify_tracks(set_unanalyzed, files=filepaths)
 
 
-if __name__ == "__main__":
-    # ruff: disable[T201]
+def main():
+    """The `serato_database` CLI: prints the database, lists its corrupt tracks, or finds tracks whose files are missing."""
+    # ruff: disable[PLC0415, T201]
     from serato_tools.utils.cli import ArgumentParser
 
     @dataclass
@@ -82,4 +83,8 @@ if __name__ == "__main__":
             print(f"{path}: {reason}")
     else:
         print(db)
-    # ruff: enable[T201]
+    # ruff: enable[PLC0415, T201]
+
+
+if __name__ == "__main__":
+    main()
