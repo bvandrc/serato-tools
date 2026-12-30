@@ -6,7 +6,7 @@ from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.library import Library, split_crate_name
 from serato_tools.pref_files import CollapsedCrates, CrateOrder
-from serato_tools.shared.bin_file_base import DataTypeError
+from serato_tools.shared.bin_file_base import DataTypeError, DeeplyNestedListError
 from serato_tools.shared.serato_dir import (
     DEFAULT_SERATO_DIR,
     SERATO_DIR_NAME,
@@ -33,6 +33,7 @@ __all__ = [
     "CrateOrder",
     "DataTypeError",
     "DatabaseV2",
+    "DeeplyNestedListError",
     "Library",
     "SeratoRunningError",
     "SeratoRunningWarning",
