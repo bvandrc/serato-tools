@@ -14,8 +14,10 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
+from pathlib import Path
 
 from serato_tools.utils import logger
+from serato_tools.utils.warn import warn_caller
 
 
 class SeratoRunningError(RuntimeError):
@@ -128,3 +130,31 @@ def _serato_checked_once() -> Generator[None]:
         yield
     finally:
         _scope.reset(token)
+
+
+def warn_if_serato_open_at_load(path: Path):
+    """Warns, as a `SeratoRunningWarning`, if Serato is open while `path`, a file of its library, is loaded."""
+    _warn_if_serato_open(
+        f"loaded {path} while Serato is open, which saves its library when it closes: a save before then is skipped,"
+        " and one after would write over what Serato saved, so close Serato and load it again to change it"
+    )
+
+
+def warn_if_serato_open_at_save(path: Path) -> bool:
+    """Warns, as a `SeratoRunningWarning`, and returns True, if Serato is open, so `path`, a file of its library,
+    mustn't be saved."""
+    return _warn_if_serato_open(
+        f"didn't save {path}, since Serato is open and saves its library over it when it closes: close Serato, then"
+        " save again"
+    )
+
+
+def _warn_if_serato_open(message: str) -> bool:
+    """Warns with `message`, as a `SeratoRunningWarning`, and returns True, if Serato is open (see
+    `check_serato_closed`)."""
+    try:
+        check_serato_closed()
+    except SeratoRunningError:
+        warn_caller(message, SeratoRunningWarning)
+        return True
+    return False

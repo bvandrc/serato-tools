@@ -378,7 +378,8 @@ class TrackBeatgrid(SeratoGeobTag):
 def main():
     """Prints a track's beatgrid markers, or with `--analyze`, analyzes the track and writes a new grid."""
     # ruff: disable[PLC0415, T201]
-    from serato_tools.utils.cli import ArgumentParser, open_tag_file_or_data
+    from serato_tools.shared.track_tags import open_tag_file_or_data
+    from serato_tools.utils.cli import ArgumentParser
 
     @dataclass
     class Args:

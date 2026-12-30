@@ -26,10 +26,13 @@ from typing import (
 )
 
 from serato_tools.shared.serato_dir import DEFAULT_SERATO_DIR, containing_serato_dir
-from serato_tools.shared.serato_process import check_serato_closed
+from serato_tools.shared.serato_process import (
+    check_serato_closed,
+    warn_if_serato_open_at_load,
+    warn_if_serato_open_at_save,
+)
 from serato_tools.utils import StrPath, logger
 from serato_tools.utils.files import dir_prefix, is_definite_abspath, path_match_key
-from serato_tools.utils.warn import warn_if_serato_open_at_load, warn_if_serato_open_at_save
 
 # the folder the default library's track paths are relative to, as Serato stores them: the root of the drive it's on
 DEFAULT_TRACK_ROOT = Path(DEFAULT_SERATO_DIR.drive, os.sep)

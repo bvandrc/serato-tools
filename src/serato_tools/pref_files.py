@@ -5,8 +5,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from serato_tools.shared.serato_dir import DEFAULT_SERATO_DIR
+from serato_tools.shared.serato_process import warn_if_serato_open_at_load, warn_if_serato_open_at_save
 from serato_tools.utils import StrPath
-from serato_tools.utils.warn import warn_if_serato_open_at_load, warn_if_serato_open_at_save
 
 
 class _SeratoPrefFile:

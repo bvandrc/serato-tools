@@ -629,7 +629,8 @@ def main():
     # ruff: disable[PLC0415, T201]
     import math
 
-    from serato_tools.utils.cli import ArgumentParser, open_tag_file_or_data, save_tag_file_or_data
+    from serato_tools.shared.track_tags import open_tag_file_or_data, save_tag_file_or_data
+    from serato_tools.utils.cli import ArgumentParser
 
     @dataclass
     class Args:

@@ -9,7 +9,13 @@ import pytest
 from mutagen.mp3 import MP3
 
 import serato_tools
-from serato_tools.shared.track_tags import ID3FileTag, NoCuesError, get_geob
+from serato_tools.shared.track_tags import (
+    ID3FileTag,
+    NoCuesError,
+    get_geob,
+    open_tag_file_or_data,
+    save_tag_file_or_data,
+)
 from serato_tools.track_autotags import TrackAutotags
 from serato_tools.track_beatgrid import TrackBeatgrid
 from serato_tools.track_cues_v1 import TrackCuesV1
@@ -19,7 +25,15 @@ from serato_tools.track_tagdump import get_serato_tagdata
 from serato_tools.track_text_frames import TrackTextFrames
 
 from test.helpers.cli import cli_args
-from test.helpers.track_tags import GEOB_DATA, TEST_MP3, copy_mp3_with_empty_id3, copy_mp3_without_id3, tagfile_saves
+from test.helpers.files import copy_into
+from test.helpers.track_tags import (
+    DATA_FILES,
+    GEOB_DATA,
+    TEST_MP3,
+    copy_mp3_with_empty_id3,
+    copy_mp3_without_id3,
+    tagfile_saves,
+)
 
 GEOB_TAG_CLASSES = tuple(GEOB_DATA)
 # all but TrackWaveform, which is read-only
@@ -159,3 +173,28 @@ def test_tagdump_cli_says_why_it_cant_dump_a_file(tmp_path: Path, make_file, mes
     with cli_args("serato_tagdump", path), pytest.raises(SystemExit) as caught:
         runpy.run_module("serato_tools.track_tagdump", run_name="__main__")
     assert caught.value.code == f"{message}: {path}"
+
+
+@pytest.mark.parametrize("tag_class", GEOB_DATA, ids=lambda cls: cls.__name__)
+def test_open_tag_file_or_data_reads_an_audio_file_or_the_tags_own_bytes(tag_class):
+    data_file = GEOB_DATA[tag_class]
+    tags = open_tag_file_or_data(tag_class, data_file)
+    assert tags.tagfile is None, "read as bytes"
+    assert tags._raw_data == data_file.read_bytes()
+    assert open_tag_file_or_data(tag_class, TEST_MP3).tagfile is not None, "read as audio"
+
+
+def test_save_tag_file_or_data_writes_a_changed_data_file_back(tmp_path: Path):
+    data_file = copy_into(tmp_path, DATA_FILES.AUTOTAGS, "Serato Autotags.octet-stream")
+    tags = open_tag_file_or_data(TrackAutotags, data_file)
+    assert save_tag_file_or_data(tags, data_file) is False, "unchanged"
+    tags.set(bpm=128)
+    assert save_tag_file_or_data(tags, data_file) is True
+    assert TrackAutotags(data_file.read_bytes()).bpm == 128
+
+
+def test_save_tag_file_or_data_saves_an_audio_file(mp3: Path):
+    tags = open_tag_file_or_data(TrackAutotags, mp3)
+    tags.set(bpm=128)
+    assert save_tag_file_or_data(tags, mp3) is True
+    assert TrackAutotags(mp3).bpm == 128
