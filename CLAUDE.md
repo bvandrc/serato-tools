@@ -161,7 +161,7 @@ Both bases refuse unknown formats: `SeratoBinFile._check_version` rejects any `v
 ### Where code goes
 
 - **The top level** (`src/serato_tools/`) is the modules callers use directly (`Library`, `Crate`, `Track`, each tag class, ...), and the CLIs.
-- **`shared/`** is Serato-specific code those are built on: the base classes, where Serato keeps its library, and whether Serato is open.
+- **`shared/`** is Serato-specific code those are built on: the base classes, where Serato keeps its library, and whether Serato is open. It's internal, not part of the API, so a name callers need from it is exported from `serato_tools`, and changing any other isn't a breaking change.
 - **`utils/`** is general helpers (`cli`, `files`, `warn`, the logger, and `StrPath`), which know little or nothing about Serato. It imports nothing else of the package's, as `test_utils_imports.py` checks: `shared/` and the top level import from it, never the reverse.
 - **Exports:** `serato_tools/__init__.py` exports what most callers need, of what works without the `track_tags` extra, so `from serato_tools import Library` works. The README's examples and error messages name that path, never one in `shared/`, whose modules can then move.
   - `Track`, the tag classes, and their errors aren't among them, since they need mutagen, and importing any module of the package runs `__init__.py`. So nothing it imports may import mutagen at the top level, which `test_library.py`'s `test_set_db_track_tags_without_track_tags_extra` checks.
