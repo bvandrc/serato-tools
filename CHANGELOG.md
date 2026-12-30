@@ -15,6 +15,11 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature (CLI):** `serato_database`, a command for `python -m serato_tools.database_v2`.
 
+### Track Cues
+
+- **[BREAKING] Removed:** `delete_tags_v1` on the edit methods (`modify_entries`, `set_track_color`, and `set_beatgrid_locked`, on `TrackCuesV2` and `Track`), deprecated in 5.6.0.
+  - **Upgrading:** Pass it to `save()` instead.
+
 ### Track Colors
 
 - **[BREAKING]** `TrackCuesV2.TrackColors` is now `TrackColors`. **Upgrading:** `from serato_tools import TrackColors`.
