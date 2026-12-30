@@ -238,7 +238,13 @@ Both bases refuse unknown formats: `SeratoBinFile._check_version` rejects any `v
 
 ### CLI conventions
 
-Console scripts are declared in `[project.scripts]` in `pyproject.toml` and point at `main()` / `main_analyze()` in the module. Each entry point builds its parser with `utils/cli.py`'s `ArgumentParser` rather than argparse's, so its long options take hyphens or underscores between words: add each with underscores (`--find_missing`), as one added with hyphens can't be given. It defines a local `@dataclass Args` and constructs it with `Args(**vars(parser.parse_args()))` to get a typed view of argparse output — follow that pattern when adding a CLI. A file or folder argument is parsed with `type=Path`, and typed `Path` in `Args`. Its `main()` (or `__main__` block) is wrapped in `# ruff: disable[...]` / `# ruff: enable[...]` for the rules a CLI breaks on purpose (`T201` for `print`, `PLC0415` for its imports, which load only when it runs), listing only the codes it uses, since Ruff flags an unused one; library code that prints or imports inside a function marks each line `# noqa` instead. To run a module directly, use `python -m serato_tools.<module>`, which warns (`RuntimeWarning`, from `runpy`) for one `serato_tools` exports from, as the package has already imported it: use its console script instead.
+- **Declaring one:** console scripts are declared in `[project.scripts]` in `pyproject.toml`, and point at `main()` / `main_analyze()` in the module.
+- **Options:** each entry point builds its parser with `utils/cli.py`'s `ArgumentParser` rather than argparse's, so its long options take hyphens or underscores between words. Add each with underscores (`--find_missing`), as one added with hyphens can't be given.
+- **Typed arguments:** it defines a local `@dataclass Args` and constructs it with `Args(**vars(parser.parse_args()))`, to get a typed view of argparse's output. A file or folder argument is parsed with `type=Path`, and typed `Path` in `Args`.
+- **Ruff:** its `main()` (or `__main__` block) is wrapped in `# ruff: disable[...]` / `# ruff: enable[...]` for the rules a CLI breaks on purpose: `T201` for `print`, and `PLC0415` for its imports, which load only when it runs.
+  - List only the codes it uses, since Ruff flags an unused one.
+  - Library code that prints or imports inside a function marks each line `# noqa` instead.
+- **Running a module directly:** use `python -m serato_tools.<module>`. For a module `serato_tools` exports from, that warns (`RuntimeWarning`, from `runpy`), as the package has already imported it, so use its console script instead.
 
 ## Repository layout notes
 
