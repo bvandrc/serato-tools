@@ -15,8 +15,8 @@ from typing import NamedTuple, cast, overload
 from mutagen import FileType
 from mutagen.id3 import ID3
 
+from serato_tools.shared.track_tags import GeobKeys, NoBeatgridError, SeratoGeobTag
 from serato_tools.utils import logger
-from serato_tools.utils.track_tags import GeobKeys, NoBeatgridError, SeratoGeobTag
 
 
 class TrackBeatgrid(SeratoGeobTag):
@@ -342,7 +342,7 @@ class TrackBeatgrid(SeratoGeobTag):
         """
         tagfile = self._require_tagfile()
 
-        from serato_tools.utils.beatgrid_analyze import analyze_beatgrid  # noqa: PLC0415
+        from serato_tools.shared.beatgrid_analyze import analyze_beatgrid  # noqa: PLC0415
 
         bpm = float(str(tagfile["TBPM"]))
         filename = cast(str, tagfile.filename)
@@ -378,7 +378,8 @@ class TrackBeatgrid(SeratoGeobTag):
 def main():
     """Prints a track's beatgrid markers, or with `--analyze`, analyzes the track and writes a new grid."""
     # ruff: disable[PLC0415, T201]
-    from serato_tools.utils.cli import ArgumentParser, open_tag_file_or_data
+    from serato_tools.shared.track_tags import open_tag_file_or_data
+    from serato_tools.utils.cli import ArgumentParser
 
     @dataclass
     class Args:

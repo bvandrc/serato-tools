@@ -1,8 +1,6 @@
 import logging
 import os
 import re
-import subprocess
-import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 from unittest import mock
@@ -13,14 +11,14 @@ from serato_tools import TrackColors
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.library import Library, open_crate_file, split_crate_name
+from serato_tools.shared.bin_file_base import DataTypeError, SeratoBinFile
+from serato_tools.shared.serato_process import SeratoRunningError, SeratoRunningWarning, allow_serato_running
+from serato_tools.shared.track_tags import GeobKeys
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.track import Track
 from serato_tools.track_cues_v2 import TrackCuesV2
 from serato_tools.track_text_frames import TrackTextFrames
-from serato_tools.utils.bin_file_base import DataTypeError, SeratoBinFile
 from serato_tools.utils.files import path_match_key
-from serato_tools.utils.serato_process import SeratoRunningError, SeratoRunningWarning, allow_serato_running
-from serato_tools.utils.track_tags import GeobKeys
 
 from test.helpers.bin_files import LibraryFolders, home_relpath
 from test.helpers.files import mock_files
@@ -1007,25 +1005,6 @@ def test_set_db_track_tags_track_not_in_database_warns(folders: LibraryFolders, 
     assert result.files_written == [track], "file still written"
     assert "isn't in the database" in caplog.text
     assert TrackCuesV2(track).get_track_color() == TrackColors.RED.value, "file still set"
-
-
-def test_set_db_track_tags_without_track_tags_extra(folders: LibraryFolders):
-    # a fresh interpreter, with mutagen blocked as if the track_tags extra weren't installed
-    code = """if True:
-        import sys
-        sys.modules["mutagen"] = None
-        from serato_tools.library import Library
-        library = Library(sys.argv[1])
-        library.database  # the rest of Library still works
-        try:
-            library.set_db_track_tags("track.mp3", beatgrid_locked=True)
-        except ImportError as error:
-            print(error)
-    """
-    result = subprocess.run(
-        [sys.executable, "-c", code, folders.serato_dir], capture_output=True, text=True, check=True
-    )
-    assert 'pip install "serato-tools[track_tags]"' in result.stdout
 
 
 ANALYZED: SeratoBinFile.EntryList = [(DatabaseV2.Fields.OVERVIEW_BUILT, True)]

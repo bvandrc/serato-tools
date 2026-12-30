@@ -7,9 +7,9 @@ import pytest
 from pytest_codspeed import BenchmarkFixture
 
 from serato_tools import TrackColors
+from serato_tools.shared.track_tags import SeratoGeobTag
 from serato_tools.track import Track
 from serato_tools.track_cues_v2 import TrackCuesV2
-from serato_tools.utils.track_tags import SeratoGeobTag
 
 from benchmarks.helpers.files import make_file, small_mp3
 from benchmarks.helpers.pedantic import target_args

@@ -4,9 +4,9 @@ collapsed crates, `collapsed.pref`."""
 from dataclasses import dataclass
 from pathlib import Path
 
+from serato_tools.shared.serato_dir import DEFAULT_SERATO_DIR
+from serato_tools.shared.serato_process import warn_if_serato_open_at_load, warn_if_serato_open_at_save
 from serato_tools.utils import StrPath
-from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR
-from serato_tools.utils.warn import warn_if_serato_open_at_load, warn_if_serato_open_at_save
 
 
 class _SeratoPrefFile:
@@ -30,7 +30,7 @@ class _SeratoPrefFile:
 
         Raises FileNotFoundError if it doesn't exist, and ValueError if it isn't UTF-16-BE text. Warns with
         `SeratoRunningWarning` if Serato is open, which saves its library over the file when it closes, so changing it
-        before then would be lost (see `serato_tools.utils.serato_process`).
+        before then would be lost (see `serato_tools.shared.serato_process`).
         """
         self._filepath = Path(file) if file else self.DEFAULT_FILE
         # read and written in binary, since Serato's \n line endings would be written as \r\n on Windows: one byte that
@@ -49,7 +49,7 @@ class _SeratoPrefFile:
 
         While Serato is open, which saves its library over the file when it closes, it writes nothing, keeping the
         changes to save once Serato is closed, and warns with `SeratoRunningWarning` (see
-        `serato_tools.utils.serato_process` to save anyway).
+        `serato_tools.shared.serato_process` to save anyway).
         """
         path = Path(file) if file else self._filepath
         if warn_if_serato_open_at_save(path):

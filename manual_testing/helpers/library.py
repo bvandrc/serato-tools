@@ -8,8 +8,8 @@ from pathlib import Path
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.library import Library
 from serato_tools.pref_files import CollapsedCrates, CrateOrder
+from serato_tools.shared.serato_dir import DEFAULT_SERATO_DIR
 from serato_tools.smart_crate import SmartCrate
-from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR
 
 from manual_testing.helpers.prompts import ask
 from manual_testing.helpers.serato import wait_for_serato

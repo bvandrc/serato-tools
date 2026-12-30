@@ -5,7 +5,7 @@ from unittest import mock
 
 import pytest
 
-from serato_tools.utils.serato_process import (
+from serato_tools.shared.serato_process import (
     SeratoRunningError,
     allow_serato_running,
     check_serato_closed,

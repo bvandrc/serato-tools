@@ -1,7 +1,7 @@
 """The track values that live both in a track file's tags and in the library database: how each is written to the file,
 and converted to the database's form.
 
-Needs the `track_tags` extra (mutagen). Only ID3 files (.mp3, .aiff, .aif) are currently supported.
+Only ID3 files (.mp3, .aiff, .aif) are currently supported.
 """
 
 from collections.abc import Callable, Mapping
@@ -10,10 +10,10 @@ from pathlib import Path
 from typing import TypedDict
 
 from serato_tools.database_v2 import DatabaseV2
+from serato_tools.shared.bin_file_base import DataTypeError, SeratoBinFile, expect_type
 from serato_tools.shared.track_colors import TrackColors
 from serato_tools.track import Track
 from serato_tools.track_text_frames import TrackTextFrames
-from serato_tools.utils.bin_file_base import DataTypeError, SeratoBinFile, expect_type
 
 
 class DbTrackTags(TypedDict, total=False):
