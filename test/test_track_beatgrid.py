@@ -5,9 +5,10 @@ from unittest import mock
 import pytest
 from mutagen.mp3 import MP3
 
+from serato_tools import GeobKeys, NoBeatgridError, TrackBeatgrid
 from serato_tools.shared.beatgrid_analyze import BeatGridInfo
-from serato_tools.shared.track_tags import GeobKeys, NoBeatgridError, set_geob
-from serato_tools.track_beatgrid import TrackBeatgrid, main
+from serato_tools.shared.track_tags import set_geob
+from serato_tools.track_beatgrid import main
 
 from test.helpers.cli import cli_args
 from test.helpers.track_tags import DATA_FILES, FIRST_CUE_POSITION, TEST_MP3

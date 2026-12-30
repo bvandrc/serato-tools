@@ -11,11 +11,7 @@ from unittest import mock
 
 import pytest
 
-from serato_tools import usb_export
-from serato_tools.crate import Crate
-from serato_tools.database_v2 import DatabaseV2
-from serato_tools.library import Library
-from serato_tools.smart_crate import SmartCrate
+from serato_tools import Crate, DatabaseV2, Library, SmartCrate, usb_export
 from serato_tools.utils import StrPath, cli, files
 
 from test.helpers.bin_files import LibraryFolders, home_relpath

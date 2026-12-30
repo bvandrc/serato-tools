@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from pytest_codspeed import BenchmarkFixture
 
-from serato_tools.database_v2 import DatabaseV2
+from serato_tools import DatabaseV2
 
 from benchmarks.helpers.library import TRACK_COUNT, SyntheticLibrary
 from benchmarks.helpers.pedantic import target_args

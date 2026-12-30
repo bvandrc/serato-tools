@@ -4,8 +4,8 @@ from typing import cast
 
 import pytest
 
-from serato_tools.crate import Crate
-from serato_tools.smart_crate import SmartCrate, main
+from serato_tools import Crate, SmartCrate
+from serato_tools.smart_crate import main
 
 from test.helpers.bin_files import TEST_SMART_CRATE
 from test.helpers.cli import cli_output

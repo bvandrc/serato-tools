@@ -3,7 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from serato_tools.crate import Crate, main
+from serato_tools import Crate
+from serato_tools.crate import main
 
 from test.helpers.bin_files import MP3_FILENAMES, TEST_CRATE, TRACKS_DIR, home_relpath
 from test.helpers.cli import cli_args, cli_output

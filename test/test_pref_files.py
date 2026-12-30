@@ -3,8 +3,7 @@ from unittest import mock
 
 import pytest
 
-from serato_tools.pref_files import CollapsedCrates, CrateOrder
-from serato_tools.shared.serato_process import SeratoRunningWarning
+from serato_tools import CollapsedCrates, CrateOrder, SeratoRunningWarning
 
 from test.helpers.files import copy_into
 from test.helpers.pref_files import COLLAPSED_FILE, ORDER_FILE, pref_file_lines

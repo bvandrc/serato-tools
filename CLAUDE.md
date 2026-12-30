@@ -165,6 +165,7 @@ Both bases refuse unknown formats: `SeratoBinFile._check_version` rejects any `v
 - **Exports:** `serato_tools/__init__.py` exports what most callers need, so `from serato_tools import Library` works. The README's examples and error messages name that path, never one in `shared/`, whose modules can then move.
   - Importing any module of the package runs `__init__.py`, so nothing it imports may import an extra's packages (`pillow`, `librosa`, `numpy`) at the top level: the feature that needs them imports them when it's used.
   - The package's own modules import from each other's paths, not from `serato_tools`.
+  - The tests, benchmarks, and manual checks import what it exports from `serato_tools`, as callers do, and anything else from its module.
 
 ### Cross-module dependencies
 

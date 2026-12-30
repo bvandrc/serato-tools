@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 from mutagen.id3 import COMM, ID3, TPE1, Encoding, Frame
 
-from serato_tools.track_text_frames import TrackTextFrames
+from serato_tools import TrackTextFrames
 
 from test.helpers.track_tags import add_id3_frames
 

@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from serato_tools.shared.serato_dir import containing_serato_dir, find_serato_dir
+from serato_tools import containing_serato_dir, find_serato_dir
 
 from test.helpers.files import mock_files
 

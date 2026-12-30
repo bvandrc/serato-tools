@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from serato_tools.track_gain import TrackGain
+from serato_tools import TrackGain
 
 from test.helpers.track_tags import TEST_MP3
 
