@@ -17,8 +17,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Track Colors
 
-- **[BREAKING]** `TrackCuesV2.TrackColors` is now `TrackColors`, imported from `serato_tools`.
-  - **Upgrading:** `from serato_tools import TrackColors`, and use it in place of `TrackCuesV2.TrackColors`.
+- **[BREAKING]** `TrackCuesV2.TrackColors` is now `TrackColors`. **Upgrading:** `from serato_tools import TrackColors`.
 - **Feature:** `TrackColors.as_int` and `TrackColors.from_int` convert a color to and from the int the database stores.
 
 ## [7.1.0] - 2026-12-03
