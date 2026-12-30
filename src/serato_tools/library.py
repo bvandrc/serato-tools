@@ -626,7 +626,7 @@ def main():
     # ruff: disable[PLC0415, T201]
     import sys
 
-    from serato_tools.utils.cli import ArgumentParser
+    from serato_tools.utils.cli import ArgumentParser, expand_drive_letter
 
     @dataclass
     class Args:
@@ -657,7 +657,7 @@ def main():
     args = Args(**vars(parser.parse_args()))
 
     failed = False
-    for stems_file in Library(args.serato_dir).find_orphaned_stems_files():
+    for stems_file in Library(expand_drive_letter(args.serato_dir)).find_orphaned_stems_files():
         print(stems_file)
         if args.delete_orphaned_stems:
             try:
