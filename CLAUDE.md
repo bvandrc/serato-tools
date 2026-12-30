@@ -161,10 +161,10 @@ Both bases refuse unknown formats: `SeratoBinFile._check_version` rejects any `v
 ### Where code goes
 
 - **The top level** (`src/serato_tools/`) is the modules callers use directly (`Library`, `Crate`, `Track`, each tag class, ...), and the CLIs.
-- **`shared/`** is Serato-specific code those are built on: the base classes, where Serato keeps its library, and whether Serato is open. It's internal, not part of the API, so a name callers need from it is exported from `serato_tools`, and changing any other isn't a breaking change.
+- **`shared/`** is Serato-specific code those are built on: the base classes, where Serato keeps its library, and whether Serato is open. It's internal, not part of the API, so a name callers need from it is exported from `serato_tools`, and moving or renaming any other isn't a breaking change. What callers reach through an exported class still is one, such as the methods `DatabaseV2` and `Crate` inherit from `SeratoBinFile`.
 - **`utils/`** is general helpers (`cli`, `files`, `warn`, the logger, and `StrPath`), which know little or nothing about Serato. It imports nothing else of the package's, as `test_utils_imports.py` checks: `shared/` and the top level import from it, never the reverse.
-- **Exports:** `serato_tools/__init__.py` exports what most callers need, of what works without the `track_tags` extra, so `from serato_tools import Library` works. The README's examples and error messages name that path, never one in `shared/`, whose modules can then move.
-  - `Track`, the tag classes, and their errors aren't among them, since they need mutagen, and importing any module of the package runs `__init__.py`. So nothing it imports may import mutagen at the top level, which `test_library.py`'s `test_set_db_track_tags_without_track_tags_extra` checks.
+- **Exports:** `serato_tools/__init__.py` exports what most callers need, so `from serato_tools import Library` works. The README's examples and error messages name that path, never one in `shared/`, whose modules can then move.
+  - Importing any module of the package runs `__init__.py`, so nothing it imports may import an extra's packages (`pillow`, `librosa`, `numpy`) at the top level: the feature that needs them imports them when it's used.
   - The package's own modules import from each other's paths, not from `serato_tools`.
 
 ### Cross-module dependencies
@@ -198,7 +198,6 @@ Both bases refuse unknown formats: `SeratoBinFile._check_version` rejects any `v
       - Every value is converted for the database, and every file read and changed in memory, before any file is saved, so a bad value or unreadable file changes nothing.
       - Every file is written before the database, which is saved once, in one `modify_tracks` pass.
     - **A track not in the database** only has its file's tags set, with a warning.
-    - **Optional extra:** a method that changes track files imports what needs mutagen inside `_needs_track_tags_extra()`, so the rest of `Library` works without the `track_tags` extra.
 - **Crate names:** a subcrate's name holds its parents' before it, as its filename and the pref files say it, joined by the class's `SUBCRATE_SEPARATOR` (`Crate`'s `%%`, `SmartCrate`'s `≫≫`). Code splits one with `library.py`'s `split_crate_name`, which takes either kind's, and joins with the separator, rather than repeating the strings.
 - `pref_files.py` holds Serato's pref files that list crates by name: `CrateOrder` for its crate order file, `neworder.pref`, and `CollapsedCrates` for which crates its sidebar shows collapsed, `collapsed.pref`.
   - **Base:** they're UTF-16-BE text, not the bin container, so they subclass neither base above but their own, `_SeratoPrefFile`. It reads and writes them in binary, since a `\n` written as `\r\n` on Windows misaligns every UTF-16 character after it.
@@ -254,12 +253,12 @@ Both bases refuse unknown formats: `SeratoBinFile._check_version` rejects any `v
 - `test/conftest.py` — the shared fixtures:
   - `serato_running` (autouse): a `Mock` standing in for `serato_is_running`, which every load of a library file calls, and every save that writes one. It returns False unless a test sets its `return_value` to True, and counts the checks. A test counting them calls `reset_mock()` once its setup's saves are done.
   - `new_crate`: a new, empty, unsaved crate at `Test.crate` in `tmp_path`.
-  - `mp3` / `no_cues_mp3` / `no_beatgrid_mp3`: a copy of the test mp3, with every Serato tag, without its Serato Markers2 and Serato Markers_ tags, or without its Serato BeatGrid tag. They import the track_tags helpers inside the fixture, so `conftest.py` doesn't need the track_tags extra.
+  - `mp3` / `no_cues_mp3` / `no_beatgrid_mp3`: a copy of the test mp3, with every Serato tag, without its Serato Markers2 and Serato Markers_ tags, or without its Serato BeatGrid tag.
   - `file_writes`: the names of the files the test writes through `Path.write_bytes`, as every database, crate, and pref file save does: how tests check what was saved, or that nothing was. A test whose setup writes files clears it first.
 - `test/helpers/` — shared helpers that aren't fixtures, a module for each kind (imported from the module, e.g. `from test.helpers.files import mock_files`):
   - `files`: `copy_into` a folder, and `mock_files` (empty files and folders, from a tree of their names).
   - `bin_files`: the database and crate fixture paths (`TEST_DATABASE`, `TEST_CRATE`, `TEST_SMART_CRATE`), and the tracks' paths: `TRACKS_DIR`, the folder they're in, and `MP3_FILENAMES`, the track filenames the tests use; `home_relpath` / `home_abspath`, a track path as a file in the home library stores or resolves it, for tests with no file at hand; and `LibraryFolders`, a library folder holding a copy of the test database and a music folder, with methods to add tracks, crates, and database entries and read the saved database back.
-  - `track_tags`: the test mp3 and copies of it (`copy_mp3`, `copy_mp3_without_cues`, `copy_mp3_without`, `copy_mp3_without_id3`, `copy_mp3_with_empty_id3`), AIFFs with its tags or none (`aiff_with_the_mp3s_tags`, `untagged_aiff`), the GEOB tag fixtures (`DATA_FILES`, their paths, and `GEOB_DATA`, each GEOB tag class with its fixture's path), reading its tags (`has_tags_v1`, `cue_positions`), and `tagfile_saves`, which counts an audio file's saves: how tests check what was written to one, or that nothing was. It's the only helper module that needs the track_tags extra, so tests that don't touch audio files must not import it.
+  - `track_tags`: the test mp3 and copies of it (`copy_mp3`, `copy_mp3_without_cues`, `copy_mp3_without`, `copy_mp3_without_id3`, `copy_mp3_with_empty_id3`), AIFFs with its tags or none (`aiff_with_the_mp3s_tags`, `untagged_aiff`), the GEOB tag fixtures (`DATA_FILES`, their paths, and `GEOB_DATA`, each GEOB tag class with its fixture's path), reading its tags (`has_tags_v1`, `cue_positions`), and `tagfile_saves`, which counts an audio file's saves: how tests check what was written to one, or that nothing was.
   - `cli`: `cli_args`, for running a console script's `main()` with a command line.
   - `platforms`: `WINDOWS_ONLY` / `POSIX_ONLY`, marks for tests that only make sense on one OS family.
 

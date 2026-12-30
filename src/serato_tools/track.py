@@ -1,7 +1,4 @@
-"""A track file's Serato tags and ID3 text frames, read from one open file and saved in one write.
-
-Needs the `track_tags` extra (mutagen).
-"""
+"""A track file's Serato tags and ID3 text frames, read from one open file and saved in one write."""
 
 from serato_tools.shared.track_tags import ID3File, ID3FileOrPath, ID3FileTag, open_tagfile
 from serato_tools.track_autotags import TrackAutotags

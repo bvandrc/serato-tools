@@ -7,8 +7,10 @@ Each release groups its changes by the part of the package they're in. Within ea
 ### General
 
 - **[BREAKING]** The Serato-specific code in `serato_tools.utils` moves to `serato_tools.shared`, and is now internal.
-  - **Upgrading:** Import it from `serato_tools` (`from serato_tools import allow_serato_running`), or from `serato_tools.shared` if it isn't exported.
-- **Feature:** Import the main library classes and functions from `serato_tools` itself (`from serato_tools import Library, Crate`).
+  - **Upgrading:** Import it from `serato_tools` (`from serato_tools import NoCuesError`), or from `serato_tools.shared` if it isn't exported.
+- **Feature:** Import the main classes and functions from `serato_tools` itself (`from serato_tools import Library, Track`).
+- **Feature:** Track tags work without an extra, as `mutagen` now installs with the package.
+  - The `track_tags` extra still installs, but adds nothing.
 
 ### Database / Crates
 

@@ -74,14 +74,13 @@
 pip install serato-tools
 ```
 
-That alone covers crates, smart crates, the library database, and USB export. The rest of the features need extra packages, installed through the matching extra:
+That covers everything but two features, which need larger packages, installed through the matching extra:
 
 | Extra | Install | Adds |
 | --- | --- | --- |
-| `track_tags` | `pip install "serato-tools[track_tags]"` | Getting/modifying track metadata: tags, cue points, beatgrid, and waveform (installs `mutagen`) |
-| `waveform_drawing` | `pip install "serato-tools[waveform_drawing]"` | Viewing a track's waveform (installs `mutagen` and `pillow`) |
-| `beatgrid_analysis` | `pip install "serato-tools[beatgrid_analysis]"` | Beatgrid analysis (installs `mutagen`, `librosa`, and `numpy`) |
-| `all` | `pip install "serato-tools[all]"` | Everything above |
+| `waveform_drawing` | `pip install "serato-tools[waveform_drawing]"` | Viewing a track's waveform (installs `pillow`) |
+| `beatgrid_analysis` | `pip install "serato-tools[beatgrid_analysis]"` | Beatgrid analysis (installs `librosa` and `numpy`) |
+| `all` | `pip install "serato-tools[all]"` | Both |
 
 Each command-line tool's options take hyphens or underscores between words, either way: `--delete_unused_tracks` or `--delete-unused-tracks`.
 
@@ -220,8 +219,7 @@ _NOTE: This feature has only been tested on a couple of tracks. Recommend review
 `Track` opens the file once and parses its Serato tags; `save()` then writes all of your changes in a single write, instead of rewriting the whole file once per tag:
 
 ```python
-from serato_tools.track import Track
-from serato_tools.track_cues_v2 import TrackCuesV2
+from serato_tools import Track, TrackCuesV2
 
 track = Track("/Users/Username/Music/Dubstep/Raaket - ILL.mp3")
 track.set_track_color(TrackCuesV2.TrackColors.PURPLE)  # Serato stores it in cues_v2
@@ -241,8 +239,7 @@ track = Track("/Users/Username/Music/Dubstep/Raaket - ILL.mp3", cues_v1=False, b
 Set a track's color, or lock its beatgrid, with `Library`, which sets it in both the track file's tags and the library database. Serato shows the database, and only reads a file's tags again when the track is loaded or on "Rescan File Tags", so changing only one of the two leaves Serato showing a stale value, or the file losing the change. Close Serato first.
 
 ```python
-from serato_tools import Library
-from serato_tools.track_cues_v2 import TrackCuesV2
+from serato_tools import Library, TrackCuesV2
 
 library = Library()
 library.set_db_track_tags(
@@ -294,7 +291,7 @@ Only cue points within the tolerance window of some beat are moved; others are l
 In Python, use `Track.snap_cues_to_beats`, which reads the track's `Serato Markers2` and `Serato BeatGrid` tags, so needs `cues_v2` and `beatgrid` parsed (the default):
 
 ```python
-from serato_tools.track import Track
+from serato_tools import Track
 
 track = Track("/Users/Username/Music/Dubstep/Raaket - ILL.mp3", cues_v1=False, autotags=False, gain=False)
 for snapped in track.snap_cues_to_beats(tolerance_beats=1 / 16):
@@ -307,7 +304,7 @@ track.save()
 ```python
 import dataclasses
 from mutagen.id3._frames import TIT1
-from serato_tools.track_cues_v2 import TrackCuesV2
+from serato_tools import TrackCuesV2
 
 CueColors = TrackCuesV2.CueColors
 TrackColors = TrackCuesV2.TrackColors

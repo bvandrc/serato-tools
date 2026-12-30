@@ -1,4 +1,4 @@
-"""A track file's ID3 text frames, such as `TIT2` (title), and its comment. Needs the `track_tags` extra."""
+"""A track file's ID3 text frames, such as `TIT2` (title), and its comment."""
 
 from collections.abc import Mapping
 from enum import StrEnum, unique

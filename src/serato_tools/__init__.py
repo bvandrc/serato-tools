@@ -1,7 +1,5 @@
-"""What most callers need of the library side, importable from here: `from serato_tools import Library`."""
+"""What most callers need of the package, importable from here: `from serato_tools import Library`."""
 
-# `Track` and the tag classes aren't here, since they need mutagen, from the track_tags extra, which this file mustn't:
-# importing any of the package's modules runs it
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.library import Library, split_crate_name
@@ -21,7 +19,16 @@ from serato_tools.shared.serato_process import (
     check_serato_closed,
     serato_is_running,
 )
+from serato_tools.shared.track_tags import GeobKeys, MissingTagError, NoBeatgridError, NoCuesError, NoWaveformError
 from serato_tools.smart_crate import SmartCrate
+from serato_tools.track import Track
+from serato_tools.track_autotags import TrackAutotags
+from serato_tools.track_beatgrid import TrackBeatgrid
+from serato_tools.track_cues_v1 import TrackCuesV1
+from serato_tools.track_cues_v2 import TrackCuesV2
+from serato_tools.track_gain import TrackGain
+from serato_tools.track_text_frames import TrackTextFrames
+from serato_tools.track_waveform import TrackWaveform
 from serato_tools.usb_export import copy_crates_to_usb
 
 # marks them as exported, for type checkers, which otherwise take an import here for this file's own use
@@ -34,10 +41,23 @@ __all__ = [
     "DataTypeError",
     "DatabaseV2",
     "DeeplyNestedListError",
+    "GeobKeys",
     "Library",
+    "MissingTagError",
+    "NoBeatgridError",
+    "NoCuesError",
+    "NoWaveformError",
     "SeratoRunningError",
     "SeratoRunningWarning",
     "SmartCrate",
+    "Track",
+    "TrackAutotags",
+    "TrackBeatgrid",
+    "TrackCuesV1",
+    "TrackCuesV2",
+    "TrackGain",
+    "TrackTextFrames",
+    "TrackWaveform",
     "allow_serato_running",
     "check_serato_closed",
     "containing_serato_dir",
