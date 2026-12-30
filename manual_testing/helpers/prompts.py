@@ -18,6 +18,15 @@ def ask(question: str) -> bool:
             return answer == "y"
 
 
+def ask_or_note(question: str, yes: str, no: str) -> str:
+    """Asks a yes or no question about what Serato shows, returning `yes` for a yes, and for a no, `no` and what it
+    shows instead, if you say."""
+    if ask(question):
+        return yes
+    note = input("    What does it show instead? ").strip()
+    return f"{no}: {note}" if note else no
+
+
 def print_summary(title: str, lines: Iterable[str]):
     """Prints the check's results, to copy into manual_testing/results.md."""
     print(f"\n=== {title} ===")
