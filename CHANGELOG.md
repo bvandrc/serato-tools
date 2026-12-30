@@ -6,7 +6,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### General
 
-- **[BREAKING]** `serato_tools.utils`' Serato-specific modules move to `serato_tools.shared`, and are now internal: `bin_file_base`, `crate_base`, `track_tags`, `serato_dir`, `serato_process`, and `beatgrid_analyze`.
+- **[BREAKING]** `serato_tools.utils`' Serato-specific modules move to `serato_tools.shared`, and are now internal.
   - `utils.cli`'s `open_tag_file_or_data` and `save_tag_file_or_data` move to `shared.track_tags`.
   - **Upgrading:** Import what you used from `serato_tools` itself, such as `from serato_tools import allow_serato_running`, or from `serato_tools.shared` if it isn't exported, such as `NoCuesError`.
 - **Feature:** Import the library's main classes and functions from `serato_tools` itself, such as `from serato_tools import Library, Crate`. Importing them from their own modules, such as `serato_tools.library`, still works.
