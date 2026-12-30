@@ -1,7 +1,7 @@
 import pytest
 
+from serato_tools.track_colors import TrackColors
 from serato_tools.track_cues_v2 import TrackCuesV2
-from serato_tools.utils.track_colors import TrackColors
 
 
 @pytest.mark.parametrize("color", list(TrackColors), ids=lambda color: color.name)

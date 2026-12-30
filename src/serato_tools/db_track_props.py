@@ -11,9 +11,9 @@ from typing import TypedDict
 
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.track import Track
+from serato_tools.track_colors import TrackColors
 from serato_tools.track_text_frames import TrackTextFrames
 from serato_tools.utils.bin_file_base import DataTypeError, SeratoBinFile, expect_type
-from serato_tools.utils.track_colors import TrackColors
 
 
 class DbTrackTags(TypedDict, total=False):

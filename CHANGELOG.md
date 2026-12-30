@@ -6,7 +6,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Track Colors
 
-- **Feature:** `TrackColors` is in `serato_tools.utils.track_colors`, which needs no extra, so code reading the database can use it too. `TrackCuesV2.TrackColors` still works.
+- **Feature:** `TrackColors` is in `serato_tools.track_colors`, which needs no extra, so code reading the database can use it too. `TrackCuesV2.TrackColors` still works.
   - **Feature:** `TrackColors.as_int` and `TrackColors.from_int` convert a color to and from the 0xRRGGBB int the database stores.
 
 ## [7.1.0] - 2026-12-03

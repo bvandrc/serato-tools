@@ -9,7 +9,7 @@ from pathlib import Path
 from pytest_codspeed import BenchmarkFixture
 
 from serato_tools.library import Library
-from serato_tools.utils.track_colors import TrackColors
+from serato_tools.track_colors import TrackColors
 
 from benchmarks.helpers.files import make_file, small_mp3
 from benchmarks.helpers.library import TRACK_COUNT, SyntheticLibrary
