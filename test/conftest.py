@@ -6,7 +6,10 @@ from unittest import mock
 import pytest
 
 from serato_tools.crate import Crate
-from serato_tools.utils import serato_process
+from serato_tools.shared import serato_process
+from serato_tools.track_beatgrid import TrackBeatgrid
+
+from test.helpers.track_tags import copy_mp3, copy_mp3_without, copy_mp3_without_cues
 
 
 @pytest.fixture(autouse=True)
@@ -27,17 +30,12 @@ def new_crate(tmp_path: Path) -> Crate:
 @pytest.fixture
 def mp3(tmp_path: Path) -> Path:
     """A copy of the test mp3, which has every Serato tag, in a new temporary folder."""
-    # imported here so the tests that don't touch track tags don't need the track_tags extra (mutagen)
-    from test.helpers.track_tags import copy_mp3
-
     return copy_mp3(tmp_path)
 
 
 @pytest.fixture
 def no_cues_mp3(tmp_path: Path) -> Path:
     """A copy of the test mp3 without its Serato Markers2 and Serato Markers_ tags, in a new temporary folder."""
-    from test.helpers.track_tags import copy_mp3_without_cues
-
     return copy_mp3_without_cues(tmp_path)
 
 
@@ -45,10 +43,6 @@ def no_cues_mp3(tmp_path: Path) -> Path:
 def no_beatgrid_mp3(tmp_path: Path) -> Path:
     """A copy of the test mp3 without its Serato BeatGrid tag, as for a track with cues from Mixed In Key that Serato
     hasn't analyzed, in a new temporary folder."""
-    from serato_tools.track_beatgrid import TrackBeatgrid
-
-    from test.helpers.track_tags import copy_mp3_without
-
     return copy_mp3_without(tmp_path, TrackBeatgrid.GEOB_KEY, name="no_beatgrid.mp3")
 
 

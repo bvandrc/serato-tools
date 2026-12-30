@@ -1,11 +1,11 @@
-"""A track file's ID3 text frames, such as `TIT2` (title), and its comment. Needs the `track_tags` extra."""
+"""A track file's ID3 text frames, such as `TIT2` (title), and its comment."""
 
 from collections.abc import Mapping
 from enum import StrEnum, unique
 
 from mutagen.id3 import COMM, ID3, Encoding, Frame, Frames, TextFrame
 
-from serato_tools.utils.track_tags import ID3File, ID3FileOrPath, ID3FileTag, del_tag
+from serato_tools.shared.track_tags import ID3File, ID3FileOrPath, ID3FileTag, del_tag
 
 
 def _is_latin1(text: str) -> bool:

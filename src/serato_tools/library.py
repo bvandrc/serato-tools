@@ -10,25 +10,24 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
-from typing import TYPE_CHECKING, Unpack
+from typing import Unpack
 
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
-from serato_tools.smart_crate import SmartCrate
-from serato_tools.utils import StrPath, logger, path_keys
-from serato_tools.utils.bin_file_base import SeratoBinFile, get_track_root
-from serato_tools.utils.crate_base import CrateBase
-from serato_tools.utils.files import path_match_key
-from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR, find_serato_dir
+from serato_tools.db_track_props import DbTrackTags, to_db_values, write_db_track_tags_to_files
+from serato_tools.shared.bin_file_base import SeratoBinFile, get_track_root
+from serato_tools.shared.crate_base import CrateBase
+from serato_tools.shared.serato_dir import DEFAULT_SERATO_DIR, find_serato_dir
 
 # _serato_checked_once is internal to the package: only Library uses it
-from serato_tools.utils.serato_process import (
+from serato_tools.shared.serato_process import (
     _serato_checked_once,  # pyright: ignore[reportPrivateUsage]
     check_serato_closed,
 )
-
-if TYPE_CHECKING:
-    from serato_tools.db_track_props import DbTrackTags
+from serato_tools.smart_crate import SmartCrate
+from serato_tools.track import Track
+from serato_tools.utils import StrPath, logger, path_keys
+from serato_tools.utils.files import path_match_key
 
 # the extension of the file Serato keeps a track's stems in, beside the track
 STEMS_EXTENSION = ".serato-stems"
@@ -87,23 +86,6 @@ class DeleteAnalysisResult:
     """The track files that had analysis to delete, so were written, in the order given."""
 
 
-@contextmanager
-def _needs_track_tags_extra() -> Generator[None]:
-    """Turns a missing mutagen, imported in the block, into an ImportError saying to install the track_tags extra.
-
-    For the methods that change track files, which import those modules in this block on first use, so the rest of
-    Library works without the extra.
-    """
-    try:
-        yield
-    except ModuleNotFoundError as error:
-        if (error.name or "").split(".")[0] != "mutagen":
-            raise
-        raise ImportError(
-            'changing track files needs the track_tags extra: pip install "serato-tools[track_tags]"'
-        ) from error
-
-
 def _checks_serato_first[**P, R](method: Callable[P, R]) -> Callable[P, R]:
     """`method`, raising `SeratoRunningError` before it changes anything while Serato is open, and checking only then.
 
@@ -128,7 +110,7 @@ class Library:
 
     Serato saves its library when it closes, over any change saved while it was open. So while it's open, loading a file
     warns, `save()` skips each file with a warning, keeping its changes, and the methods that rename, delete, or tag
-    track files raise `SeratoRunningError` before changing anything (see `serato_tools.utils.serato_process` to go ahead
+    track files raise `SeratoRunningError` before changing anything (see `serato_tools.shared.serato_process` to go ahead
     anyway).
     """
 
@@ -437,7 +419,6 @@ class Library:
         `tracks` maps each file's path to the values to set (see DbTrackTags). Returns whether the database changed, and
         which files were written (see DbTrackTagsResult).
 
-        - Needs the `track_tags` extra, and raises ImportError without it.
         - Only ID3 files (.mp3, .aiff, .aif) are currently supported.
         - A track whose tags don't have a value yet, since Serato hasn't analyzed it, gets it added as Serato writes it.
         - A bad key or value, or a file that can't be read, raises before any file or the database is changed.
@@ -447,18 +428,16 @@ class Library:
         - A track that isn't in the database only has its file's tags set, with a warning.
         - See TrackCuesV2.save for `delete_tags_v1`.
         """
-        with _needs_track_tags_extra():
-            from serato_tools import db_track_props as props  # noqa: PLC0415
         tracks_by_path = path_keys(tracks)
         # converted and checked before any file is written, so a value the database can't hold changes nothing
         db_values = {
-            path_match_key(self.database.get_relative_path(filepath)): props.to_db_values(tags)
+            path_match_key(self.database.get_relative_path(filepath)): to_db_values(tags)
             for filepath, tags in tracks_by_path.items()
         }
         for values in db_values.values():
             for field, value in values.items():
                 SeratoBinFile.check_value(field, value)
-        files_written = props.write_db_track_tags_to_files(tracks_by_path, delete_tags_v1)
+        files_written = write_db_track_tags_to_files(tracks_by_path, delete_tags_v1)
 
         found: set[str] = set()
 
@@ -488,12 +467,9 @@ class Library:
 
         - A track whose beatgrid is locked raises ValueError, before any file or the database is changed, unless
           `include_locked`, which unlocks it too, in the file and the database.
-        - Needs the `track_tags` extra, and raises ImportError without it. Only ID3 files (.mp3, .aiff, .aif) are
-          currently supported.
+        - Only ID3 files (.mp3, .aiff, .aif) are currently supported.
         - Every file is written before the database, which is saved once: here, or, inside `batch()`, when it ends.
         """
-        with _needs_track_tags_extra():
-            from serato_tools.track import Track  # noqa: PLC0415
         paths = list(map(Path, filepaths))
         # every file is read and checked before any is written, so a locked or unreadable one changes nothing
         tracks = {path: Track(path, cues_v1=False, text_frames=False) for path in paths}

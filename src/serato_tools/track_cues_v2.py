@@ -14,8 +14,7 @@ from enum import Enum, unique
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
-from serato_tools.track_cues_v1 import TrackCuesV1
-from serato_tools.utils.track_tags import (
+from serato_tools.shared.track_tags import (
     GeobKeys,
     MissingTagError,
     NoBeatgridError,
@@ -23,6 +22,7 @@ from serato_tools.utils.track_tags import (
     SeratoGeobTag,
     del_geob,
 )
+from serato_tools.track_cues_v1 import TrackCuesV1
 from serato_tools.utils.warn import warn_caller, warn_deprecated
 
 if TYPE_CHECKING:
@@ -629,7 +629,8 @@ def main():
     # ruff: disable[PLC0415, T201]
     import math
 
-    from serato_tools.utils.cli import ArgumentParser, open_tag_file_or_data, save_tag_file_or_data
+    from serato_tools.shared.track_tags import open_tag_file_or_data, save_tag_file_or_data
+    from serato_tools.utils.cli import ArgumentParser
 
     @dataclass
     class Args:
