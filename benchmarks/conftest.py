@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from serato_tools.utils import serato_process
+from serato_tools.shared import serato_process
 
 from benchmarks.helpers.library import SyntheticLibrary, write_library
 

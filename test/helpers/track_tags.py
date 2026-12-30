@@ -1,7 +1,5 @@
 """The test mp3 and the GEOB tag fixtures, copies of the mp3 with tags removed, AIFFs with its tags or none, and
 reading its tags.
-
-Needs the track_tags extra (mutagen), so only tests of track tags import it.
 """
 
 import contextlib
@@ -14,13 +12,13 @@ from mutagen.aiff import AIFF
 from mutagen.id3 import ID3, Frame
 from mutagen.mp3 import MP3
 
+from serato_tools.shared.bin_file_base import SeratoBinFile
+from serato_tools.shared.track_tags import ID3File, SeratoGeobTag, del_geob, open_tagfile
 from serato_tools.track_autotags import TrackAutotags
 from serato_tools.track_beatgrid import TrackBeatgrid
 from serato_tools.track_cues_v1 import TrackCuesV1
 from serato_tools.track_cues_v2 import TrackCuesV2
 from serato_tools.track_waveform import TrackWaveform
-from serato_tools.utils.bin_file_base import SeratoBinFile
-from serato_tools.utils.track_tags import ID3File, SeratoGeobTag, del_geob, open_tagfile
 
 from test.helpers.bin_files import LibraryFolders
 from test.helpers.files import copy_into

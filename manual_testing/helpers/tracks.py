@@ -7,8 +7,8 @@ import unicodedata
 from collections.abc import Iterable
 from pathlib import Path
 
+from serato_tools.shared.bin_file_base import SeratoBinFile
 from serato_tools.track import Track
-from serato_tools.utils.bin_file_base import SeratoBinFile
 
 from test.helpers.track_tags import TEST_MP3
 

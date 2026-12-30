@@ -4,7 +4,7 @@ import io
 from dataclasses import dataclass
 from pathlib import Path
 
-from serato_tools.utils.track_tags import GeobKeys, SeratoGeobTag
+from serato_tools.shared.track_tags import GeobKeys, SeratoGeobTag
 
 
 class TrackAutotags(SeratoGeobTag):
@@ -76,7 +76,8 @@ class TrackAutotags(SeratoGeobTag):
 
 if __name__ == "__main__":
     # ruff: disable[T201]
-    from serato_tools.utils.cli import ArgumentParser, open_tag_file_or_data
+    from serato_tools.shared.track_tags import open_tag_file_or_data
+    from serato_tools.utils.cli import ArgumentParser
 
     @dataclass
     class Args:
