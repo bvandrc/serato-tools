@@ -25,7 +25,7 @@ from serato_tools.shared.bin_file_base import SeratoBinFile
 from serato_tools.shared.track_colors import TrackColors
 
 from manual_testing.helpers.library import reverting_library
-from manual_testing.helpers.prompts import ask_or_note, pause, print_summary, run
+from manual_testing.helpers.prompts import answered, ask_or_note, pause, print_summary, run
 from manual_testing.helpers.serato import wait_for_serato
 from manual_testing.helpers.tracks import CHECKS_ARTIST, CHECKS_DIR, empty_dir, filenames_in, make_track
 
@@ -78,7 +78,7 @@ def ask_each(name: str, questions: list[str]) -> str:
     answers: list[str] = []
     for question in questions:
         note = ask_or_note(f"  {question}?")
-        answers.append(f"yes, {question}" if note is None else f"no, {question}" + (f": {note}" if note else ""))
+        answers.append(answered(note, f"yes, {question}", f"no, {question}"))
     return f"{name}: " + "; ".join(answers)
 
 
