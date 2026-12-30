@@ -182,7 +182,7 @@ Both bases refuse unknown formats: `SeratoBinFile._check_version` rejects any `v
   - **Values in both the track file and the database:** `set_db_track_tags` / `set_db_tracks_tags` set values that live in both (Serato shows the database, and only rescans a file's tags when the track is loaded or on "Rescan File Tags").
     - **Which values:** the keys of the `DbTrackTags` TypedDict in `db_track_props.py`, each backed by an entry in its `_DB_TRACK_PROPS` table, so adding a value means adding to both. Each entry gives:
       - the database field;
-      - the conversion to the database's form (e.g. a `TrackColors` value as its `0xRRGGBB` int, `as_int`, for `COLOR`);
+      - the conversion to the database's form, if it differs (e.g. a `TrackColors` value as its `0xRRGGBB` int, `as_int`, for `COLOR`);
       - how to write it through the file's `Track`.
     - **Order of writes:**
       - Each file is opened once, as a `Track`, and written with its one `save()`.

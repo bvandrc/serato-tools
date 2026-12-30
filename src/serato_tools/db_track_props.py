@@ -41,35 +41,34 @@ class _DbTrackProp[T]:
     db_field: DatabaseV2.Fields
     # the type DbTrackTags gives the value
     value_type: type[T]
-    to_db_val: Callable[[T], SeratoBinFile.BasicValue]
     # sets the value in the track's tags
     write: Callable[[Track, T], None]
+    # converts the value to the one the database holds, if it isn't the same
+    to_db_val: Callable[[T], SeratoBinFile.BasicValue] | None = None
 
 
 def _text_frame_prop[T](
     field: TrackTextFrames.Fields,
     value_type: type[T],
-    to_db_val: Callable[[T], SeratoBinFile.BasicValue],
     to_frame_text: Callable[[T], str],
 ) -> _DbTrackProp[T]:
     # a value held in an ID3 text frame and in the database field of the same name, as TrackTextFrames.Fields names
     # them after DatabaseV2.Fields
     return _DbTrackProp(
-        DatabaseV2.Fields[field.name],
-        value_type,
-        to_db_val,
-        lambda track, value: track.text_frames.set(field, to_frame_text(value)),
+        db_field=DatabaseV2.Fields[field.name],
+        value_type=value_type,
+        write=lambda track, value: track.text_frames.set(field, to_frame_text(value)),
     )
 
 
 def _text_prop(field: TrackTextFrames.Fields) -> _DbTrackProp[str]:
     # the same text in the database and in the frame
-    return _text_frame_prop(field, str, lambda text: text, lambda text: text)
+    return _text_frame_prop(field, str, lambda text: text)
 
 
 def _int_prop(field: TrackTextFrames.Fields) -> _DbTrackProp[int]:
     # an int in the database, and its digits in the frame
-    return _text_frame_prop(field, int, lambda number: number, str)
+    return _text_frame_prop(field, int, str)
 
 
 # keyed by DbTrackTags' keys
@@ -78,13 +77,12 @@ _DB_TRACK_PROPS: Mapping[str, _DbTrackProp] = {
     "color": _DbTrackProp(
         db_field=DatabaseV2.Fields.COLOR,
         value_type=TrackColors,
-        to_db_val=lambda color: color.as_int,
         write=Track.set_track_color,
+        to_db_val=lambda color: color.as_int,
     ),
     "beatgrid_locked": _DbTrackProp(
         db_field=DatabaseV2.Fields.BEATGRID_LOCKED,
         value_type=bool,
-        to_db_val=lambda locked: locked,
         write=Track.set_beatgrid_locked,
     ),
     "title": _text_prop(TrackTextFrames.Fields.TITLE),
@@ -144,5 +142,6 @@ def to_db_values(tags: DbTrackTags) -> dict[DatabaseV2.Fields, SeratoBinFile.Bas
         # a bool is an int, but True isn't a track number
         if prop.value_type is int and isinstance(value, bool):
             raise DataTypeError(value, int, key)
-        db_values[prop.db_field] = prop.to_db_val(expect_type(value, prop.value_type, key))
+        checked = expect_type(value, prop.value_type, key)
+        db_values[prop.db_field] = checked if prop.to_db_val is None else prop.to_db_val(checked)
     return db_values
