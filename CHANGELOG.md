@@ -11,10 +11,6 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Feature:** Import the main classes and functions from `serato_tools` itself (`from serato_tools import Library, Track`).
 - **[BREAKING] Removed:** The `track_tags` extra, as `mutagen` now installs with the package. **Upgrading:** Install plain `serato-tools`.
 
-### Library
-
-- **Fix (CLI):** `serato_library --source D` finds the library on drive `D:` on Windows, as its help says.
-
 ### Database / Crates
 
 - **Feature (CLI):** `serato_database`, a command for `python -m serato_tools.database_v2`.
