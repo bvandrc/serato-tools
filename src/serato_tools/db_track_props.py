@@ -11,15 +11,15 @@ from typing import TypedDict
 
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.track import Track
-from serato_tools.track_cues_v2 import TrackCuesV2
 from serato_tools.track_text_frames import TrackTextFrames
 from serato_tools.utils.bin_file_base import DataTypeError, SeratoBinFile, expect_type
+from serato_tools.utils.track_colors import TrackColors
 
 
 class DbTrackTags(TypedDict, total=False):
     """Values a track keeps both in its file's tags and in the library database; a key that's left out is unchanged."""
 
-    color: TrackCuesV2.TrackColors
+    color: TrackColors
     beatgrid_locked: bool
     title: str
     artist: str
@@ -77,8 +77,8 @@ _DB_TRACK_PROPS: Mapping[str, _DbTrackProp] = {
     # the database holds the color as 0xRRGGBB, the same bytes as the tags hold, as an int
     "color": _DbTrackProp(
         DatabaseV2.Fields.COLOR,
-        TrackCuesV2.TrackColors,
-        lambda color: int.from_bytes(color.value, "big"),
+        TrackColors,
+        lambda color: color.as_int,
         Track.set_track_color,
     ),
     "beatgrid_locked": _DbTrackProp(
@@ -135,7 +135,7 @@ def to_db_values(tags: DbTrackTags) -> dict[DatabaseV2.Fields, SeratoBinFile.Bas
     """The database fields and values that hold `tags`.
 
     Raises DataTypeError for a value of the wrong type for its key, such as a color that isn't a
-    TrackCuesV2.TrackColors.
+    TrackColors.
     """
     _check_db_track_tags(tags)
     db_values: dict[DatabaseV2.Fields, SeratoBinFile.BasicValue] = {}

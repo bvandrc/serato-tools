@@ -221,16 +221,16 @@ _NOTE: This feature has only been tested on a couple of tracks. Recommend review
 
 ```python
 from serato_tools.track import Track
-from serato_tools.track_cues_v2 import TrackCuesV2
+from serato_tools.utils.track_colors import TrackColors
 
 track = Track("/Users/Username/Music/Dubstep/Raaket - ILL.mp3")
-track.set_track_color(TrackCuesV2.TrackColors.PURPLE)  # Serato stores it in cues_v2
-track.autotags.set(bpm=128)
+track.set_track_color(TrackColors.PURPLE)  # Serato stores it in cues_v2
+track.text_frames.set(track.text_frames.Fields.BPM, "128")  # the BPM Serato shows
 track.gain.set(gain=-2.5)
 track.save()  # one write
 ```
 
-Its tags are `cues_v2`, `cues_v1`, `beatgrid`, `autotags`, `waveform`, and `gain`: the same classes as below, so use their own methods to change them, and `Track.save()` rather than theirs. Each is parsed unless you pass it `False`, except `waveform`, which you pass `True` to parse; a tag that isn't parsed isn't saved either:
+Its tags are `cues_v2`, `cues_v1`, `beatgrid`, `autotags`, `waveform`, `gain`, and `text_frames`: the same classes as below, so use their own methods to change them, and `Track.save()` rather than theirs. Each is parsed unless you pass it `False`, except `waveform`, which you pass `True` to parse; a tag that isn't parsed isn't saved either:
 
 ```python
 track = Track("/Users/Username/Music/Dubstep/Raaket - ILL.mp3", cues_v1=False, beatgrid=False, waveform=True)
@@ -242,12 +242,12 @@ Set a track's color, or lock its beatgrid, with `Library`, which sets it in both
 
 ```python
 from serato_tools.library import Library
-from serato_tools.track_cues_v2 import TrackCuesV2
+from serato_tools.utils.track_colors import TrackColors
 
 library = Library()
 library.set_db_track_tags(
     "/Users/Username/Music/Dubstep/Raaket - ILL.mp3",
-    color=TrackCuesV2.TrackColors.PURPLE,
+    color=TrackColors.PURPLE,
     beatgrid_locked=True,
     # delete_tags_v1 (the default) deletes the legacy "Serato Markers_" tag, since a stale one stops the new color from appearing in Serato. No issues have been found from deleting it, but use caution with versions of Serato before 3, which may still read it.
     delete_tags_v1=True,
@@ -255,14 +255,12 @@ library.set_db_track_tags(
 # many tracks at once, saving the database only once
 library.set_db_tracks_tags(
     {
-        "/Users/Username/Music/Dubstep/Raaket - ILL.mp3": {"color": TrackCuesV2.TrackColors.PURPLE},
-        "/Users/Username/Music/Dubstep/Other.mp3": {"color": TrackCuesV2.TrackColors.BLUE1, "beatgrid_locked": False},
+        "/Users/Username/Music/Dubstep/Raaket - ILL.mp3": {"color": TrackColors.PURPLE},
+        "/Users/Username/Music/Dubstep/Other.mp3": {"color": TrackColors.BLUE1, "beatgrid_locked": False},
     }
 )
 # both return whether the database changed, and which track files were written
-result = library.set_db_track_tags(
-    "/Users/Username/Music/Dubstep/Raaket - ILL.mp3", color=TrackCuesV2.TrackColors.PURPLE
-)
+result = library.set_db_track_tags("/Users/Username/Music/Dubstep/Raaket - ILL.mp3", color=TrackColors.PURPLE)
 result.database_changed, result.files_written
 ```
 
@@ -308,9 +306,9 @@ track.save()
 import dataclasses
 from mutagen.id3._frames import TIT1
 from serato_tools.track_cues_v2 import TrackCuesV2
+from serato_tools.utils.track_colors import TrackColors
 
 CueColors = TrackCuesV2.CueColors
-TrackColors = TrackCuesV2.TrackColors
 
 tags = TrackCuesV2("/Users/Username/Music/Dubstep/Raaket - ILL.mp3")
 
@@ -476,7 +474,7 @@ Original writeup on Serato GEOB tag discoveries: [blog post](https://homepage.ru
 | [`Serato Overview`](https://github.com/bvandrc/serato-tools/blob/main/docs/serato_overview.md) | Waveform data                                                                   | [`track_waveform.py`](https://github.com/bvandrc/serato-tools/blob/main/src/serato_tools/track_waveform.py) |
 | [`Serato Offsets_`](https://github.com/bvandrc/serato-tools/blob/main/docs/serato_offsets_.md) | ???                                                                             | -                                            |
 
-What's still unknown in these formats — including the rare, mostly undecoded `Serato Offsets_` tag — is collected in [`docs/MYSTERIES.md`](https://github.com/bvandrc/serato-tools/blob/main/docs/MYSTERIES.md).
+What's still unknown in these formats — including the rare, mostly undecoded `Serato Offsets_` tag — is collected in [`docs/mysteries.md`](https://github.com/bvandrc/serato-tools/blob/main/docs/mysteries.md).
 
 The different file/tag formats that Serato uses to store the information are documented in [`docs/fileformats.md`](https://github.com/bvandrc/serato-tools/blob/main/docs/fileformats.md), a script to dump the tag data can be found at [`track_tagdump.py`](https://github.com/bvandrc/serato-tools/blob/main/src/serato_tools/track_tagdump.py).
 
