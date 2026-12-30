@@ -6,7 +6,7 @@ from unittest import mock
 import pytest
 
 from serato_tools.crate import Crate
-from serato_tools.utils import serato_process
+from serato_tools.shared import serato_process
 
 
 @pytest.fixture(autouse=True)

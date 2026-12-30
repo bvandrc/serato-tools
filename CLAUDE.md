@@ -69,7 +69,7 @@ Releasing follows `pypi-publishing.md`.
 
 The package handles two unrelated Serato binary formats. Nearly everything else is a subclass of one of the two base classes.
 
-### 1. Serato bin container — `utils/bin_file_base.py`
+### 1. Serato bin container — `shared/bin_file_base.py`
 
 `SeratoBinFile` parses the format used by the library database and crate files (`database V2`, `.crate`, `.scrate`).
 - **Entries:** the container is a flat/nested sequence of entries: an 8-byte header (`>4sI` — 4-char ASCII field name, big-endian length) followed by the payload.
@@ -103,7 +103,7 @@ The lifecycle is `parse → self._entries → change through the class's methods
 - `add_tracks` / `remove_tracks` are the batch track APIs, each one pass over the file.
 - Files can also round-trip through JSON (`to_json_object` / `from_json_object` / `write_json`), with bytes base64-encoded.
 
-### 2. GEOB tags inside audio files — `utils/track_tags.py`
+### 2. GEOB tags inside audio files — `shared/track_tags.py`
 
 - **`ID3File`** is the open mutagen file type (an `ID3FileType` such as `MP3`, an `AIFF`, or bare `ID3` tags; none is a subclass of another).
 - **`ID3FileTag`** is a value stored in an `ID3File`'s tags: it only holds the file (`tagfile`, opened by `open_tagfile`), and has nothing Serato-specific.
@@ -158,6 +158,16 @@ Each of these accepts *either* a file path / mutagen tagfile *or* raw `bytes` (`
 
 Both bases refuse unknown formats: `SeratoBinFile._check_version` rejects any `vrsn` not in `TESTED_VERSIONS`, and `SeratoGeobTag._check_version` rejects any tag version != `VERSION`. This is deliberate — writing a misparsed file would corrupt a user's library. Adding support for a new version means adding the version string *and* a fixture + round-trip test, not just widening the check.
 
+### Where code goes
+
+- **The top level** (`src/serato_tools/`) is the modules callers use directly (`Library`, `Crate`, `Track`, each tag class, ...), and the CLIs.
+- **`shared/`** is Serato-specific code those are built on: the base classes, where Serato keeps its library, and whether Serato is open.
+- **`utils/`** is general helpers (`cli`, `files`, `warn`, the logger, and `StrPath`), which know little or nothing about Serato.
+- **Exports:** `serato_tools/__init__.py` exports what most callers need, so `from serato_tools import Library` works. The README's examples and error messages name that path, never one in `shared/`, whose modules can then move.
+  - A new public class or function is added to both its `_EXPORTS` and its `TYPE_CHECKING` imports, which `test_exports.py` checks are the same.
+  - Its `__getattr__` imports each only when it's asked for, so importing the package loads nothing else, and works without the `track_tags` extra.
+  - The package's own modules import from each other's paths, not from `serato_tools`.
+
 ### Cross-module dependencies
 
 - Each tag class reads and writes only its own tag: one that needs another tag's data is passed that tag, never reads it from its own file.
@@ -200,8 +210,8 @@ Both bases refuse unknown formats: `SeratoBinFile._check_version` rejects any `v
   - **Which library:** it exports the `Library` passed as `library` (the default one if not), which tests pass rather than patching the default. It takes the folder's paths from it but parses its own copies of the database and crates, since it filters and re-points their tracks, which in the `Library`'s own copies a later `library.save()` would write over the library.
   - **Track paths:** it keys each track by its path as stored, and finds the track's file from `Library.track_root`, so it finds the tracks of a library on an external drive. Every file of one library shares that root, so it's read once, rather than resolving each track's `abspath`, a `Path` per track of every file it writes, which made the export a quarter slower. The paths it stores on the drive are relative to the drive's root, which `set_path` keeps as they are.
   - Its file handling that knows nothing about Serato (copying a file only if it changed, finding the files a folder no longer needs, comparing paths as a drive does, and removing empty folders) is in `utils/files.py`, which is internal: its docstring says its names aren't API, though they have no `_`.
-- `utils/serato_dir.py` holds where Serato keeps its library: `SERATO_DIR_NAME` (`_Serato_`), `is_serato_dir`, which checks a folder's name against it, `find_serato_dir`, which finds a library folder given it or the drive or folder it's in, `containing_serato_dir`, which finds the library folder a path is in, and `DEFAULT_SERATO_DIR` (`~/Music/_Serato_`), the default root for all library lookups.
-- `serato_is_running()`, in `utils/serato_process.py`, looks for `serato dj` (DJ Pro and Lite) in the OS's process list (`tasklist` on Windows, `ps` on macOS), and raises `NotImplementedError` elsewhere, where it can't know for sure (Serato may run under Wine). Its test runs the real command on CI's Windows and macOS runners, where Serato isn't open, so whether it finds an open Serato is only checked by hand.
+- `shared/serato_dir.py` holds where Serato keeps its library: `SERATO_DIR_NAME` (`_Serato_`), `is_serato_dir`, which checks a folder's name against it, `find_serato_dir`, which finds a library folder given it or the drive or folder it's in, `containing_serato_dir`, which finds the library folder a path is in, and `DEFAULT_SERATO_DIR` (`~/Music/_Serato_`), the default root for all library lookups.
+- `serato_is_running()`, in `shared/serato_process.py`, looks for `serato dj` (DJ Pro and Lite) in the OS's process list (`tasklist` on Windows, `ps` on macOS), and raises `NotImplementedError` elsewhere, where it can't know for sure (Serato may run under Wine). Its test runs the real command on CI's Windows and macOS runners, where Serato isn't open, so whether it finds an open Serato is only checked by hand.
   - **Loads and saves check it** (#299): Serato writes its library when it closes, over a save made while it was open.
     - **Saves skip, warning:** `SeratoBinFile.save()` and the pref files' `save()` write nothing while Serato is open, warning with `SeratoRunningWarning` (through `utils/warn.py`'s `warn_if_serato_open_at_save`, which holds the message, so every file kind says the same) and returning False. They don't raise, so a script that doesn't catch it keeps its changes in memory, to save once Serato is closed. `SeratoBinFile.save()` checks only once it's going to write, so a save that writes nothing doesn't list the processes (50 ms on Windows).
     - **Loads warn:** loading one while Serato is open warns (through `warn_if_serato_open_at_load`), since a save after Serato closes would write over what it saved. A file loaded from JSON or made new doesn't.

@@ -2,6 +2,14 @@
 
 Each release groups its changes by the part of the package they're in. Within each part, the most significant changes come first, and each **[BREAKING]** one says how to upgrade past it.
 
+## [Unreleased]
+
+### General
+
+- **[BREAKING]** The Serato-specific modules move from `serato_tools.utils` to `serato_tools.shared`: `bin_file_base`, `crate_base`, `track_tags`, `serato_dir`, `serato_process`, and `beatgrid_analyze`.
+  - **Upgrading:** Import what you used from them from `serato_tools` itself, such as `from serato_tools import allow_serato_running`. For a name it doesn't export, replace `serato_tools.utils` with `serato_tools.shared`.
+- **Feature:** Import the main classes and functions from `serato_tools` itself, such as `from serato_tools import Library, Track`. Importing them from their own modules, such as `serato_tools.library`, still works.
+
 ## [7.1.0] - 2026-12-03
 
 ### General
@@ -889,6 +897,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** First release on PyPI, for changing Serato's library database and track metadata.
 
+[Unreleased]: https://github.com/bvandrc/serato-tools/compare/v7.1.0...HEAD
 [7.1.0]: https://github.com/bvandrc/serato-tools/compare/v7.0.0...v7.1.0
 [7.0.0]: https://github.com/bvandrc/serato-tools/compare/v6.6.0...v7.0.0
 [6.6.0]: https://github.com/bvandrc/serato-tools/compare/v6.5.0...v6.6.0

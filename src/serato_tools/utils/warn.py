@@ -8,7 +8,7 @@ import warnings
 from pathlib import Path
 
 import serato_tools
-from serato_tools.utils.serato_process import SeratoRunningError, SeratoRunningWarning, check_serato_closed
+from serato_tools.shared.serato_process import SeratoRunningError, SeratoRunningWarning, check_serato_closed
 
 # the package's folder: a warning skips its frames, to point at the caller's code even when it came through another of
 # the package's functions (Track.set_track_color calling TrackCuesV2's)

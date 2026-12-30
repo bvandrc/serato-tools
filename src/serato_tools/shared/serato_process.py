@@ -85,7 +85,7 @@ def check_serato_closed():
     if running:
         raise SeratoRunningError(
             "Serato is open, and saves its library when it closes, over any change made now: close Serato first, or"
-            " work inside serato_tools.utils.serato_process.allow_serato_running() to go ahead anyway"
+            " work inside serato_tools.allow_serato_running() to go ahead anyway"
         )
 
 

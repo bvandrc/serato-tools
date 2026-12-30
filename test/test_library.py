@@ -12,14 +12,14 @@ import pytest
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.library import Library, open_crate_file, split_crate_name
+from serato_tools.shared.bin_file_base import DataTypeError, SeratoBinFile
+from serato_tools.shared.serato_process import SeratoRunningError, SeratoRunningWarning, allow_serato_running
+from serato_tools.shared.track_tags import GeobKeys
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.track import Track
 from serato_tools.track_cues_v2 import TrackCuesV2
 from serato_tools.track_text_frames import TrackTextFrames
-from serato_tools.utils.bin_file_base import DataTypeError, SeratoBinFile
 from serato_tools.utils.files import path_match_key
-from serato_tools.utils.serato_process import SeratoRunningError, SeratoRunningWarning, allow_serato_running
-from serato_tools.utils.track_tags import GeobKeys
 
 from test.helpers.bin_files import LibraryFolders, home_relpath
 from test.helpers.files import mock_files

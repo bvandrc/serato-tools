@@ -4,7 +4,7 @@ import io
 from dataclasses import dataclass
 from pathlib import Path
 
-from serato_tools.utils.track_tags import GeobKeys, SeratoGeobTag
+from serato_tools.shared.track_tags import GeobKeys, SeratoGeobTag
 
 
 class TrackAutotags(SeratoGeobTag):

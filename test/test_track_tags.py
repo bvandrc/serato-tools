@@ -9,6 +9,7 @@ import pytest
 from mutagen.mp3 import MP3
 
 import serato_tools
+from serato_tools.shared.track_tags import ID3FileTag, NoCuesError, get_geob
 from serato_tools.track_autotags import TrackAutotags
 from serato_tools.track_beatgrid import TrackBeatgrid
 from serato_tools.track_cues_v1 import TrackCuesV1
@@ -16,7 +17,6 @@ from serato_tools.track_cues_v2 import TrackCuesV2
 from serato_tools.track_gain import TrackGain
 from serato_tools.track_tagdump import get_serato_tagdata
 from serato_tools.track_text_frames import TrackTextFrames
-from serato_tools.utils.track_tags import ID3FileTag, NoCuesError, get_geob
 
 from test.helpers.cli import cli_args
 from test.helpers.track_tags import GEOB_DATA, TEST_MP3, copy_mp3_with_empty_id3, copy_mp3_without_id3, tagfile_saves

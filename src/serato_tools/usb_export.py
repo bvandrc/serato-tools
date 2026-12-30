@@ -20,9 +20,11 @@ from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.library import Library, StemsFinder, open_crate_file, split_crate_name
 from serato_tools.pref_files import CollapsedCrates, CrateOrder
+from serato_tools.shared.bin_file_base import SeratoBinFile
+from serato_tools.shared.serato_dir import DEFAULT_SERATO_DIR, SERATO_DIR_NAME
+from serato_tools.shared.serato_process import allow_serato_running
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.utils import StrPath, logger
-from serato_tools.utils.bin_file_base import SeratoBinFile
 from serato_tools.utils.cli import ArgumentParser, expand_drive_letter
 from serato_tools.utils.files import (
     copy_if_changed,
@@ -31,8 +33,6 @@ from serato_tools.utils.files import (
     path_match_key,
     remove_empty_folders,
 )
-from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR, SERATO_DIR_NAME
-from serato_tools.utils.serato_process import allow_serato_running
 
 # the folder on the drive the tracks go in, unless the caller names another
 DEFAULT_DEST_TRACKS_RELPATH = "Tracks"

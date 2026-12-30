@@ -5,9 +5,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar
 
+from serato_tools.shared.bin_file_base import SeratoBinFile
+from serato_tools.shared.serato_dir import DEFAULT_SERATO_DIR
 from serato_tools.utils import StrPath
-from serato_tools.utils.bin_file_base import SeratoBinFile
-from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR
 
 
 class DatabaseV2(SeratoBinFile):
