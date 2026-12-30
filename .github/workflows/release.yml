@@ -38,13 +38,16 @@ jobs:
     permissions:
       checks: read # to read CodSpeed's check on the commit
     steps:
-      # waits while CodSpeed's check is still running, such as for a release made right after a merge
+      # waits for CodSpeed's check, such as for a release made right after a merge. CodSpeed creates it only once the
+      # Benchmark workflow has run, minutes after the push, where the action by default gives up on a missing check after
+      # one, so it waits up to 30 minutes for it.
       - name: Check CodSpeed's result
         uses: lewagon/wait-on-check-action@v1.9.1
         with:
           ref: ${{ github.sha }}
           check-name: CodSpeed Performance Analysis
           allowed-conclusions: success
+          checks-discovery-timeout: 1800
           repo-token: ${{ github.token }}
 
   # in its own job, so only these steps get the publish token
