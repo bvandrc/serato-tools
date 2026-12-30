@@ -2,7 +2,7 @@
 
 Each release groups its changes by the part of the package they're in. Within each part, the most significant changes come first, and each **[BREAKING]** one says how to upgrade past it.
 
-## [Unreleased]
+## [8.0.0] - TODO
 
 ### General
 
@@ -901,7 +901,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** First release on PyPI, for changing Serato's library database and track metadata.
 
-[Unreleased]: https://github.com/bvandrc/serato-tools/compare/v7.1.0...HEAD
+[8.0.0]: https://github.com/bvandrc/serato-tools/compare/v7.1.0...v8.0.0
 [7.1.0]: https://github.com/bvandrc/serato-tools/compare/v7.0.0...v7.1.0
 [7.0.0]: https://github.com/bvandrc/serato-tools/compare/v6.6.0...v7.0.0
 [6.6.0]: https://github.com/bvandrc/serato-tools/compare/v6.5.0...v6.6.0
