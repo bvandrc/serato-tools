@@ -221,7 +221,7 @@ _NOTE: This feature has only been tested on a couple of tracks. Recommend review
 
 ```python
 from serato_tools.track import Track
-from serato_tools.track_colors import TrackColors
+from serato_tools import TrackColors
 
 track = Track("/Users/Username/Music/Dubstep/Raaket - ILL.mp3")
 track.set_track_color(TrackColors.PURPLE)  # Serato stores it in cues_v2
@@ -242,7 +242,7 @@ Set a track's color, or lock its beatgrid, with `Library`, which sets it in both
 
 ```python
 from serato_tools.library import Library
-from serato_tools.track_colors import TrackColors
+from serato_tools import TrackColors
 
 library = Library()
 library.set_db_track_tags(
@@ -306,7 +306,7 @@ track.save()
 import dataclasses
 from mutagen.id3._frames import TIT1
 from serato_tools.track_cues_v2 import TrackCuesV2
-from serato_tools.track_colors import TrackColors
+from serato_tools import TrackColors
 
 CueColors = TrackCuesV2.CueColors
 

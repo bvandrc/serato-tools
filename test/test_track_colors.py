@@ -1,6 +1,6 @@
 import pytest
 
-from serato_tools.track_colors import TrackColors
+from serato_tools import TrackColors
 from serato_tools.track_cues_v2 import TrackCuesV2
 
 

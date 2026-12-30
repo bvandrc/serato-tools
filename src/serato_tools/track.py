@@ -3,9 +3,9 @@
 Needs the `track_tags` extra (mutagen).
 """
 
+from serato_tools.shared.track_colors import TrackColors
 from serato_tools.track_autotags import TrackAutotags
 from serato_tools.track_beatgrid import TrackBeatgrid
-from serato_tools.track_colors import TrackColors
 from serato_tools.track_cues_v1 import TrackCuesV1
 from serato_tools.track_cues_v2 import TrackCuesV2
 from serato_tools.track_gain import TrackGain

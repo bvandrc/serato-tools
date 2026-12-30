@@ -14,7 +14,7 @@ from enum import Enum, unique
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
-from serato_tools.track_colors import TrackColors
+from serato_tools.shared.track_colors import TrackColors
 from serato_tools.track_cues_v1 import TrackCuesV1
 from serato_tools.utils.track_tags import (
     GeobKeys,
@@ -108,7 +108,7 @@ class TrackCuesV2(SeratoGeobTag):
         MAGENTA = b"\xcc\x00\x88"
         PINKRED = b"\xcc\x00\x44"
 
-    # the track colors, kept here too, where they were before `serato_tools.track_colors`
+    # the track colors, kept here too, where they were before `serato_tools.shared.track_colors`
     # TODO(breaking): remove here
     TrackColors = TrackColors
 

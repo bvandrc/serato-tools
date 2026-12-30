@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 from pytest_codspeed import BenchmarkFixture
 
+from serato_tools import TrackColors
 from serato_tools.track import Track
-from serato_tools.track_colors import TrackColors
 from serato_tools.track_cues_v2 import TrackCuesV2
 from serato_tools.utils.track_tags import SeratoGeobTag
 

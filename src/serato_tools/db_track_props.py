@@ -10,8 +10,8 @@ from pathlib import Path
 from typing import TypedDict
 
 from serato_tools.database_v2 import DatabaseV2
+from serato_tools.shared.track_colors import TrackColors
 from serato_tools.track import Track
-from serato_tools.track_colors import TrackColors
 from serato_tools.track_text_frames import TrackTextFrames
 from serato_tools.utils.bin_file_base import DataTypeError, SeratoBinFile, expect_type
 
