@@ -76,16 +76,16 @@ def _int_prop(field: TrackTextFrames.Fields) -> _DbTrackProp[int]:
 _DB_TRACK_PROPS: Mapping[str, _DbTrackProp] = {
     # the database holds the color as 0xRRGGBB, the same bytes as the tags hold, as an int
     "color": _DbTrackProp(
-        DatabaseV2.Fields.COLOR,
-        TrackColors,
-        lambda color: color.as_int,
-        Track.set_track_color,
+        db_field=DatabaseV2.Fields.COLOR,
+        value_type=TrackColors,
+        to_db_val=lambda color: color.as_int,
+        write=Track.set_track_color,
     ),
     "beatgrid_locked": _DbTrackProp(
-        DatabaseV2.Fields.BEATGRID_LOCKED,
-        bool,
-        lambda locked: locked,
-        Track.set_beatgrid_locked,
+        db_field=DatabaseV2.Fields.BEATGRID_LOCKED,
+        value_type=bool,
+        to_db_val=lambda locked: locked,
+        write=Track.set_beatgrid_locked,
     ),
     "title": _text_prop(TrackTextFrames.Fields.TITLE),
     "artist": _text_prop(TrackTextFrames.Fields.ARTIST),
