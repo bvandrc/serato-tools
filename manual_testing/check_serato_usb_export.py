@@ -27,8 +27,6 @@ from manual_testing.helpers.tracks import CHECKS_ARTIST, CHECKS_DIR, empty_dir, 
 
 TITLE = "Serato's USB export"
 FOLDER = CHECKS_DIR / "serato-export"
-# the crate Serato makes from the folder, in your library
-CRATE_PATH = Crate.DEFAULT_DIR / (FOLDER.name + Crate.EXTENSION)
 # each track's path in the folder, by its title
 TRACKS = {
     "Basic": "Basic.mp3",
@@ -36,6 +34,18 @@ TRACKS = {
     "Same name (folder B)": "Folder B/Same Name.mp3",
     "Café": "Folder A/Café.mp3",
 }
+# the crate Serato makes from the folder, in your library, and the subcrate it may make for each folder in it
+CRATE_PATHS = [
+    Crate.DEFAULT_DIR / (name + Crate.EXTENSION)
+    for name in (
+        FOLDER.name,
+        *{
+            f"{FOLDER.name}{Crate.SUBCRATE_SEPARATOR}{Path(relpath).parent}"
+            for relpath in TRACKS.values()
+            if "/" in relpath
+        },
+    )
+]
 
 
 def raw_version(file: Path) -> str:
@@ -113,5 +123,5 @@ def check():
 
 
 if __name__ == "__main__":
-    with reverting_library(created=[FOLDER, CRATE_PATH]):
+    with reverting_library(created=[FOLDER, *CRATE_PATHS]):
         run(check)
