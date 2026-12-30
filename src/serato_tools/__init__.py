@@ -19,6 +19,7 @@ from serato_tools.shared.serato_process import (
     check_serato_closed,
     serato_is_running,
 )
+from serato_tools.shared.track_colors import TrackColors
 from serato_tools.shared.track_tags import GeobKeys, MissingTagError, NoBeatgridError, NoCuesError, NoWaveformError
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.track import Track
@@ -53,6 +54,7 @@ __all__ = [
     "Track",
     "TrackAutotags",
     "TrackBeatgrid",
+    "TrackColors",
     "TrackCuesV1",
     "TrackCuesV2",
     "TrackGain",

@@ -1,5 +1,6 @@
 """A track file's Serato tags and ID3 text frames, read from one open file and saved in one write."""
 
+from serato_tools.shared.track_colors import TrackColors
 from serato_tools.shared.track_tags import ID3File, ID3FileOrPath, ID3FileTag, open_tagfile
 from serato_tools.track_autotags import TrackAutotags
 from serato_tools.track_beatgrid import TrackBeatgrid
@@ -91,13 +92,13 @@ class Track:
         return self._parsed(self._text_frames, "text_frames")
 
     def get_track_color(self) -> bytes | None:
-        """The track's color as the bytes of a `TrackCuesV2.TrackColors` value, or None if its tags have none yet.
+        """The track's color as the bytes of a `TrackColors` value, or None if its tags have none yet.
 
         Serato stores the color in `Serato Markers2`, so this is `cues_v2.get_track_color`.
         """
         return self.cues_v2.get_track_color()
 
-    def set_track_color(self, color: TrackCuesV2.TrackColors, delete_tags_v1: bool | None = None):
+    def set_track_color(self, color: TrackColors, delete_tags_v1: bool | None = None):
         """Sets the track's color in memory; call `save()` to write it to the file.
 
         Serato stores the color in `Serato Markers2`, so this is `cues_v2.set_track_color`: see it for a track whose

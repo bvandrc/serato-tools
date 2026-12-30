@@ -15,6 +15,11 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature (CLI):** `serato_database`, a command for `python -m serato_tools.database_v2`.
 
+### Track Colors
+
+- **[BREAKING]** `TrackCuesV2.TrackColors` is now `TrackColors`. **Upgrading:** `from serato_tools import TrackColors`.
+- **Feature:** `TrackColors.as_int` and `TrackColors.from_int` convert a color to and from the int the database stores.
+
 ## [7.1.0] - 2026-12-03
 
 ### General

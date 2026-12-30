@@ -14,6 +14,7 @@ from enum import Enum, unique
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
+from serato_tools.shared.track_colors import TrackColors
 from serato_tools.shared.track_tags import (
     GeobKeys,
     MissingTagError,
@@ -106,35 +107,6 @@ class TrackCuesV2(SeratoGeobTag):
         PINK = b"\xcc\x00\xcc"
         MAGENTA = b"\xcc\x00\x88"
         PINKRED = b"\xcc\x00\x44"
-
-    # the colors in Serato DJ Pro's track color picker, named for how they look there: the library column shows each
-    # one differently, e.g. WHITE as 333333 (see docs/colors.md)
-    @unique
-    class TrackColors(Enum):
-        """The track colors Serato stores, as the RGB bytes in the `ColorEntry`'s `color`."""
-
-        PINK = b"\xff\x99\xff"
-        DARKPINK = b"\xff\x99\xdd"
-        PINKRED = b"\xff\x99\xbb"
-        RED = b"\xff\x99\x99"
-        ORANGE = b"\xff\xbb\x99"
-        YELLOWORANGE = b"\xff\xdd\x99"
-        YELLOW = b"\xff\xff\x99"
-        LIMEGREEN1 = b"\xdd\xff\x99"
-        LIMEGREEN2 = b"\xbb\xff\x99"
-        LIMEGREEN3 = b"\x99\xff\x99"
-        LIMEGREEN4 = b"\x99\xff\xbb"
-        SEAFOAM = b"\x99\xff\xdd"
-        CYAN = b"\x99\xff\xff"
-        LIGHTBLUE = b"\x99\xdd\xff"
-        BLUE1 = b"\x99\xbb\xff"
-        BLUE2 = b"\x99\x99\xff"
-        PURPLE = b"\xbb\x99\xff"
-        MAGENTA = b"\xdd\x99\xff"
-        # also what Serato writes for a newly analyzed track
-        WHITE = b"\xff\xff\xff"
-        GREY = b"\xbb\xbb\xbb"
-        BLACK = b"\x99\x99\x99"
 
     def __init__(self, file_or_data: SeratoGeobTag.FileOrData):
         super().__init__(file_or_data)
@@ -539,7 +511,7 @@ class TrackCuesV2(SeratoGeobTag):
 
         Raises ValueError for a color that isn't one of `TrackColors`.
         """
-        return None if (color_bytes := self.get_track_color()) is None else TrackCuesV2.TrackColors(color_bytes).name
+        return None if (color_bytes := self.get_track_color()) is None else TrackColors(color_bytes).name
 
     def set_track_color(self, color: TrackColors, delete_tags_v1: bool | None = None):
         """Sets the track color in memory; call `save()` to write it to the file.
@@ -664,9 +636,9 @@ def main():
 
     if args.set_color:
         try:
-            color = TrackCuesV2.TrackColors[args.set_color.upper()]
+            color = TrackColors[args.set_color.upper()]
         except KeyError as exc:
-            valid = ", ".join(c.name for c in TrackCuesV2.TrackColors)
+            valid = ", ".join(c.name for c in TrackColors)
             raise ValueError(f"Invalid track color {args.set_color!r}, must be one of: {valid}") from exc
 
         tags.set_track_color(color)

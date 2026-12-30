@@ -11,15 +11,15 @@ from typing import TypedDict
 
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.shared.bin_file_base import DataTypeError, SeratoBinFile, expect_type
+from serato_tools.shared.track_colors import TrackColors
 from serato_tools.track import Track
-from serato_tools.track_cues_v2 import TrackCuesV2
 from serato_tools.track_text_frames import TrackTextFrames
 
 
 class DbTrackTags(TypedDict, total=False):
     """Values a track keeps both in its file's tags and in the library database; a key that's left out is unchanged."""
 
-    color: TrackCuesV2.TrackColors
+    color: TrackColors
     beatgrid_locked: bool
     title: str
     artist: str
@@ -41,51 +41,49 @@ class _DbTrackProp[T]:
     db_field: DatabaseV2.Fields
     # the type DbTrackTags gives the value
     value_type: type[T]
-    to_db_val: Callable[[T], SeratoBinFile.BasicValue]
     # sets the value in the track's tags
     write: Callable[[Track, T], None]
+    # converts the value to the one the database holds, if it isn't the same
+    to_db_val: Callable[[T], SeratoBinFile.BasicValue] | None = None
 
 
 def _text_frame_prop[T](
     field: TrackTextFrames.Fields,
     value_type: type[T],
-    to_db_val: Callable[[T], SeratoBinFile.BasicValue],
     to_frame_text: Callable[[T], str],
 ) -> _DbTrackProp[T]:
     # a value held in an ID3 text frame and in the database field of the same name, as TrackTextFrames.Fields names
     # them after DatabaseV2.Fields
     return _DbTrackProp(
-        DatabaseV2.Fields[field.name],
-        value_type,
-        to_db_val,
-        lambda track, value: track.text_frames.set(field, to_frame_text(value)),
+        db_field=DatabaseV2.Fields[field.name],
+        value_type=value_type,
+        write=lambda track, value: track.text_frames.set(field, to_frame_text(value)),
     )
 
 
 def _text_prop(field: TrackTextFrames.Fields) -> _DbTrackProp[str]:
     # the same text in the database and in the frame
-    return _text_frame_prop(field, str, lambda text: text, lambda text: text)
+    return _text_frame_prop(field, str, lambda text: text)
 
 
 def _int_prop(field: TrackTextFrames.Fields) -> _DbTrackProp[int]:
     # an int in the database, and its digits in the frame
-    return _text_frame_prop(field, int, lambda number: number, str)
+    return _text_frame_prop(field, int, str)
 
 
 # keyed by DbTrackTags' keys
 _DB_TRACK_PROPS: Mapping[str, _DbTrackProp] = {
     # the database holds the color as 0xRRGGBB, the same bytes as the tags hold, as an int
     "color": _DbTrackProp(
-        DatabaseV2.Fields.COLOR,
-        TrackCuesV2.TrackColors,
-        lambda color: int.from_bytes(color.value, "big"),
-        Track.set_track_color,
+        db_field=DatabaseV2.Fields.COLOR,
+        value_type=TrackColors,
+        write=Track.set_track_color,
+        to_db_val=lambda color: color.as_int,
     ),
     "beatgrid_locked": _DbTrackProp(
-        DatabaseV2.Fields.BEATGRID_LOCKED,
-        bool,
-        lambda locked: locked,
-        Track.set_beatgrid_locked,
+        db_field=DatabaseV2.Fields.BEATGRID_LOCKED,
+        value_type=bool,
+        write=Track.set_beatgrid_locked,
     ),
     "title": _text_prop(TrackTextFrames.Fields.TITLE),
     "artist": _text_prop(TrackTextFrames.Fields.ARTIST),
@@ -135,7 +133,7 @@ def to_db_values(tags: DbTrackTags) -> dict[DatabaseV2.Fields, SeratoBinFile.Bas
     """The database fields and values that hold `tags`.
 
     Raises DataTypeError for a value of the wrong type for its key, such as a color that isn't a
-    TrackCuesV2.TrackColors.
+    TrackColors.
     """
     _check_db_track_tags(tags)
     db_values: dict[DatabaseV2.Fields, SeratoBinFile.BasicValue] = {}
@@ -144,5 +142,6 @@ def to_db_values(tags: DbTrackTags) -> dict[DatabaseV2.Fields, SeratoBinFile.Bas
         # a bool is an int, but True isn't a track number
         if prop.value_type is int and isinstance(value, bool):
             raise DataTypeError(value, int, key)
-        db_values[prop.db_field] = prop.to_db_val(expect_type(value, prop.value_type, key))
+        checked = expect_type(value, prop.value_type, key)
+        db_values[prop.db_field] = checked if prop.to_db_val is None else prop.to_db_val(checked)
     return db_values
