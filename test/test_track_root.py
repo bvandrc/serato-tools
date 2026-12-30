@@ -9,8 +9,8 @@ from serato_tools.database_v2 import DatabaseV2
 from serato_tools.library import Library
 from serato_tools.utils.bin_file_base import DEFAULT_TRACK_ROOT, get_track_root
 
-from test.helpers.bin_files import TEST_DATABASE, LibraryFolders
-from test.helpers.files import copy_into, mock_files
+from test.helpers.bin_files import LibraryFolders, saved_track_paths
+from test.helpers.files import mock_files
 from test.helpers.platforms import POSIX_ONLY, WINDOWS_ONLY
 
 type AsMount = Callable[..., None]
@@ -22,19 +22,6 @@ def drive(tmp_path: Path) -> Path:
     drive = tmp_path.resolve() / "USB"
     mock_files({drive / "_Serato_" / Crate.LIB_DIR: [], drive / "Music": []})
     return drive
-
-
-@pytest.fixture
-def as_mount(monkeypatch: pytest.MonkeyPatch) -> AsMount:
-    """Makes os.path.ismount, which Path.is_mount calls, report only the mount points it's called with as mounted, for
-    the rest of the test.
-    """
-
-    def as_mount(*mount_points: Path):
-        mounted = {os.path.normcase(p) for p in mount_points}
-        monkeypatch.setattr(os.path, "ismount", lambda p: os.path.normcase(p) in mounted)
-
-    return as_mount
 
 
 @pytest.mark.parametrize(
@@ -123,25 +110,24 @@ def test_external_drive_paths(as_mount: AsMount, drive_root: str, track: str, se
 
 def test_external_drive_library_tracks(drive: Path, as_mount: AsMount):
     as_mount(drive)
-    serato_dir = drive / "_Serato_"
-    copy_into(serato_dir, TEST_DATABASE, DatabaseV2.FILENAME)
-    old, kept = mock_files({drive / "Music": ["Old.mp3", "Kept.mp3"]})
-    new = drive / "Music" / "New.mp3"
+    folders = LibraryFolders(drive / "_Serato_", drive / "Music")
+    old, kept = folders.make_track("Old.mp3"), folders.make_track("Kept.mp3")
+    new = folders.music_path("New.mp3")
 
-    crate = Crate.new(serato_dir / Crate.LIB_DIR / "USB.crate")
+    crate = drive_crate(folders.serato_dir)
     crate.add_tracks([old, kept])
     assert crate.get_track_relpaths() == ["Music/Old.mp3", "Music/Kept.mp3"], "stored relative to the drive"
     assert crate.get_track_abspaths() == [old, kept], "resolved from the drive"
     assert [t.track_root for t in crate.get_tracks()] == [drive, drive], "each track keeps its file's root"
     crate.save()
 
-    library = Library(serato_dir)
+    library = Library(folders.serato_dir)
     assert library.track_root == drive, "the library's root is its files'"
     library.rename_track_file(old, new)
-    assert Crate(crate.filepath).get_track_relpaths() == ["Music/New.mp3", "Music/Kept.mp3"], "renamed"
+    assert saved_track_paths(crate) == ["Music/New.mp3", "Music/Kept.mp3"], "renamed"
 
     library.remove_track_files([new], delete_files=True)
-    assert Crate(crate.filepath).get_track_relpaths() == ["Music/Kept.mp3"], "removed"
+    assert saved_track_paths(crate) == ["Music/Kept.mp3"], "removed"
     assert not new.exists(), "file deleted"
 
 
@@ -155,7 +141,7 @@ def test_external_drive_library_finds_orphaned_stems_files_on_its_drive(drive: P
 
 def test_external_drive_library_rejects_track_on_another_drive(drive: Path, as_mount: AsMount):
     as_mount(drive)
-    crate = Crate.new(drive / "_Serato_" / Crate.LIB_DIR / "USB.crate")
+    crate = drive_crate(drive / "_Serato_")
     other_drive_track = drive.parent / "Other" / "Music" / "Track.mp3"
     with pytest.raises(ValueError, match="isn't on the library's drive"):
         crate.add_tracks([other_drive_track])

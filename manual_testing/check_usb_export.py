@@ -27,14 +27,12 @@ from serato_tools.pref_files import CollapsedCrates, CrateOrder
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.usb_export import copy_crates_to_usb
 
+from manual_testing.helpers.drive import ask_for_drive, drive_files
 from manual_testing.helpers.prompts import Tree, print_summary, print_tree, run
-from manual_testing.helpers.tracks import CHECKS_ARTIST, CHECKS_DIR, empty_dir, make_track
+from manual_testing.helpers.tracks import CHECKS_ARTIST, CHECKS_DIR, empty_dir, make_track, shown
 from test.helpers.bin_files import LibraryFolders
 
 TITLE = "USB export"
-
-# what a blank drive may already hold, put there by the OS
-SYSTEM_ENTRIES = {"System Volume Information", "$RECYCLE.BIN", ".Spotlight-V100", ".fseventsd", ".Trashes", ".DS_Store"}
 
 
 class Folder(StrEnum):
@@ -173,22 +171,11 @@ def build_library(library_folders: LibraryFolders) -> list[Path]:
 
 def files_on_drive(drive: Path) -> list[str]:
     """Whether the drive holds the files expected, named exactly, and nothing else but what the OS puts there."""
-    found = {
-        path.relative_to(drive).as_posix()
-        for path in drive.rglob("*")
-        if path.is_file() and path.relative_to(drive).parts[0] not in SYSTEM_ENTRIES
-    }
+    found = set(drive_files(drive))
     missing, unexpected = sorted(EXPECTED_FILES - found), sorted(found - EXPECTED_FILES)
     if not (missing or unexpected):
         return [f"All {len(EXPECTED_FILES)} files expected, where expected, and no others"]
     return [*(f"Missing: {shown(path)}" for path in missing), *(f"Unexpected: {shown(path)}" for path in unexpected)]
-
-
-def shown(path: str) -> str:
-    """`path`, saying which normalization it's in if it has accents, as both forms print the same."""
-    if path.isascii():
-        return path
-    return f"{path} ({'NFC' if unicodedata.is_normalized('NFC', path) else 'NFD'})"
 
 
 def crate_tree() -> Tree:
@@ -220,19 +207,6 @@ def checklist() -> list[str]:
         "Every track loads and plays, and none shows as missing",
         "Each loaded track's first hot cue has the track's title as its name, so it's the right file",
     ]
-
-
-def ask_for_drive() -> Path:
-    """Asks for a blank drive's top-level folder until it's given one."""
-    while True:
-        # without the quotes a path copied from Explorer or Finder may have
-        drive = Path(input("\nThe blank drive's top-level folder, such as E:\\ or /Volumes/USB: ").strip().strip("'\""))
-        if not drive.is_dir():
-            print(f"Not a folder: {drive}")
-        elif other := sorted(p.name for p in drive.iterdir() if p.name not in SYSTEM_ENTRIES):
-            print(f"The drive isn't blank, it holds: {', '.join(other)}")
-        else:
-            return drive
 
 
 def check():
