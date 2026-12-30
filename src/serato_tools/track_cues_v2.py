@@ -108,10 +108,6 @@ class TrackCuesV2(SeratoGeobTag):
         MAGENTA = b"\xcc\x00\x88"
         PINKRED = b"\xcc\x00\x44"
 
-    # the track colors, kept here too, where they were before `serato_tools.shared.track_colors`
-    # TODO(breaking): remove here
-    TrackColors = TrackColors
-
     def __init__(self, file_or_data: SeratoGeobTag.FileOrData):
         super().__init__(file_or_data)
 
