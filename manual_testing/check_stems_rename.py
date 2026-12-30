@@ -27,8 +27,8 @@ from pathlib import Path
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
 from serato_tools.library import Library
-from serato_tools.utils.bin_file_base import SeratoBinFile
-from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR
+from serato_tools.shared.bin_file_base import SeratoBinFile
+from serato_tools.shared.serato_dir import DEFAULT_SERATO_DIR
 
 from manual_testing.helpers.library import reverting_library
 from manual_testing.helpers.prompts import ask, pause, print_summary, run

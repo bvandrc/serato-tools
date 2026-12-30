@@ -6,8 +6,8 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import ClassVar, Self
 
+from serato_tools.shared.bin_file_base import SeratoBinFile
 from serato_tools.utils import StrPath
-from serato_tools.utils.bin_file_base import SeratoBinFile
 from serato_tools.utils.files import path_match_key
 
 

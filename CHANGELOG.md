@@ -2,6 +2,18 @@
 
 Each release groups its changes by the part of the package they're in. Within each part, the most significant changes come first, and each **[BREAKING]** one says how to upgrade past it.
 
+## [8.0.0] - TODO
+
+### General
+
+- **[BREAKING]** The Serato-specific code in `serato_tools.utils` moves to `serato_tools.shared`, and is now internal.
+  - **Upgrading:** Import it from `serato_tools` (`from serato_tools import allow_serato_running`), or from `serato_tools.shared` if it isn't exported.
+- **Feature:** Import the main library classes and functions from `serato_tools` itself (`from serato_tools import Library, Crate`).
+
+### Database / Crates
+
+- **Feature (CLI):** `serato_database`, a command for `python -m serato_tools.database_v2`.
+
 ## [7.1.0] - 2026-12-03
 
 ### General
@@ -889,6 +901,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 - **Feature:** First release on PyPI, for changing Serato's library database and track metadata.
 
+[8.0.0]: https://github.com/bvandrc/serato-tools/compare/v7.1.0...v8.0.0
 [7.1.0]: https://github.com/bvandrc/serato-tools/compare/v7.0.0...v7.1.0
 [7.0.0]: https://github.com/bvandrc/serato-tools/compare/v6.6.0...v7.0.0
 [6.6.0]: https://github.com/bvandrc/serato-tools/compare/v6.5.0...v6.6.0

@@ -14,18 +14,18 @@ from typing import TYPE_CHECKING, Unpack
 
 from serato_tools.crate import Crate
 from serato_tools.database_v2 import DatabaseV2
-from serato_tools.smart_crate import SmartCrate
-from serato_tools.utils import StrPath, logger, path_keys
-from serato_tools.utils.bin_file_base import SeratoBinFile, get_track_root
-from serato_tools.utils.crate_base import CrateBase
-from serato_tools.utils.files import path_match_key
-from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR, find_serato_dir
+from serato_tools.shared.bin_file_base import SeratoBinFile, get_track_root
+from serato_tools.shared.crate_base import CrateBase
+from serato_tools.shared.serato_dir import DEFAULT_SERATO_DIR, find_serato_dir
 
 # _serato_checked_once is internal to the package: only Library uses it
-from serato_tools.utils.serato_process import (
+from serato_tools.shared.serato_process import (
     _serato_checked_once,  # pyright: ignore[reportPrivateUsage]
     check_serato_closed,
 )
+from serato_tools.smart_crate import SmartCrate
+from serato_tools.utils import StrPath, logger, path_keys
+from serato_tools.utils.files import path_match_key
 
 if TYPE_CHECKING:
     from serato_tools.db_track_props import DbTrackTags
@@ -128,7 +128,7 @@ class Library:
 
     Serato saves its library when it closes, over any change saved while it was open. So while it's open, loading a file
     warns, `save()` skips each file with a warning, keeping its changes, and the methods that rename, delete, or tag
-    track files raise `SeratoRunningError` before changing anything (see `serato_tools.utils.serato_process` to go ahead
+    track files raise `SeratoRunningError` before changing anything (see `serato_tools.shared.serato_process` to go ahead
     anyway).
     """
 

@@ -5,9 +5,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar
 
+from serato_tools.shared.bin_file_base import SeratoBinFile
+from serato_tools.shared.serato_dir import DEFAULT_SERATO_DIR
 from serato_tools.utils import StrPath
-from serato_tools.utils.bin_file_base import SeratoBinFile
-from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR
 
 
 class DatabaseV2(SeratoBinFile):
@@ -56,8 +56,9 @@ class DatabaseV2(SeratoBinFile):
         return self.modify_tracks(set_unanalyzed, files=filepaths)
 
 
-if __name__ == "__main__":
-    # ruff: disable[T201]
+def main():
+    """The `serato_database` CLI: prints the database, lists its corrupt tracks, or finds tracks whose files are missing."""
+    # ruff: disable[PLC0415, T201]
     from serato_tools.utils.cli import ArgumentParser
 
     @dataclass
@@ -82,4 +83,8 @@ if __name__ == "__main__":
             print(f"{path}: {reason}")
     else:
         print(db)
-    # ruff: enable[T201]
+    # ruff: enable[PLC0415, T201]
+
+
+if __name__ == "__main__":
+    main()
