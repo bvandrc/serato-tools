@@ -52,7 +52,7 @@ The new version's installer or first launch may change the library, so do all of
 
 ### Findings
 
-_Not started._
+_Not started. To do: work through the checklist above, and record what it finds here._
 
 ## 2. First launch
 
@@ -67,7 +67,7 @@ _Not started._
 
 ### Findings
 
-_Not started._
+_Not started. To do: work through the checklist above, and record what it finds here._
 
 ## 3. Track tags
 
@@ -87,7 +87,7 @@ Never load a track from the backup, whose copies are the old version's tags to c
 
 ### Findings
 
-_Not started._
+_Not started. To do: work through the checklist above, and record what it finds here._
 
 ## 4. Database and crates
 
@@ -106,7 +106,7 @@ For the database, crates, and smart crates (bypass the version check in a scratc
 
 ### Findings
 
-_Not started._
+_Not started. To do: work through the checklist above, and record what it finds here._
 
 ## 5. Stems
 
@@ -118,7 +118,7 @@ _Not started._
 
 ### Findings
 
-_Not started._
+_Not started. To do: work through the checklist above, and record what it finds here._
 
 ## 6. Other library files
 
@@ -130,7 +130,7 @@ _Not started._
 
 ### Findings
 
-_Not started._
+_Not started. To do: work through the checklist above, and record what it finds here._
 
 ## 7. USB exports
 
@@ -142,7 +142,7 @@ _Not started._
 
 ### Findings
 
-_Not started._
+_Not started. To do: work through the checklist above, and record what it finds here._
 
 ## 8. Going back (optional)
 
@@ -152,7 +152,7 @@ _Not started._
 
 ### Findings
 
-_Not started._
+_Not started. To do: work through the checklist above, and record what it finds here._
 
 ## 9. Wrapping up
 
@@ -165,4 +165,4 @@ _Not started._
 
 ### Findings
 
-_Not started._
+_Not started. To do: work through the checklist above, and record what it finds here._
