@@ -7,8 +7,9 @@ makes a crate of them itself:
 - Removed, file kept: removed from the library by `remove_track_files`, with `delete_files=False`.
 - Removed, file deleted: removed by `remove_track_files`, with `delete_files=True`.
 
-Serato adds them itself, as it does tracks you add, so the database and the crate start as Serato writes them. The check
-stops before changing anything unless the database and the crate Serato saved list all 4.
+Serato itself has to add them: Serato 4 doesn't write `database V2` after importing a crate made elsewhere, so a crate
+the check made would leave the tracks out of it, where `Library`'s methods look for them. The check stops before
+changing anything unless the database and the crate Serato saved list all 4.
 
 You say what Serato shows for each, then the check lists the tracks in the database and the crate Serato saves.
 
@@ -91,7 +92,7 @@ def check():
     wait_for_serato(running=True)
     pause(
         f"In Serato, drag the folder {FOLDER} onto the crate list, on the left, which adds its 4 tracks to the library"
-        f" and makes a crate of them, '{CRATE_NAME}'."
+        f" and makes a crate of them, '{CRATE_NAME}'. Wait a few seconds for Serato 4 to save the library."
     )
     wait_for_serato(running=False)
     if not CRATE_PATH.exists():
