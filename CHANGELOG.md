@@ -2,7 +2,7 @@
 
 Each release groups its changes by the part of the package they're in. Within each part, the most significant changes come first, and each **[BREAKING]** one says how to upgrade past it.
 
-## [8.0.0] - TODO
+## [8.0.0] - 2027-01-01
 
 **Support for Serato DJ Pro 4**
 

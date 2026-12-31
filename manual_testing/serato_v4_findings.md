@@ -314,11 +314,18 @@ For the database, crates, and smart crates (bypass the version check in a scratc
 
 ### Checklist
 
-- [ ] **Both versions' files:** keep supporting the old version's: add what the new one adds, and where a bin file (database or crate) differs more, branch on its version (`vrsn`).
-- [ ] **Fixtures:** add the new files as fixtures with round-trip tests, then add their versions to `TESTED_VERSIONS` or `VERSION`.
-- [ ] **Docs:** update `docs/`, the README, `CLAUDE.md`, and `CHANGELOG.md`.
-- [ ] **This template:** add any step that would have found something sooner.
+- [x] **Both versions' files:** keep supporting the old version's: add what the new one adds, and where a bin file (database or crate) differs more, branch on its version (`vrsn`).
+- [x] **Fixtures:** add the new files as fixtures with round-trip tests, then add their versions to `TESTED_VERSIONS` or `VERSION`.
+- [x] **Docs:** update `docs/`, the README, `CLAUDE.md`, and `CHANGELOG.md`.
+- [x] **This template:** add any step that would have found something sooner.
 
 ### Findings
 
-_Not started._
+- **Both versions' files:** `database V2`, the crates, and the pref files kept the version Serato 3 wrote, so serato-tools reads and writes them as before. Of the tags, only `Serato Markers2` changed, in its base64 form alone (step 3): `TrackCuesV2` reads both forms, and writes Serato 3's, which both read. Serato 4's SQLite library is new, and `SqliteLibrary` reads it.
+  - ✅ **Action:** done in steps 2 and 3.
+- **Fixtures:** Serato 4's `Serato Markers2` tags of each padding length (step 3), and its SQLite library's schema (step 2). No version was added to `TESTED_VERSIONS` or `VERSION`, as none changed.
+  - ✅ **Action:** done in steps 2 and 3.
+- **Docs:** `docs/serato_markers2.md` described only Serato 3's form. The README, `CLAUDE.md`, `CHANGELOG.md`, and `docs/stems.md` were updated in their steps.
+  - ✅ **Action:** `docs/serato_markers2.md` describes Serato 4's form too.
+- **This template:**
+  - ✅ **Action:** step 4 asks about streaming tracks, which neither version's investigation had covered until step 4 here. Step 7 runs `check_serato_usb_export` and `check_usb_reexport`, added in step 7.
