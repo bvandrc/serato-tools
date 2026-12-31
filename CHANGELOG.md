@@ -6,6 +6,8 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 **Support for Serato DJ Pro 4**
 
+serato-tools needs few changes to work with Serato 4, so this release is mainly new features, and warnings that say when the installed Serato saves its library. Serato 4 now keeps its library in a SQLite database, but whenever `database V2` or the crates have changed since it last wrote them, it imports them on opening. It still writes them too, and their format hasn't changed: the same version, with few changes. So serato-tools' changes to them still reach Serato 4. Changing the SQLite library directly will come later. See [what Serato 4 changes](https://github.com/bvandrc/serato-tools/blob/main/manual_testing/serato_v4_findings.md).
+
 ### SQLite Library
 
 - **Feature:** `SqliteLibrary` (`serato_tools.sqlite_library`) — reads Serato 4's library database, `master.sqlite`: its tracks, with every column (including the rating, which only it holds), and its crates and smart crates, in sidebar order, with their tracks.
