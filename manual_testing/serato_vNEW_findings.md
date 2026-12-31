@@ -9,7 +9,7 @@ check off its checklist, and record what it finds under its Findings, in a PR in
 
 What Serato DJ NEW changes from OLD. Each step's checklist says what to do and look for, including the manual checks (see [README.md](README.md)) that belong to it, whose results also go in [results.md](results.md).
 
-Each finding has an action:
+Each finding has an action, left out if it's none and needs no explaining:
 
 - ➖ none
 - 🟥 must do (something breaks without it)

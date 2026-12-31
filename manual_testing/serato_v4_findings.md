@@ -2,7 +2,7 @@
 
 What Serato DJ 4 changes from 3, following [the template](serato_vNEW_findings.md). Each step's checklist says what to do and look for, including the manual checks (see [README.md](README.md)) that belong to it, whose results also go in [results.md](results.md).
 
-Each finding has an action:
+Each finding has an action, left out if it's none and needs no explaining:
 
 - ➖ none
 - 🟥 must do (something breaks without it)
@@ -63,7 +63,6 @@ Serato 4 keeps its library in SQLite, and writes `database V2` and the crates fr
     - ⏸️ **Action:** change a track's value both in `database V2` and in `root.sqlite` (raising its revision), differently, and see which Serato 4 shows on opening: the `database V2` import's or the SQLite library's.
     - ⏸️ **Action:** change a value `database V2` also holds (such as the grouping) only in `root.sqlite`, and see whether Serato 4 shows it, and exports it to `database V2`.
 - **Prompts:** none: it didn't ask to convert or back up the library.
-  - ➖ **Action:** none.
 - **Install:** the same path and process name, `C:\Program Files\Serato\Serato DJ Pro\Serato DJ Pro.exe`, now 4.0.10.213, and `serato_is_running()` finds it. It also runs a new helper process, `serato_library_ipc_lock_tool.exe`, beside it, which `serato_is_running()` doesn't look for, but which exits with it.
   - ➖ **Action:** none: `serato_is_running()` needs no change.
   - **Installing 4 replaced 3**, so only one Serato DJ Pro is installed. Side by side, `get_running_seratos()` couldn't tell which is open, since Windows names only the app, as its docstring says.
@@ -95,7 +94,6 @@ Serato 4 keeps its library in SQLite, and writes `database V2` and the crates fr
 - **`neworder.pref`:** the Stems crate's line was removed. Serato never went by it, always showing the Stems crate above the others.
   - ✅ **Action:** `CrateOrder`'s docstring now says Serato 3 lists the Stems crate and Serato 4 leaves it out.
 - **Settings:** the license files and `user_tokens.json` changed, and the QML cache, as expected.
-  - ➖ **Action:** none.
 
 ## 3. Track tags
 
