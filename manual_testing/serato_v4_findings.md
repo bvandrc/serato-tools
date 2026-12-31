@@ -204,6 +204,19 @@ For the database, crates, and smart crates (bypass the version check in a scratc
   - **`SqliteLibrary`** reads them with the rest, but a streaming track's `abspath` joined the drive's root to its `streaming://` path, which is no file.
   - ✅ **Action:** `SqliteTrack.is_streaming` says whether a track is a streaming one, and its `abspath` raises for one.
   - ⏸️ **Action:** the rest, on Serato 3 too, which was never checked: [#386](https://github.com/bvandrc/serato-tools/issues/386).
+- **Rating:** new in Serato 4 ([serato_release_notes.md](../docs/serato_release_notes.md)'s 4.0.0), with a Rating column. Serato 4 keeps it in two places, and not in `database V2`, which has no field for it:
+  - the MP3's `POPM` frame, and the SQLite library's `asset.rating` column, each value written up in [rating.md](../docs/rating.md), with how Serato reads other apps' values.
+    - ⏸️ **Action:** `TrackRating` reads only Serato's own frame. Which wins when a file has both, and whether Serato reads other apps' ratings: [#367](https://github.com/bvandrc/serato-tools/issues/367).
+  - ✅ **Action:** `TrackRating` (`track_rating.py`), a tag class of its own since `POPM` isn't a text frame, reads the rating as Serato shows it and sets it, writing Serato's own 5 values. `Track.rating` parses it with the other tags. `SqliteLibrary` reads Serato 4's (`SqliteTrack.Fields.RATING`).
+  - **Set in SQLite:** a track's rating and emoji set in `root.sqlite` with Serato closed, with the track's and database's `revision` raised, showed in Serato 4 at once, without loading the track, and it synced them into `master.sqlite`.
+  - ⏸️ **Action:** with no `database V2` field, Serato 4 shows a rating set in the file only once the track is loaded. Writing `root.sqlite` too, as above, would show it at once: [#369](https://github.com/bvandrc/serato-tools/issues/369), with the `feat/serato-v4-rating-sqlite` branch's start on it.
+  - ⏸️ **Action:** find where Serato 4 keeps the rating and emoji in each other file type, since only an MP3 was tested: noted on [#69](https://github.com/bvandrc/serato-tools/issues/69), which adds support for them.
+- **Rating emoji:** a track's rating can be shown with an emoji other than a star, chosen per track. Setting 😀 on a 3-star track wrote it to the MP3 and the SQLite library, keeping `POPM` as it was, and nothing to `database V2` or the crates, which weren't exported ([rating.md](../docs/rating.md#the-emoji)). One set by another tool showed: 🔥 as 3 fire emojis.
+  - ✅ **Action:** `TrackRating` reads and sets it too (`emoji`). `SqliteLibrary` reads Serato 4's (`SqliteTrack.Fields.RATING_EMOJI`).
+- **Other new features** ([serato_release_notes.md](../docs/serato_release_notes.md)'s 4.0.0) that may be saved, but weren't used to see where:
+  - **Crate Color:** likely the SQLite library's `container.color` column.
+  - **Crate Sort** and **Favorite Crates:** not known.
+  - 🔲 **Action:** use each once, and see where Serato 4 saves it, and whether the crate files or `neworder.pref` change.
 
 ## 5. Stems
 
