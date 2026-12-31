@@ -5,8 +5,6 @@ less: a track's rating and rating emoji, for one, are only here. This reads it a
 """
 
 import json
-import os
-import platform
 import sqlite3
 from contextlib import closing
 from dataclasses import dataclass, field
@@ -16,19 +14,9 @@ from typing import overload
 
 from serato_tools.crate import Crate
 from serato_tools.shared.bin_file_base import DEFAULT_TRACK_ROOT, expect_type
+from serato_tools.shared.serato_dir import get_settings_dir
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.utils import StrPath
-
-
-def _default_file() -> Path:
-    """Where Serato keeps `master.sqlite`: in its settings folder, `%LOCALAPPDATA%\\Serato` on Windows and
-    `~/Library/Application Support/Serato` on macOS."""
-    if platform.system() == "Windows":
-        settings_dir = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
-    else:
-        settings_dir = Path.home() / "Library" / "Application Support"
-    return settings_dir / "Serato" / "Library" / "master.sqlite"
-
 
 # how a value is stored in SQLite
 type SqliteValue = str | int | float | bytes | None
@@ -163,7 +151,7 @@ class SqliteLibrary:
     Serato changes it as it's used.
     """
 
-    DEFAULT_FILE = _default_file()
+    DEFAULT_FILE = get_settings_dir() / "Library" / "master.sqlite"
     """The library on this computer."""
     TESTED_VERSIONS = frozenset({202})
     """The database's schema versions (`PRAGMA user_version`) it's been checked against."""

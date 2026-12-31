@@ -1,8 +1,10 @@
+import platform
 from pathlib import Path
 
 import pytest
 
 from serato_tools import containing_serato_dir, find_serato_dir
+from serato_tools.shared.serato_dir import get_settings_dir
 
 from test.helpers.files import mock_files
 
@@ -51,3 +53,24 @@ def test_containing_serato_dir_finds_the_library_folder(tmp_path: Path, path: st
 )
 def test_containing_serato_dir_is_none_outside_a_library(tmp_path: Path, path: str):
     assert containing_serato_dir(tmp_path / path) is None
+
+
+@pytest.mark.parametrize(
+    "system, local_app_data, expected",
+    [
+        pytest.param("Windows", "Local", "Local/Serato", id="Windows"),
+        pytest.param("Windows", None, "home/AppData/Local/Serato", id="Windows, without LOCALAPPDATA"),
+        pytest.param("Darwin", None, "home/Library/Application Support/Serato", id="macOS"),
+    ],
+)
+def test_settings_dir_is_the_oss_app_data_folder(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, system: str, local_app_data: str | None, expected: str
+):
+    monkeypatch.setattr(platform, "system", lambda: system)
+    # the home folder's variable on POSIX, and on Windows
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path / "home"))
+    monkeypatch.delenv("LOCALAPPDATA", raising=False)
+    if local_app_data:
+        monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / local_app_data))
+    assert get_settings_dir() == tmp_path / expected
