@@ -37,18 +37,7 @@ The new version's installer or first launch may change the library, so do all of
 - [ ] **Baseline:** record the Serato version, OS, install path, and process name above.
 - [ ] **Manual checks:** make sure every check's result in [results.md](results.md) is up to date on the old version, to compare the new one's with.
 - [ ] **Every tag on one track:** make sure some MP3 in your library has hot cues, saved loops, a flip, BPM lock, a track color, an edited beatgrid, analysis, a comment, and a key, adding any that none has in Serato, where you can (a flip needs Serato's Flip expansion).
-- [ ] **Backup:** run `python -m manual_testing.backup_serato v<old major>`, which closes Serato and copies into `~/serato-backups/v<old major>/`:
-  - `~/Music/_Serato_`;
-  - each external drive's `_Serato_`;
-  - Serato's settings folders: `%LOCALAPPDATA%\Serato` and `%APPDATA%\Serato` on Windows, `~/Library/Application Support/Serato` on macOS;
-  - test tracks:
-    - the 5 MP3s with the most kinds of tag;
-    - a copy of the first without Serato's tags, as if never analyzed;
-    - a track with stems, beside its stems files;
-    - `sources.json`, each copy's original path in the library;
-  - `snapshot.json`: every file's size and hash.
-
-  Serato looks for `_Serato_` only in the music folder and at a drive's root, so it won't find the copies there, and they keep the name `_Serato_`, which serato-tools uses to find a library's track paths. The script says which tags each MP3 is missing, if any. Restoring this backup, with the new version's own library moved aside, has it convert the library again, as on its first launch.
+- [ ] **Backup:** run `python -m manual_testing.backup_serato v<old major>`, which closes Serato and copies its library, its settings, and a set of test tracks into `~/serato-backups/v<old major>/` ([backup_serato.py](backup_serato.py)'s docstring lists each). It says which tags each test track is missing, if any. Restoring this backup, with the new version's own library moved aside, has it convert the library again, as on its first launch.
 
 ### Findings
 
