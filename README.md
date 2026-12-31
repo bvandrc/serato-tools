@@ -22,6 +22,7 @@
   - [Analyzing and setting a dynamic beatgrid](#analyzing-and-setting-a-dynamic-beatgrid)
   - [Changing several of a track's tags at once](#changing-several-of-a-tracks-tags-at-once)
   - [Setting track color](#setting-track-color)
+  - [Setting a track's rating](#setting-a-tracks-rating)
   - [Snapping cue positions to the beatgrid](#snapping-cue-positions-to-the-beatgrid)
   - [Modifying track metadata / hot cues](#modifying-track-metadata--hot-cues)
   - [Listing available crates or smart crates](#listing-available-crates-or-smart-crates)
@@ -230,7 +231,7 @@ track.gain.set(gain=-2.5)
 track.save()  # one write
 ```
 
-Its tags are `cues_v2`, `cues_v1`, `beatgrid`, `autotags`, `waveform`, `gain`, and `text_frames`: the same classes as below, so use their own methods to change them, and `Track.save()` rather than theirs. Each is parsed unless you pass it `False`, except `waveform`, which you pass `True` to parse; a tag that isn't parsed isn't saved either:
+Its tags are `cues_v2`, `cues_v1`, `beatgrid`, `autotags`, `waveform`, `gain`, `rating`, and `text_frames`: the same classes as below, so use their own methods to change them, and `Track.save()` rather than theirs. Each is parsed unless you pass it `False`, except `waveform`, which you pass `True` to parse; a tag that isn't parsed isn't saved either:
 
 ```python
 track = Track("/Users/Username/Music/Dubstep/Raaket - ILL.mp3", cues_v1=False, beatgrid=False, waveform=True)
@@ -274,6 +275,22 @@ Only ID3 files (.mp3, .aiff, .aif) are currently supported.
 Inside a `library.batch()` (see [above](#renaming-or-removing-track-files-across-the-library)), the database is written when the batch ends, along with any renames or removals in it, rather than once per call.
 
 Avoid `Track.set_track_color` / `set_beatgrid_locked` (or `TrackCuesV2`'s), or `DatabaseV2.modify` on the `COLOR` / `BEATGRID_LOCKED` fields, on their own, since each changes only one of the two.
+
+### Setting a track's rating
+
+Serato 4 rates tracks from 1 to 5 stars, and can show a track's rating with an emoji other than a star. `TrackRating` sets both in the track file, which Serato reads when the track is loaded, so it shows a rating set here only then. Close Serato first.
+
+```python
+from serato_tools import TrackRating
+
+rating = TrackRating("/Users/Username/Music/Dubstep/Raaket - ILL.mp3")
+rating.stars  # 0 to 5, 0 if the track has no rating
+rating.stars = 4  # 0 clears it
+rating.emoji = "🔥"  # "" shows the star again
+rating.save()
+```
+
+Only ID3 files (.mp3, .aiff, .aif) are currently supported.
 
 ### Snapping cue positions to the beatgrid
 
@@ -492,7 +509,7 @@ Original writeup on Serato GEOB tag discoveries: [blog post](https://homepage.ru
 
 What's still unknown in these formats — including the rare, mostly undecoded `Serato Offsets_` tag — is collected in [`docs/mysteries.md`](https://github.com/bvandrc/serato-tools/blob/main/docs/mysteries.md).
 
-The different file/tag formats that Serato uses to store the information are documented in [`docs/fileformats.md`](https://github.com/bvandrc/serato-tools/blob/main/docs/fileformats.md), and how Serato keeps the rest in [`docs/serato_4_library.md`](https://github.com/bvandrc/serato-tools/blob/main/docs/serato_4_library.md) (Serato 4's library database) and [`docs/stems.md`](https://github.com/bvandrc/serato-tools/blob/main/docs/stems.md). A script to dump the tag data can be found at [`track_tagdump.py`](https://github.com/bvandrc/serato-tools/blob/main/src/serato_tools/track_tagdump.py).
+The different file/tag formats that Serato uses to store the information are documented in [`docs/fileformats.md`](https://github.com/bvandrc/serato-tools/blob/main/docs/fileformats.md), and how Serato keeps the rest in [`docs/serato_4_library.md`](https://github.com/bvandrc/serato-tools/blob/main/docs/serato_4_library.md) (Serato 4's library database), [`docs/rating.md`](https://github.com/bvandrc/serato-tools/blob/main/docs/rating.md), and [`docs/stems.md`](https://github.com/bvandrc/serato-tools/blob/main/docs/stems.md). A script to dump the tag data can be found at [`track_tagdump.py`](https://github.com/bvandrc/serato-tools/blob/main/src/serato_tools/track_tagdump.py).
 
 # Sources
 

@@ -37,6 +37,11 @@ serato-tools needs few changes to work with Serato 4, so this release is mainly 
 - **[BREAKING]** `TrackCuesV2.TrackColors` is now `TrackColors`. **Upgrading:** `from serato_tools import TrackColors`.
 - **Feature:** `TrackColors.as_int` and `TrackColors.from_int` convert a color to and from the int the database and the SQLite library store.
 
+### Track Rating
+
+- **Feature:** `TrackRating` and `Track.rating` read and set a track's Serato 4 rating (0 to 5 stars) and rating emoji in the file's tags.
+  - Serato shows a rating set this way only once the track is loaded ([#369](https://github.com/bvandrc/serato-tools/issues/369)).
+
 ### Track Text Frames
 
 - **Feature:** `TrackTextFrames.Fields.LENGTH`, the track's length in ms (`TLEN`), which Serato 4 writes. It's read-only.
