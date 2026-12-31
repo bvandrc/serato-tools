@@ -89,10 +89,12 @@ def test_reads_the_library_as_it_was_when_serato_saves_meanwhile(master: MasterS
     assert [crate.track_paths for crate in library.crates] == [["Music/a.mp3"]]
 
 
-def test_refuses_an_untested_version(tmp_path: Path):
-    file = MasterSqlite(tmp_path / "master.sqlite", version=203).save()
-    with pytest.raises(ValueError, match="untested library database version 203"):
-        SqliteLibrary(file)
+def test_warns_for_an_untested_version_and_reads_it(tmp_path: Path):
+    master = MasterSqlite(tmp_path / "master.sqlite", version=203)
+    master.add_track("Music/a.mp3")
+    with pytest.warns(UserWarning, match="untested library database version 203"):
+        library = SqliteLibrary(master.save())
+    assert [track.path for track in library.tracks] == ["Music/a.mp3"]
 
 
 def test_raises_for_a_missing_database(tmp_path: Path):

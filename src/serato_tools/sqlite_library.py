@@ -17,6 +17,7 @@ from serato_tools.shared.bin_file_base import DEFAULT_TRACK_ROOT, expect_type
 from serato_tools.shared.serato_dir import get_settings_dir
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.utils import StrPath
+from serato_tools.utils.warn import warn_caller
 
 # how a value is stored in SQLite
 type SqliteValue = str | int | float | bytes | None
@@ -180,7 +181,8 @@ class SqliteLibrary:
     def __init__(self, file: StrPath | None = None):
         """Reads the library database at `file`, this computer's by default.
 
-        Raises FileNotFoundError if it doesn't exist, and ValueError for a schema version not in `TESTED_VERSIONS`.
+        Raises FileNotFoundError if it doesn't exist. Warns for a schema version not in `TESTED_VERSIONS`, which it still
+        reads, though some of it may be wrong, or raise sqlite3.OperationalError for a column or table it doesn't have.
         """
         self._filepath = Path(file) if file else self.DEFAULT_FILE
         if not self._filepath.is_file():
@@ -192,7 +194,11 @@ class SqliteLibrary:
             connection.execute("BEGIN")
             version = connection.execute("PRAGMA user_version").fetchone()[0]
             if version not in self.TESTED_VERSIONS:
-                raise ValueError(f"untested library database version {version}: {self._filepath}")
+                # not an error, as it is for the files the package writes: nothing read here is written back
+                warn_caller(
+                    f"untested library database version {version}, so what's read from it may be wrong: {self._filepath}."
+                    " Please open an issue at https://github.com/bvandrc/serato-tools/issues so it can be tested."
+                )
             self._read(connection)
 
     @property
