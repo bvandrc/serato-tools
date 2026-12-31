@@ -206,7 +206,10 @@ For the database, crates, and smart crates (bypass the version check in a scratc
   - ✅ **Action:** `CLAUDE.md` says how each version treats them.
   - ➖ **Action:** none in the code: serato-tools already matches paths ignoring case and normalization, as Serato 4 now does for case.
 - **Streaming tracks:** Serato 4 can add streaming tracks (Spotify, Beatport, Beatsource, TIDAL, ...) to crates, and keeps their cues, loops, and beatgrid with no file ([serato_release_notes.md](../docs/serato_release_notes.md)'s 4.0.0, 4.0.4, and 4.0.5).
-  - 🔲 **Action:** add some to a crate, set a cue, and find where Serato 4 keeps them: `database V2` and the crate file (and how their paths look), the SQLite library only, or both. Then check that serato-tools' crate, database, and USB export code doesn't break on them, or treat them as missing files.
+  - **Where:** only in the SQLite library. Four Spotify tracks added to a crate, one with hot cues set, were in `master.sqlite` as `asset` rows with a `portable_id` of `streaming://spotify/<track id>` and a `third_party_type` of 7, on a location of their own. Serato 4 left them out of the crate file and `database V2` it exported, which list only the crate's local tracks, so serato-tools' database, crate, and USB export code never sees them. Both still loaded and saved back byte for byte.
+  - **`SqliteLibrary`** reads them with the rest, but a streaming track's `abspath` joined the drive's root to its `streaming://` path, which is no file.
+  - ✅ **Action:** `SqliteTrack.is_streaming` says whether a track is a streaming one, and its `abspath` raises for one.
+  - ⏸️ **Action:** the rest, on Serato 3 too, which was never checked: [#386](https://github.com/bvandrc/serato-tools/issues/386).
 
 ## 5. Stems
 

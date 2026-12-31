@@ -93,6 +93,7 @@ For the database, crates, and smart crates (bypass the version check in a scratc
 - [ ] **Changes made while it's open:** made by serato-tools (inside `allow_serato_running()`), does the new version show them, and when does it write over them? serato-tools' messages say when Serato saves.
 - [ ] **`check_library_changes` manual script:** whether the new version shows the changes `Library` makes with it closed (`set_db_track_tags` with each kind of value, `rename_track_file`, and `remove_track_files`, keeping and deleting the file), with no track left missing or listed twice, and keeps them in the database and crate it saves.
 - [ ] **`check_path_spellings` manual script:** what it does with a track listed under more than one spelling of its path.
+- [ ] **Streaming tracks:** add some to a crate and set a cue. Where does the new version keep them (`database V2` and the crate file, and how their paths look, or only elsewhere), and does serato-tools' database, crate, and USB export code load them, or treat them as missing files?
 - [ ] **New features:** use each one listed in step 1 once. Where does the new version save it: the track's tags, `database V2`, a crate, or somewhere new? Should serato-tools read or write it?
 
 ### Findings
