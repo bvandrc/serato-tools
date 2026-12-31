@@ -29,7 +29,7 @@ from mutagen.mp3 import MP3
 
 from serato_tools import DEFAULT_SERATO_DIR, SERATO_DIR_NAME, GeobKeys, Library, Track, TrackColors, TrackGain
 from serato_tools.shared.serato_dir import get_settings_dir
-from serato_tools.shared.track_tags import del_tag, get_geob
+from serato_tools.shared.track_tags import ANALYSIS_FLAGS_KEY, del_tag, get_geob
 from serato_tools.utils.cli import ArgumentParser
 
 from manual_testing.helpers.prompts import print_summary, run
@@ -121,7 +121,8 @@ def find_stems_track(library: Library, track_paths: list[Path]) -> tuple[Path, l
 
 
 def make_never_analyzed(source: Path, dest: Path):
-    """A copy of `source` at `dest` without any of Serato's GEOB tags or its gain, as a track Serato never analyzed."""
+    """A copy of `source` at `dest` without any of Serato's GEOB tags, its gain, or its analysis flags, as a track Serato
+    never analyzed."""
     shutil.copyfile(source, dest)
     tagfile = MP3(dest)
     assert tagfile.tags is not None, f"no ID3 tags: {dest}"
@@ -129,6 +130,7 @@ def make_never_analyzed(source: Path, dest: Path):
     for key in [key for key in tagfile.tags if key.startswith("GEOB:Serato ")]:
         del_tag(tagfile, key)
     del_tag(tagfile, TrackGain.RVA2_KEY)
+    del_tag(tagfile, ANALYSIS_FLAGS_KEY)
     tagfile.save()
 
 
