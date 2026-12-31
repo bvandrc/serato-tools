@@ -10,7 +10,7 @@ Run from the repo root: `python -m manual_testing.check_pref_files`.
 import difflib
 from pathlib import Path
 
-from serato_tools import CollapsedCrates, CrateOrder, Library, split_crate_name
+from serato_tools import CollapsedCrates, CrateOrder, Library, get_installed_seratos, split_crate_name
 
 from manual_testing.helpers.library import reverting_library
 from manual_testing.helpers.prompts import ask_or_note, print_summary, run
@@ -62,6 +62,10 @@ def change_crate_order() -> Change | str:
 
 def change_collapsed_crates() -> Change | str:
     """Collapses the first expanded crate with subcrates, or expands one if they're all collapsed; or why it can't."""
+    # Serato 4 keeps which crates are collapsed in its own library database, so a crate this picks as expanded may
+    # already be collapsed there (serato_v4_findings.md, step 6)
+    if any((install.major or 0) >= 4 for install in get_installed_seratos()):
+        return f"Collapsed crates not checked: Serato 4 doesn't read {CollapsedCrates.FILENAME}"
     # Serato writes it only once a crate is collapsed
     if not CollapsedCrates.DEFAULT_FILE.exists():
         return f"Collapsed crates not checked: the library has no {CollapsedCrates.FILENAME}"
