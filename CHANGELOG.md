@@ -36,7 +36,8 @@ Each release groups its changes by the part of the package they're in. Within ea
 
 ### Track Text Frames
 
-- **Feature:** `TrackTextFrames.Fields.LENGTH`, the track's length in ms (`TLEN`), which Serato 4 writes.
+- **Feature:** `TrackTextFrames.Fields.LENGTH`, the track's length in ms (`TLEN`), which Serato 4 writes. It's read-only.
+  - **[BREAKING]** `set` raises `ValueError` for `TLEN`, since Serato works the length out from the audio. **Upgrading:** Set the frame on `tagfile` instead.
 
 ## [7.1.0] - 2026-12-03
 

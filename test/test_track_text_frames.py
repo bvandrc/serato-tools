@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import pytest
-from mutagen.id3 import COMM, ID3, TPE1, Encoding, Frame
+from mutagen.id3 import COMM, ID3, TLEN, TPE1, Encoding, Frame
 
 from serato_tools import TrackTextFrames
 
@@ -48,6 +48,7 @@ def test_set_writes_on_save(mp3: Path):
 def test_fields_name_the_frames_get_and_set_take(mp3: Path):
     assert TrackTextFrames(mp3).get(TrackTextFrames.Fields.TITLE) == "Frequency Shift", "TIT2"
     texts = dict.fromkeys(TrackTextFrames.Fields, "1")
+    del texts[TrackTextFrames.Fields.LENGTH]  # read-only
     texts.update({TrackTextFrames.Fields.YEAR: "2020", TrackTextFrames.Fields.GENRE: "Dubstep"})
     frames = TrackTextFrames(mp3)
     for field, text in texts.items():
@@ -57,6 +58,16 @@ def test_fields_name_the_frames_get_and_set_take(mp3: Path):
     saved = TrackTextFrames(mp3)
     assert {field: saved.get(field) for field in texts} == texts
     assert {field: saved.get(field.value) for field in texts} == texts, "the same frame as its ID"
+
+
+def test_length_is_read_only(mp3: Path):
+    add_id3_frames(mp3, TLEN(encoding=Encoding.UTF8, text=["158120"]))
+    frames = TrackTextFrames(mp3)
+    assert frames.get(TrackTextFrames.Fields.LENGTH) == "158120"
+    for text in ("1", ""):
+        with pytest.raises(ValueError, match="TLEN is read-only"):
+            frames.set(TrackTextFrames.Fields.LENGTH, text)
+    assert not frames.has_changed, "nothing set"
 
 
 # COMM and TXXX are text frames stored under a key with their description; TIPL is stored by its ID but holds pairs,
