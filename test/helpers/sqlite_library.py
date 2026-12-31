@@ -4,6 +4,10 @@ import json
 import sqlite3
 from pathlib import Path
 
+from serato_tools import SqliteTrack
+
+Fields = SqliteTrack.Fields
+
 # the tables SqliteLibrary reads, as Serato creates them
 SCHEMA_FILE = Path("test/data/master_sqlite_schema.sql")
 # the home library's location, whose tracks are on the system drive
@@ -40,7 +44,7 @@ class MasterSqlite:
 
     def add_track(self, path: str, location_id: int = HOME_LOCATION, **columns: object) -> int:
         """Adds a track at `path`, relative to its location's drive, with any other `asset` columns; returns its id."""
-        values = {"external_id": 0, "location_id": location_id, "portable_id": path, **columns}
+        values = {"external_id": 0, Fields.LOCATION_ID: location_id, Fields.FILE_PATH: path, **columns}
         cursor = self._db.execute(
             f"INSERT INTO asset ({', '.join(values)}) VALUES ({', '.join('?' * len(values))})",  # noqa: S608
             list(values.values()),
