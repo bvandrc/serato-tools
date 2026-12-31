@@ -8,9 +8,10 @@ anything. `allow_serato_running()` lets them all go ahead. The USB export doesn'
 drive.
 """
 
+import csv
 import platform
 import subprocess
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
@@ -29,6 +30,28 @@ class SeratoRunningWarning(UserWarning):
     """Warned by a save of a library file skipped while Serato is open, and by a load of one while Serato is open."""
 
 
+def _get_serato_processes() -> list[str]:
+    """Each open Serato's process: its executable's name on Windows (`Serato DJ Pro.exe`), and its path on macOS
+    (`.../Serato DJ Lite.app/Contents/MacOS/Serato DJ Lite`). Raises as `serato_is_running` does."""
+    # each found on PATH, as on every Windows and macOS install
+    # each command's output, as a process per line
+    split_processes: Callable[[list[str]], list[str]]
+    match platform.system():
+        case "Windows":
+            command = ["tasklist", "/FO", "CSV", "/NH"]
+            # its first column is the executable's name
+            split_processes = lambda lines: [row[0] for row in csv.reader(lines) if row]  # noqa: E731
+        case "Darwin":
+            command = ["ps", "-A", "-o", "comm="]
+            split_processes = list
+        case system:
+            raise NotImplementedError(f"can't tell whether Serato is open on {system or 'this OS'}")
+    # errors="replace": tasklist writes in the console's code page, which may not be the locale's that text=True decodes
+    # with, and a garbled character elsewhere can't change whether "serato dj" is in a process's name
+    output = subprocess.run(command, capture_output=True, text=True, errors="replace", check=True).stdout
+    return [process for process in split_processes(output.splitlines()) if "serato dj" in process.casefold()]
+
+
 def serato_is_running() -> bool:
     """Whether Serato DJ Pro or Lite is open, which saves its library when it closes, over any changes saved meanwhile.
 
@@ -39,19 +62,7 @@ def serato_is_running() -> bool:
     can't tell (Serato could run under Wine), and `OSError` or `subprocess.CalledProcessError` if the processes can't be
     listed.
     """
-    # each found on PATH, as on every Windows and macOS install
-    match platform.system():
-        case "Windows":
-            command = ["tasklist", "/FO", "CSV", "/NH"]
-        case "Darwin":
-            command = ["ps", "-A", "-o", "comm="]
-        case system:
-            raise NotImplementedError(f"can't tell whether Serato is open on {system or 'this OS'}")
-    # errors="replace": tasklist writes in the console's code page, which may not be the locale's that text=True decodes
-    # with, and a garbled character elsewhere can't change whether "serato dj" is in the list
-    processes = subprocess.run(command, capture_output=True, text=True, errors="replace", check=True).stdout
-    # an executable's name on Windows ("Serato DJ Pro.exe"), and its path on macOS (".../MacOS/Serato DJ Lite")
-    return "serato dj" in processes.casefold()
+    return bool(_get_serato_processes())
 
 
 @dataclass
@@ -75,20 +86,24 @@ def check_serato_closed():
     Lists the processes otherwise (see `serato_is_running`), except off Windows and macOS, where it can't tell, so
     passes. If the processes can't be listed, it logs a warning and passes, rather than stop every save.
     """
-    scope = _scope.get()
-    if scope is not None and scope.allowed:
-        return
-    if scope is not None and scope.running is not None:
-        running = scope.running
-    else:
-        running = _list_processes()
-        if scope is not None:
-            scope.running = running
-    if running:
+    if _is_serato_open():
         raise SeratoRunningError(
             "Serato is open, and saves its library when it closes, over any change made now: close Serato first, or"
             " work inside serato_tools.allow_serato_running() to go ahead anyway"
         )
+
+
+def _is_serato_open() -> bool:
+    """Whether Serato is open, or False where it can't tell, or inside `allow_serato_running()`. Within one of
+    `Library`'s calls, gives the call's first answer again."""
+    scope = _scope.get()
+    if scope is None:
+        return _list_processes()
+    if scope.allowed:
+        return False
+    if scope.running is None:
+        scope.running = _list_processes()
+    return scope.running
 
 
 def _list_processes() -> bool:
@@ -152,9 +167,7 @@ def warn_if_serato_open_at_save(path: Path) -> bool:
 def _warn_if_serato_open(message: str) -> bool:
     """Warns with `message`, as a `SeratoRunningWarning`, and returns True, if Serato is open (see
     `check_serato_closed`)."""
-    try:
-        check_serato_closed()
-    except SeratoRunningError:
-        warn_caller(message, SeratoRunningWarning)
-        return True
-    return False
+    if not _is_serato_open():
+        return False
+    warn_caller(message, SeratoRunningWarning)
+    return True
