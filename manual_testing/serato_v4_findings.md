@@ -2,7 +2,7 @@
 
 What Serato DJ 4 changes from 3, following [the template](serato_vNEW_findings.md). Each step's checklist says what to do and look for, including the manual checks (see [README.md](README.md)) that belong to it, whose results also go in [results.md](results.md).
 
-Each finding has an action:
+Each finding has an action, left out if it's none and needs no explaining:
 
 - ➖ none
 - 🟥 must do (something breaks without it)
@@ -45,17 +45,49 @@ The new version's installer or first launch may change the library, so do all of
 
 ### Checklist
 
-- [ ] **First open:** install the new version, open it, do nothing, and close it, to separate what it changes on opening an old library from what it changes on use. Change no settings either: a setting changed then can't be told apart from the upgrade.
-- [ ] **Prompts:** did it ask to convert the library, or back it up?
-- [ ] **Files:** which changed, appeared, or disappeared, compared with the snapshot, in the library and the settings folders? For each changed library file, does it still parse, and which fields changed?
-- [ ] **Where it keeps the library:** somewhere new, such as a database in the settings folders? If so, does it still read `database V2` and the crates, or only write them? Its log, in `_Serato_/Logs`, says what it did on opening and when it wrote the library. If it's somewhere new, have the `check_*` scripts back that up too before running them, since they change your own library.
+- [x] **First open:** install the new version, open it, do nothing, and close it, to separate what it changes on opening an old library from what it changes on use. Change no settings either: a setting changed then can't be told apart from the upgrade.
+- [x] **Prompts:** did it ask to convert the library, or back it up?
+- [x] **Files:** which changed, appeared, or disappeared, compared with the snapshot, in the library and the settings folders? For each changed library file, does it still parse, and which fields changed?
+- [x] **Where it keeps the library:** somewhere new, such as a database in the settings folders? If so, does it still read `database V2` and the crates, or only write them? Its log, in `_Serato_/Logs`, says what it did on opening and when it wrote the library. If it's somewhere new, have the `check_*` scripts back that up too before running them, since they change your own library.
 - [ ] **Which copy wins:** if it keeps the library somewhere new as well as in `database V2`, change one track's value differently in each, with Serato closed. Which does it show on opening, and does it write that one to the other?
-- [ ] **Install:** is its install path or process name different? Does `serato_is_running()` find it? Does it run any other process beside it, and does that one exit with it?
-- [ ] **Second launch:** open it once more: does it change anything again?
+- [x] **Install:** is its install path or process name different? Does `serato_is_running()` find it? Does it run any other process beside it, and does that one exit with it?
+- [x] **Second launch:** open it once more: does it change anything again?
 
 ### Findings
 
-_Not started._
+Serato 4 keeps its library in SQLite, and writes `database V2` and the crates from it. Its log says that on first launch it imported `database V2` into SQLite, finding duplicate tracks, and then exported it back to `_Serato_`, with the export status set to "Automatic", right after "unique crate columns" was unchecked (no track was loaded). It was checked again on the second launch.
+
+- **Reading `database V2`:** Serato 4 picks up changes made to `database V2` and the crates, as serato-tools makes them (step 4).
+  - ✅ **Action:** found out in step 4.
+  - ⏸️ **Action:** decide whether serato-tools should change the SQLite library rather than `database V2` and the crates, since that's what Serato 4 keeps them in: [#369](https://github.com/bvandrc/serato-tools/issues/369). Not needed for now: serato-tools writes `database V2` and the crates, which Serato 4 imports when they've changed. Before deciding, with Serato closed (`check_sqlite_precedence`, with #369's work):
+    - ⏸️ **Action:** change a track's value both in `database V2` and in `root.sqlite` (raising its revision), differently, and see which Serato 4 shows on opening: the `database V2` import's or the SQLite library's.
+    - ⏸️ **Action:** change a value `database V2` also holds (such as the grouping) only in `root.sqlite`, and see whether Serato 4 shows it, and exports it to `database V2`.
+- **Prompts:** none: it didn't ask to convert or back up the library.
+- **Install:** the same path and process name, `C:\Program Files\Serato\Serato DJ Pro\Serato DJ Pro.exe`, now 4.0.10.213, and `serato_is_running()` finds it. It also runs a new helper process, `serato_library_ipc_lock_tool.exe`, beside it, which `serato_is_running()` doesn't look for, but which exits with it.
+  - ➖ **Action:** none: `serato_is_running()` needs no change.
+  - **Installing 4 replaced 3**, so only one Serato DJ Pro is installed. Side by side, `get_running_seratos()` couldn't tell which is open, since Windows names only the app, as its docstring says.
+  - ➖ **Action:** none: that's unlikely, as installing 4 removes 3.
+- **Second launch:** no import, but it exported again, 30 seconds after opening, and nothing on closing.
+  - ➖ **Action:** none, beyond reading `database V2`, above.
+- **New files:**
+  - `%LOCALAPPDATA%\Serato\Library\master.sqlite` and `root.sqlite`, the new library, each with the tracks (assets), the crates' metadata, smart crate rules, and, in `master.sqlite`, the history. `root.sqlite` has `last_seen_dbv2_library` and `dbv2_status` tables, so it may track changes made to `database V2`.
+  - `%LOCALAPPDATA%\Serato\Library\Backups\`, a zip of each.
+  - `_Serato_\DBV2-legacy.zip` and `_Serato_\Export Backups\backup-<time>.zip`: each the old `database V2` and crates, as they were.
+  - **What they hold,** and how Serato syncs them: written up in [serato_4_library.md](../docs/serato_4_library.md). In short, `master.sqlite` is the computer's, with every location's tracks, and `root.sqlite` is the home library's location database, each track's path and color stored as in `database V2`.
+  - ✅ **Action:** `SqliteLibrary` (`sqlite_library.py`) reads `master.sqlite`'s tracks and crates, and the `serato_sqlite_library` CLI prints them. Track colors are stored as in `database V2`, so `TrackColors` moved to `shared/track_colors.py`, which needs no extra, with `as_int` / `from_int` for that form. Not the history, which serato-tools doesn't read for Serato 3 either.
+- **`database V2`:** same version (`2.0/Serato Scratch LIVE Database`), and it still parses and round-trips byte for byte. Every track was rewritten, in the same order:
+  - `bstm` (has stems) was removed from every track;
+    - ✅ **Action:** noted in `Fields` that Serato 4 no longer writes `HAS_STEMS`. Nothing in serato-tools reads it.
+    - ✅ **Action:** found how Serato 4 knows a track has stems, now that it doesn't keep `bstm` (step 5).
+  - `utpc` (play count) was added to every track that didn't have it, and now follows `ufsb`;
+    - ➖ **Action:** none: `PLAY_COUNT` is already named.
+  - the tracks that were listed twice, under paths differing only in case, now are once, keeping the entry added later (later `tadd`), whatever the file's own case ([#174](https://github.com/bvandrc/serato-tools/issues/174));
+    - ✅ **Action:** commented on [#174](https://github.com/bvandrc/serato-tools/issues/174).
+- **Crates:** the crates whose `osrt` (sorting) held only `brev` (reverse), with no column (`tvcn`), lost it, and were still without it after "unique crate columns" was checked again. The others, each with a column, kept theirs. Otherwise unchanged, and they still parse and round-trip byte for byte.
+  - ➖ **Action:** none: serato-tools reads `osrt` either way.
+- **`neworder.pref`:** the Stems crate's line was removed. Serato never went by it, always showing the Stems crate above the others.
+  - ✅ **Action:** `CrateOrder`'s docstring now says Serato 3 lists the Stems crate and Serato 4 leaves it out.
+- **Settings:** the license files and `user_tokens.json` changed, and the QML cache, as expected.
 
 ## 3. Track tags
 

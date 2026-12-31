@@ -15,6 +15,11 @@ Each release groups its changes by the part of the package they're in. Within ea
 - **Fix:** `SeratoRunningWarning` and `SeratoRunningError` say when the open Serato saves its library, which differs between Serato 3 and 4.
 - **Feature:** `get_installed_seratos()` and `get_running_seratos()` list the installed and the open Serato DJ Pro and Lite, with their versions.
 
+### SQLite Library
+
+- **Feature:** `SqliteLibrary` reads the tracks, crates, and smart crates in Serato 4's library database, `master.sqlite`.
+- **Feature (CLI):** `serato_sqlite_library` prints its crates (default), its tracks (`--tracks`), a crate's tracks (`--crate`), or a track's columns (`--track`).
+
 ### Database / Crates
 
 - **Feature (CLI):** `serato_database`, a command for `python -m serato_tools.database_v2`.
@@ -27,7 +32,7 @@ Each release groups its changes by the part of the package they're in. Within ea
 ### Track Colors
 
 - **[BREAKING]** `TrackCuesV2.TrackColors` is now `TrackColors`. **Upgrading:** `from serato_tools import TrackColors`.
-- **Feature:** `TrackColors.as_int` and `TrackColors.from_int` convert a color to and from the int the database stores.
+- **Feature:** `TrackColors.as_int` and `TrackColors.from_int` convert a color to and from the int the database and the SQLite library store.
 
 ## [7.1.0] - 2026-12-03
 

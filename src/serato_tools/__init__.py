@@ -24,6 +24,7 @@ from serato_tools.shared.serato_process import (
 from serato_tools.shared.track_colors import TrackColors
 from serato_tools.shared.track_tags import GeobKeys, MissingTagError, NoBeatgridError, NoCuesError, NoWaveformError
 from serato_tools.smart_crate import SmartCrate
+from serato_tools.sqlite_library import SqliteLibrary, SqliteTrack
 from serato_tools.track import Track
 from serato_tools.track_autotags import TrackAutotags
 from serato_tools.track_beatgrid import TrackBeatgrid
@@ -54,6 +55,8 @@ __all__ = [
     "SeratoRunningError",
     "SeratoRunningWarning",
     "SmartCrate",
+    "SqliteLibrary",
+    "SqliteTrack",
     "Track",
     "TrackAutotags",
     "TrackBeatgrid",
