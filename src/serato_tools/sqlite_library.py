@@ -207,13 +207,14 @@ class SqliteLibrary:
             row["id"]: Path(row["path"]) if row["path"] else DEFAULT_TRACK_ROOT
             for row in connection.execute("SELECT id, path FROM location")
         }
-        columns = ", ".join(SqliteTrack.Fields)
+        fields = SqliteTrack.Fields
+        columns = ", ".join(fields)
         self.tracks: list[SqliteTrack] = []
         tracks_by_id: dict[int, SqliteTrack] = {}
-        for row in connection.execute(f"SELECT {columns} FROM asset ORDER BY id"):  # noqa: S608  # the Fields' names
-            track = SqliteTrack(dict(row), roots.get(row["location_id"], DEFAULT_TRACK_ROOT))
+        for row in connection.execute(f"SELECT {columns} FROM asset ORDER BY {fields.ID}"):  # noqa: S608  # the Fields' names
+            track = SqliteTrack(dict(row), roots.get(row[fields.LOCATION_ID], DEFAULT_TRACK_ROOT))
             self.tracks.append(track)
-            tracks_by_id[row["id"]] = track
+            tracks_by_id[row[fields.ID]] = track
 
         track_ids: dict[int, list[int]] = {}
         for row in connection.execute(
