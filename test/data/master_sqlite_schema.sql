@@ -1,5 +1,5 @@
--- The tables of Serato DJ Pro 4.0.10's master.sqlite (schema version 202) that SqliteLibrary reads, as Serato
--- created them (sqlite_master), for the tests to build a library from.
+-- The tables of Serato DJ Pro 4's master.sqlite (schema version 202) that SqliteLibrary reads, as Serato
+-- created them (sqlite_master), for the tests to build a library from. Written by test/helpers/sqlite_library.py.
 
 CREATE TABLE location
 (
