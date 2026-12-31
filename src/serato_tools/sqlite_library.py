@@ -79,7 +79,8 @@ class SqliteTrack:
         CORRUPT_REASON = "corrupt_description"
         MISSING = "is_missing"
         READ_ONLY = "is_readonly"
-        # what's been analyzed, a bit for each, as the track's `TXXX:Serato Analysis Flags` tag
+        # a bitmap, by Serato's schema, of what's been analyzed, though it's the same whichever analysis settings are on
+        # (manual_testing/results.md); not the value of the track's `TXXX:Serato Analysis Flags` frame
         ANALYSIS_FLAGS = "analysis_flags"
         # above 0 once the track has stems, which the Stems crate's rule goes by
         STEMS_ANALYZE_STATE = "stems_analyze_state"

@@ -2,6 +2,12 @@
 
 What's left to discover about Serato's tag formats. Everything else in each tag is decoded and documented in its own file in this folder.
 
+## [`Serato Analysis Flags`](serato_analysis_flags.md)
+
+- What its 8 bytes mean. Every track Serato 4 loaded got `00 00 00 00 00 00 00 20`, whichever analysis settings were on, so it may say something other than which analysis was done, or only differ with a setting not tried yet, such as stems.
+- What the library database's `analysis_flags` bits 3 and 4 mean, which every loaded track had too.
+- Whether Serato 3 keeps the frame on a track Serato 4 loaded.
+
 ## [`Serato Autotags`](serato_autotags.md)
 
 - What Serato uses the BPM for. Serato shows the `TBPM` text frame's BPM, not this one, even for a track loaded after the tag's BPM was changed: seen on Serato 4, and believed to be the same on Serato 3. It may be the BPM Serato's analysis found, kept apart from the one a user can edit, but nothing seen so far reads it.
