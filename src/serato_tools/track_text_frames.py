@@ -128,6 +128,8 @@ class TrackTextFrames(ID3FileTag):
         BPM = "TBPM"
         TRACK_NUMBER = "TRCK"
         DISC_NUMBER = "TPOS"
+        # in ms, which Serato 4 writes from the audio, and the database as text (`02:38.12`); read-only: see `set`
+        LENGTH = "TLEN"
         # the comment Serato shows and writes, rather than a single frame: see `get` and `set`
         COMMENT = "COMM"
 
@@ -154,7 +156,11 @@ class TrackTextFrames(ID3FileTag):
         `COMM` sets the comment, in the frames Serato writes it to. Every other comment frame is removed, such as one
         another tagger put a label or catalog number in, since Serato would show one that came first in the file
         instead. iTunes' data frames (`iTunNORM`, ...) are kept, since Serato ignores them.
+
+        Raises ValueError for text the frame wouldn't read back, and for `TLEN`, the length, which is read-only.
         """
+        if frame_id == self.Fields.LENGTH:
+            raise ValueError(f"{frame_id} is read-only: Serato works the length out from the audio")
         if frame_id == self.Fields.COMMENT:
             self._unsaved[frame_id] = text
             return
