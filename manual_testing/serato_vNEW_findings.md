@@ -51,6 +51,7 @@ _Not started. To do: work through the checklist above, and record what it finds 
 - [ ] **Prompts:** did it ask to convert the library, or back it up?
 - [ ] **Files:** which changed, appeared, or disappeared, compared with the snapshot, in the library and the settings folders? For each changed library file, does it still parse, and which fields changed?
 - [ ] **Where it keeps the library:** somewhere new, such as a database in the settings folders? If so, does it still read `database V2` and the crates, or only write them? Its log, in `_Serato_/Logs`, says what it did on opening and when it wrote the library.
+- [ ] **Which copy wins:** if it keeps the library somewhere new as well as in `database V2`, change one track's value differently in each, with Serato closed. Which does it show on opening, and does it write that one to the other?
 - [ ] **Install:** is its install path or process name different? Does `serato_is_running()` find it? Does it run any other process beside it, and does that one exit with it?
 - [ ] **Second launch:** open it once more: does it change anything again?
 
