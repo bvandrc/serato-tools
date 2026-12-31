@@ -7,7 +7,17 @@ check off its checklist, and record what it finds under its Findings, in a PR in
 (serato-v<major>). Add any step that would have found something sooner to this template.
 -->
 
-What Serato DJ NEW changes from OLD. Each step's checklist says what to do and look for, including the manual checks (see [README.md](README.md)) that belong to it, whose results also go in [results.md](results.md). Each finding has an action: ➖ none, 🟥 must do (something breaks without it), 🔲 to do (optional, or not yet known to break anything), ⏸️ not planned here (left to its linked issue), or ✅ done. Fix any worth fixing in the code before going on to the next step, in the same PR as the step's findings.
+What Serato DJ NEW changes from OLD. Each step's checklist says what to do and look for, including the manual checks (see [README.md](README.md)) that belong to it, whose results also go in [results.md](results.md).
+
+Each finding has an action:
+
+- ➖ none
+- 🟥 must do (something breaks without it)
+- 🔲 to do (optional, or not yet known to break anything)
+- ⏸️ not planned here (left to its linked issue)
+- ✅ done
+
+Fix any worth fixing in the code before going on to the next step, in the same PR as the step's findings.
 
 Serato may still write files after its window closes, so after closing it, wait until its processes (and any helper process beside it) have exited and its log in `_Serato_/Logs` has ended before reading what it wrote, and run serato-tools' changes only then too.
 
