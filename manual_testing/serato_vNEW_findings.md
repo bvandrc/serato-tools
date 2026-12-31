@@ -54,6 +54,7 @@ _Not started. To do: work through the checklist above, and record what it finds 
 - [ ] **Which copy wins:** if it keeps the library somewhere new as well as in `database V2`, change one track's value differently in each, with Serato closed. Which does it show on opening, and does it write that one to the other?
 - [ ] **Install:** is its install path or process name different? Does `serato_is_running()` find it? Does it run any other process beside it, and does that one exit with it?
 - [ ] **Second launch:** open it once more: does it change anything again?
+- [ ] **The manual checks' backups:** before running any `check_*` script on the new version, make sure they back up and put back every file it now keeps the library in, since they change your own library.
 
 ### Findings
 
@@ -93,6 +94,7 @@ For the database, crates, and smart crates (bypass the version check in a scratc
 - [ ] **Changes made while it's open:** made by serato-tools (inside `allow_serato_running()`), does the new version show them, and when does it write over them? serato-tools' messages say when Serato saves.
 - [ ] **`Library`'s changes:** with the new version closed, `set_db_tracks_tags` (each kind of value), `rename_track_file`, and `remove_track_files`. Does the new version show each, with no track left missing or listed twice?
 - [ ] **`check_path_spellings` manual script:** what it does with a track listed under more than one spelling of its path.
+- [ ] **New features:** use each one listed in step 1 once. Where does the new version save it: the track's tags, `database V2`, a crate, or somewhere new? Should serato-tools read or write it?
 
 ### Findings
 
