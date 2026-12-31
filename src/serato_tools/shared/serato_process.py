@@ -137,10 +137,11 @@ def _get_open_seratos() -> list[SeratoInstall] | None:
     """The installs the open Serato could be (none if it can't tell), or None if it counts Serato as closed, as
     `check_serato_closed` does, within one of `Library`'s calls giving the call's first answer again."""
     scope = _scope.get()
-    if scope is not None and scope.allowed:
-        return None
-    if scope is not None and scope.checked:
-        return scope.open_seratos
+    if scope is not None:
+        if scope.allowed:
+            return None
+        if scope.checked:
+            return scope.open_seratos
     # its installs only once it's found open, since finding them lists the processes again
     seratos = _get_installs_of_open_serato() if _list_processes() else None
     if scope is not None:
