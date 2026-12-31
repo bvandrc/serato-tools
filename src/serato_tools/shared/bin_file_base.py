@@ -197,6 +197,7 @@ class SeratoBinFile:
         CORRUPT = "bcrt"
         CORRUPT_REASON = "tcor"
         MISSING = "bmis"
+        # NOTE: Serato 4 removes it from every track, and doesn't write it
         HAS_STEMS = "bstm"
         # set on the last played track only
         PLAYED = "bply"
@@ -208,7 +209,9 @@ class SeratoBinFile:
         # - bwlb (False): white label?
         # - blop (False): loop?
         # - bhrt (True), bkrk (False), bwll (False): unknown
-        # Also unnamed: ufsb, maybe the file size in bytes when Serato last read the file, which retagging changes.
+        # Also unnamed: ufsb, maybe the file size in bytes when Serato last read the file, which retagging changes, and
+        # sbav (0 or 513), maybe the analysis version (Serato 4's SQLite library has a batch_analysis_version), on every
+        # track Serato 3 added, and not on one Serato 4 adds.
         # Crates
         SORTING = "osrt"
         REVERSE_ORDER = "brev"
@@ -260,7 +263,7 @@ class SeratoBinFile:
 
         Raises FileNotFoundError if it doesn't exist (a crate's `new` starts one instead), and ValueError for a version
         not in `TESTED_VERSIONS`. Warns with `SeratoRunningWarning` if Serato is open, which saves its library over the
-        file when it closes, so changing it before then would be lost (see `serato_tools.shared.serato_process`).
+        file, so changing it while Serato is open would be lost (see `serato_tools.shared.serato_process`).
         """
         path = Path(file)
         # abspath, since unlike Path.absolute it collapses "..", and unlike Path.resolve it doesn't follow symlinks
@@ -834,9 +837,9 @@ class SeratoBinFile:
         Saving to its own path writes only if the file changed since it was loaded or last saved (`has_changed`), unless
         `force`; saving to any other path always writes. Serializes the file once, to check it and to write it.
 
-        While Serato is open, which saves its library over the file when it closes, it writes nothing, keeping the
-        changes to save once Serato is closed, and warns with `SeratoRunningWarning` (see
-        `serato_tools.shared.serato_process` to save anyway).
+        While Serato is open, which saves its library over the file, it writes nothing, keeping the changes to save
+        once Serato is closed, and warns with `SeratoRunningWarning` (see `serato_tools.shared.serato_process` to save
+        anyway).
 
         Raises RuntimeError if called before the initial parse has finished, e.g. from a subclass's __init__ before it
         calls super().__init__(), and ValueError for a path the class can't save to, such as a `.json` file.

@@ -2,7 +2,11 @@
 
 Each release groups its changes by the part of the package they're in. Within each part, the most significant changes come first, and each **[BREAKING]** one says how to upgrade past it.
 
-## [8.0.0] - TODO
+## [8.0.0] - 2027-01-01
+
+**Support for Serato DJ Pro 4**
+
+serato-tools needs few changes to work with Serato 4, so this release is mainly new features, and warnings that say when the installed Serato saves its library. Serato 4 now keeps its library in a SQLite database, but whenever `database V2` or the crates have changed since it last wrote them, it imports them on opening. It still writes them too, and their format hasn't changed: the same version, with few changes. So serato-tools' changes to them still reach Serato 4. Changing the SQLite library directly will come later. None of the breaking changes are for Serato 4. See [what Serato 4 changes](https://github.com/bvandrc/serato-tools/blob/main/manual_testing/serato_v4_findings.md).
 
 ### General
 
@@ -10,6 +14,14 @@ Each release groups its changes by the part of the package they're in. Within ea
   - **Upgrading:** Import it from `serato_tools` (`from serato_tools import NoCuesError`), or from `serato_tools.shared` if it isn't exported.
 - **Feature:** Import the main classes and functions from `serato_tools` itself (`from serato_tools import Library, Track`).
 - **[BREAKING] Removed:** The `track_tags` extra, as `mutagen` now installs with the package. **Upgrading:** Install plain `serato-tools`.
+- **Fix:** `SeratoRunningWarning` and `SeratoRunningError` say when the open Serato saves its library, which differs between Serato 3 and 4.
+- **Feature:** `get_installed_seratos()` and `get_running_seratos()` list the installed and the open Serato DJ Pro and Lite, with their versions.
+
+### SQLite Library
+
+- **Feature:** `SqliteLibrary` reads the tracks, crates, and smart crates in Serato 4's library database, `master.sqlite`.
+  - `SqliteTrack.is_streaming` says whether a track is from a streaming service, with no file.
+- **Feature (CLI):** `serato_sqlite_library` prints its crates (default), its tracks (`--tracks`), a crate's tracks (`--crate`), or a track's columns (`--track`).
 
 ### Database / Crates
 
@@ -23,7 +35,16 @@ Each release groups its changes by the part of the package they're in. Within ea
 ### Track Colors
 
 - **[BREAKING]** `TrackCuesV2.TrackColors` is now `TrackColors`. **Upgrading:** `from serato_tools import TrackColors`.
-- **Feature:** `TrackColors.as_int` and `TrackColors.from_int` convert a color to and from the int the database stores.
+- **Feature:** `TrackColors.as_int` and `TrackColors.from_int` convert a color to and from the int the database and the SQLite library store.
+
+### Track Rating
+
+- **Feature:** `TrackRating` and `Track.rating` read and set a track's Serato 4 rating (0 to 5 stars) and rating emoji in the file's tags.
+  - Serato shows a rating set this way only once the track is loaded ([#369](https://github.com/bvandrc/serato-tools/issues/369)).
+
+### Track Text Frames
+
+- **Feature:** `TrackTextFrames.Fields.LENGTH`, the track's length in ms (`TLEN`), which Serato 4 writes. It's read-only.
 
 ## [7.1.0] - 2026-12-03
 

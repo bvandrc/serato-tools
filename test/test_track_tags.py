@@ -9,7 +9,16 @@ import pytest
 from mutagen.mp3 import MP3
 
 import serato_tools
-from serato_tools import NoCuesError, TrackAutotags, TrackBeatgrid, TrackCuesV1, TrackCuesV2, TrackGain, TrackTextFrames
+from serato_tools import (
+    NoCuesError,
+    TrackAutotags,
+    TrackBeatgrid,
+    TrackCuesV1,
+    TrackCuesV2,
+    TrackGain,
+    TrackRating,
+    TrackTextFrames,
+)
 from serato_tools.shared.track_tags import ID3FileTag, open_tag_file_or_data, save_tag_file_or_data
 from serato_tools.track_tagdump import get_serato_tagdata
 
@@ -28,7 +37,7 @@ from test.helpers.track_tags import (
 GEOB_TAG_CLASSES = tuple(GEOB_DATA)
 # all but TrackWaveform, which is read-only
 WRITABLE_GEOB_TAG_CLASSES = (TrackCuesV2, TrackCuesV1, TrackBeatgrid, TrackAutotags)
-TAG_CLASSES = (*GEOB_TAG_CLASSES, TrackGain, TrackTextFrames)
+TAG_CLASSES = (*GEOB_TAG_CLASSES, TrackGain, TrackRating, TrackTextFrames)
 
 
 @pytest.mark.parametrize("tag_class", GEOB_TAG_CLASSES, ids=lambda cls: cls.__name__)

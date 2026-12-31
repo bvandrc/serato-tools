@@ -1,4 +1,4 @@
-"""The track colors Serato offers, for a track's tags and the database alike."""
+"""The track colors Serato offers, for a track's tags, its database, and its SQLite library alike."""
 
 from enum import Enum, unique
 
@@ -10,7 +10,7 @@ class TrackColors(Enum):
     """The colors in Serato DJ Pro's track color picker, each as the RGB bytes a track's tags store it as, in `Serato
     Markers2`'s color entry.
 
-    The database stores the same color as an int, 0xRRGGBB: see `as_int` and `from_int`.
+    The database and the SQLite library store the same color as an int, 0xRRGGBB: see `as_int` and `from_int`.
     """
 
     PINK = b"\xff\x99\xff"
@@ -38,12 +38,12 @@ class TrackColors(Enum):
 
     @property
     def as_int(self) -> int:
-        """The color as the database stores it: 0xRRGGBB."""
+        """The color as the database and the SQLite library store it: 0xRRGGBB."""
         return int.from_bytes(self.value, "big")
 
     @classmethod
     def from_int(cls, color: int) -> "TrackColors":
-        """The color the database stores as `color` (0xRRGGBB).
+        """The color the database or the SQLite library stores as `color` (0xRRGGBB).
 
         Raises ValueError for one that isn't in Serato's color picker.
         """

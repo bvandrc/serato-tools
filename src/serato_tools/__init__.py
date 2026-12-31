@@ -12,22 +12,26 @@ from serato_tools.shared.serato_dir import (
     find_serato_dir,
     is_serato_dir,
 )
+from serato_tools.shared.serato_install import SeratoInstall, get_installed_seratos
 from serato_tools.shared.serato_process import (
     SeratoRunningError,
     SeratoRunningWarning,
     allow_serato_running,
     check_serato_closed,
+    get_running_seratos,
     serato_is_running,
 )
 from serato_tools.shared.track_colors import TrackColors
 from serato_tools.shared.track_tags import GeobKeys, MissingTagError, NoBeatgridError, NoCuesError, NoWaveformError
 from serato_tools.smart_crate import SmartCrate
+from serato_tools.sqlite_library import SqliteLibrary, SqliteTrack
 from serato_tools.track import Track
 from serato_tools.track_autotags import TrackAutotags
 from serato_tools.track_beatgrid import TrackBeatgrid
 from serato_tools.track_cues_v1 import TrackCuesV1
 from serato_tools.track_cues_v2 import TrackCuesV2
 from serato_tools.track_gain import TrackGain
+from serato_tools.track_rating import TrackRating
 from serato_tools.track_text_frames import TrackTextFrames
 from serato_tools.track_waveform import TrackWaveform
 from serato_tools.usb_export import copy_crates_to_usb
@@ -48,9 +52,12 @@ __all__ = [
     "NoBeatgridError",
     "NoCuesError",
     "NoWaveformError",
+    "SeratoInstall",
     "SeratoRunningError",
     "SeratoRunningWarning",
     "SmartCrate",
+    "SqliteLibrary",
+    "SqliteTrack",
     "Track",
     "TrackAutotags",
     "TrackBeatgrid",
@@ -58,6 +65,7 @@ __all__ = [
     "TrackCuesV1",
     "TrackCuesV2",
     "TrackGain",
+    "TrackRating",
     "TrackTextFrames",
     "TrackWaveform",
     "allow_serato_running",
@@ -65,6 +73,8 @@ __all__ = [
     "containing_serato_dir",
     "copy_crates_to_usb",
     "find_serato_dir",
+    "get_installed_seratos",
+    "get_running_seratos",
     "is_serato_dir",
     "serato_is_running",
     "split_crate_name",
