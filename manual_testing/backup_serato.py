@@ -28,6 +28,7 @@ from mutagen import MutagenError
 from mutagen.mp3 import MP3
 
 from serato_tools import DEFAULT_SERATO_DIR, SERATO_DIR_NAME, GeobKeys, Library, Track, TrackColors, TrackGain
+from serato_tools.shared.serato_dir import get_settings_dir
 from serato_tools.shared.track_tags import del_tag, get_geob
 from serato_tools.utils.cli import ArgumentParser
 
@@ -45,10 +46,10 @@ def settings_dirs() -> dict[str, Path]:
     """Serato's settings folders outside `_Serato_`, by the name each is backed up under."""
     if sys.platform == "win32":
         return {
-            "Local": Path(os.environ["LOCALAPPDATA"], "Serato"),
+            "Local": get_settings_dir(),
             "Roaming": Path(os.environ["APPDATA"], "Serato"),
         }
-    return {"Application Support": Path.home() / "Library" / "Application Support" / "Serato"}
+    return {"Application Support": get_settings_dir()}
 
 
 def drive_serato_dirs() -> dict[str, Path]:
