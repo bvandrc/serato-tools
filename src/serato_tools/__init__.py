@@ -12,11 +12,13 @@ from serato_tools.shared.serato_dir import (
     find_serato_dir,
     is_serato_dir,
 )
+from serato_tools.shared.serato_install import SeratoInstall, get_installed_seratos
 from serato_tools.shared.serato_process import (
     SeratoRunningError,
     SeratoRunningWarning,
     allow_serato_running,
     check_serato_closed,
+    get_running_seratos,
     serato_is_running,
 )
 from serato_tools.shared.track_colors import TrackColors
@@ -48,6 +50,7 @@ __all__ = [
     "NoBeatgridError",
     "NoCuesError",
     "NoWaveformError",
+    "SeratoInstall",
     "SeratoRunningError",
     "SeratoRunningWarning",
     "SmartCrate",
@@ -65,6 +68,8 @@ __all__ = [
     "containing_serato_dir",
     "copy_crates_to_usb",
     "find_serato_dir",
+    "get_installed_seratos",
+    "get_running_seratos",
     "is_serato_dir",
     "serato_is_running",
     "split_crate_name",

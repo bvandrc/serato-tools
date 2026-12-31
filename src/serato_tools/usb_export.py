@@ -69,8 +69,9 @@ def copy_crates_to_usb(
       changes only the copies it writes to the drive, never `library` or its files.
     - `library` can be on an external drive: its tracks are found from the root of that drive, where Serato stores them
       relative to.
-    - Works while Serato is open, which never writes to a drive, but exports the library as Serato last saved it, without
-      changes made since Serato opened, which it saves when it closes.
+    - Works while Serato is open, which never writes to a drive, but exports the library as Serato last saved it:
+        - Serato 3: when it last closed.
+        - Serato 4: a few seconds after the last change made in it.
     """
     # without checking for Serato, which never writes to a drive, so the drive's files can't be written over, and the
     # library's are only read
