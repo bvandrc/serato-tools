@@ -32,7 +32,7 @@ class TrackRating(ID3FileTag):
         emoji_frame = self.tagfile.get(self.EMOJI_KEY)
         self._emoji: str = str(emoji_frame.text[0]) if emoji_frame is not None and emoji_frame.text else ""
         # the values the tagfile holds, saved to disk or not, so _write_to_tagfile can tell if there's anything to write
-        self._tagged = (self._popm_rating, self._emoji)
+        self._tagged: tuple[int | None, str] = (self._popm_rating, self._emoji)
 
     def __str__(self) -> str:
         return f"stars: {self.get_stars()}\nemoji: {self._emoji}"
