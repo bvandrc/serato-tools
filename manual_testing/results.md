@@ -47,6 +47,16 @@ Each run of a manual check (see [README.md](README.md)): its date, Serato versio
 
 2026-12-01, on 6.2.0, Serato DJ Pro 3.3.5, Windows: passed, as above, except that Serato rewrote `collapsed.pref` with the same crates, the added one moved from the end to the start.
 
+## `check_library_changes`
+
+2026-12-29, on 7.1.0, Serato DJ Pro 4.0.10, Windows 11, with the tracks added by dragging their folder onto the crate list. Serato showed every change `Library` made with it closed:
+- **`set_db_track_tags`:** every value, in the track's row before it was loaded, and once it was.
+- **`rename_track_file`:** the track once in the library and the crate, under its new name, and it played.
+- **`remove_track_files`,** keeping the file and deleting it: both tracks gone from the library and the crate.
+- **The database and crate Serato saved** kept every change.
+
+An earlier run, whose crate the check made, left the tracks out of `database V2`: Serato 4 imported the crate's tracks into its SQLite library, but didn't export `database V2` until a change was made in it.
+
 ## `check_path_spellings`
 
 2026-11-30, Serato DJ Pro 3.3.5, Windows 11. Serato matches track paths exactly, where serato-tools ignores case and Unicode normalization:
@@ -58,6 +68,11 @@ Each run of a manual check (see [README.md](README.md)): its date, Serato versio
 The same day, the two checks this one replaced found the same: `check_duplicate_paths` (the same path twice, and in lower case) and `check_unicode_paths` (NFC and NFD).
 
 2026-12-01 (6.x's `check_path_normalization`, which checks serato-tools' own matching of the two forms rather than Serato's), on 6.0.4, Serato DJ Pro 3.3.5, Windows: passed. serato-tools found each track by its path with the accents decomposed, where Serato stored them composed, and Serato showed the comment it set, the track it removed gone, and the crate listing the track it added twice once.
+
+2026-12-29, on 7.1.0, Serato DJ Pro 4.0.10, Windows 11. Serato 4 merges paths that differ only in case, but not ones in the other Unicode normalization:
+- **The same path twice, and in another case:** one track, under the entry listed last (in lower case), in the database and the crate it saved.
+- **Accents in the file's own form, and in the other:** each its own track, with its title and artist, none missing.
+- **A file Serato adds itself:** stored as it's named (NFD).
 
 ## `check_stems_rename`
 

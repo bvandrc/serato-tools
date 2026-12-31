@@ -16,6 +16,6 @@ Serato DJ Pro 4 keeps its library in SQLite databases, and still reads and write
 
 ## `database V2` and the crates
 
-- **Importing:** a location database's `last_seen_dbv2_library` holds the size and MD5 of each file it last exported or imported: `database V2`, each crate and smart crate, and `neworder.pref`. On opening, a file that differs makes Serato import `database V2` and the crates again. Its log says "DJ library status is now IMPORT_REQUIRED".
-- **Exporting:** Serato writes `database V2`, the crates, and `neworder.pref` from the SQLite library a few seconds after each change made in it, while still open ("Dbv2: Exporting DBv2 library"). Before each export, it zips the old files in `_Serato_/Export Backups/`.
+- **Importing:** a location database's `last_seen_dbv2_library` holds the size and MD5 of each file it last exported or imported: `database V2`, each crate and smart crate, and `neworder.pref`. On opening, a file that differs makes Serato import `database V2` and the crates again, rebuilding the location's library from them: a track only the SQLite library holds is dropped, and a crate's tracks the library didn't have are added. Its log says "DJ library status is now IMPORT_REQUIRED".
+- **Exporting:** Serato writes `database V2`, the crates, and `neworder.pref` from the SQLite library a few seconds after each change made in it, while still open ("Dbv2: Exporting DBv2 library"). A track that a crate made elsewhere added isn't in `database V2` until then. Before each export, it zips the old files in `_Serato_/Export Backups/`.
 - **The format** is unchanged: the same versions as Serato 3's, with each track's fields as before, apart from `bstm` (has stems), which Serato 4 no longer writes, and `utpc` (play count), now on every track.
