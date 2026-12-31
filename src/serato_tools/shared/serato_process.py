@@ -71,11 +71,12 @@ def serato_is_running() -> bool:
 
 
 def get_running_seratos() -> list[SeratoInstall]:
-    """The install of each open Serato DJ Pro or Lite, empty if none is open.
+    """The installs the open Serato DJ Pro or Lite could be, empty if none is open.
 
-    On macOS, it's the app each process runs from, wherever it is. On Windows, which names only the open app, it's
-    every install of that app (see `get_installed_seratos`), so it can't tell two
-    versions of Pro apart, if both are installed.
+    Usually one, but more if the open one can't be told apart, or if Pro and Lite are both open:
+    - macOS: the app each process runs from, wherever it is.
+    - Windows: every install of the open app (see `get_installed_seratos`), since Windows names only the app, not which
+      version of it is open.
 
     Lists the running processes, and on Windows the installed apps too. Raises as `serato_is_running` and
     `get_installed_seratos` do.
