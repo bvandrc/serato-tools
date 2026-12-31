@@ -27,6 +27,11 @@ serato-tools needs few changes to work with Serato 4, so this release is mainly 
 
 - **Feature (CLI):** `serato_database`, a command for `python -m serato_tools.database_v2`.
 
+### Track Rating
+
+- **Feature:** `TrackRating` and `Track.rating` read and set a track's Serato 4 rating (0 to 5 stars) and rating emoji in the file's tags.
+  - Serato shows a rating set this way only once the track is loaded ([#369](https://github.com/bvandrc/serato-tools/issues/369)).
+
 ### Track Cues
 
 - **[BREAKING] Removed:** `delete_tags_v1` on the edit methods (`modify_entries`, `set_track_color`, and `set_beatgrid_locked`, on `TrackCuesV2` and `Track`), deprecated in 5.6.0.
