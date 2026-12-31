@@ -256,8 +256,12 @@ For the database, crates, and smart crates (bypass the version check in a scratc
 ### Findings
 
 - **New files:** compared with the v3 backup, no new pref files (the same `neworder.pref`, `collapsed.pref`, and window prefs). The only new files are step 2's:
-  - **`_Serato_`:** `DBV2-legacy.zip`, from the first launch, and `Export Backups\`, which gets a zip of `database V2`, every crate and smart crate, and `neworder.pref` (not `collapsed.pref`) at each export. It keeps the last 10.
-  - **`%LOCALAPPDATA%\Serato\Library`:** `master.sqlite` and `root.sqlite`, with `master.sqlite`'s `-wal` and `-shm` files, as SQLite keeps them in WAL mode, and `Backups\`, a zip of each database made with each export. It keeps only the latest of each, apart from `root.sqlite`'s from the first launch.
+  - **`_Serato_`:**
+    - `DBV2-legacy.zip`, from the first launch.
+    - `Export Backups\`, which gets a zip of `database V2`, every crate and smart crate, and `neworder.pref` (not `collapsed.pref`) at each export. It keeps the last 10.
+  - **`%LOCALAPPDATA%\Serato\Library`:**
+    - `master.sqlite` and `root.sqlite`, with `master.sqlite`'s `-wal` and `-shm` files, as SQLite keeps them in WAL mode.
+    - `Backups\`, a zip of each database made with each export. It keeps only the latest of each, apart from `root.sqlite`'s from the first launch.
   - ➖ **Action:** none: serato-tools reads crates only from `Subcrates` and `SmartCrates`, the USB export copies only what it writes, and `SqliteLibrary` reads `master.sqlite` through SQLite, which reads its `-wal` file too.
 - **Pref files while open:** with Serato 4 open and settled, a crate was moved in the sidebar and another, with subcrates, collapsed. Serato 4 saved both to the SQLite library at once, but exported nothing: a crate move doesn't start an export, as a track edit does (step 4).
   - **On close**, it exported `database V2`, the crates, and `neworder.pref`, with the move, plus an export backup.
