@@ -284,9 +284,9 @@ Serato 4 rates tracks from 1 to 5 stars, and can show a track's rating with an e
 from serato_tools import TrackRating
 
 rating = TrackRating("/Users/Username/Music/Dubstep/Raaket - ILL.mp3")
-rating.get_stars()  # 0 to 5, 0 if the track has no rating
-rating.set_stars(4)  # 0 clears it
-rating.set_emoji("🔥")  # "" shows the star again
+rating.stars  # 0 to 5, 0 if the track has no rating
+rating.stars = 4  # 0 clears it
+rating.emoji = "🔥"  # "" shows the star again
 rating.save()
 ```
 

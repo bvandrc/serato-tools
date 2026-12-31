@@ -30,18 +30,27 @@ class TrackRating(ID3FileTag):
         # a frame may leave the play counter out, when mutagen doesn't set `count`
         self._popm_count: int = getattr(frame, "count", 0)
         emoji_frame = self.tagfile.get(self.EMOJI_KEY)
-        self._emoji: str = str(emoji_frame.text[0]) if emoji_frame is not None and emoji_frame.text else ""
+        self.emoji: str = str(emoji_frame.text[0]) if emoji_frame is not None and emoji_frame.text else ""
+        """The emoji Serato shows the rating with, or `""` if the track has none, which Serato shows as a star.
+
+        Setting it changes it in memory; call `save()` to write it to the file. `""` removes it. Serato itself writes `★`
+        when the star is chosen again."""
         # the values the tagfile holds, saved to disk or not, so _write_to_tagfile can tell if there's anything to write
-        self._tagged: tuple[int | None, str] = (self._popm_rating, self._emoji)
+        self._tagged: tuple[int | None, str] = (self._popm_rating, self.emoji)
 
     def __str__(self) -> str:
-        return f"stars: {self.get_stars()}\nemoji: {self._emoji}"
+        return f"stars: {self.stars}\nemoji: {self.emoji}"
 
-    def get_stars(self) -> int:
+    @property
+    def stars(self) -> int:
         """The track's rating, as Serato shows it: 1 to 5 stars, or 0 if it has none.
 
         A value Serato didn't write, set by another tool in Serato's frame, is read as Serato shows it: the nearest star
         count.
+
+        Setting it changes it in memory; call `save()` to write it to the file. 0 clears it, leaving Serato's `POPM` frame
+        with a rating of 0, as Serato does, and changes nothing for a file without one. Setting anything but 0 to 5 raises
+        ValueError.
         """
         rating = self._popm_rating
         if rating is None:
@@ -51,33 +60,18 @@ class TrackRating(ID3FileTag):
         # Serato reads any other as rating / 255, shown rounded to stars; never halfway, as 255 is odd
         return round(rating / 255 * 5)
 
-    def set_stars(self, stars: int):
-        """Sets the rating, 0 to 5 stars, 0 clearing it, in memory; call `save()` to write it to the file.
-
-        Writes Serato's own `POPM` frame, which it keeps with a rating of 0 when cleared, as Serato does. Clearing the
-        rating of a file without one changes nothing. Raises ValueError for any other number.
-        """
+    @stars.setter
+    def stars(self, stars: int):
         if not isinstance(stars, int) or isinstance(stars, bool) or not 0 <= stars <= len(self._STAR_RATINGS) - 1:
             raise ValueError(f"a rating is 0 to 5 stars, not {stars!r}")
         tagged_rating, _ = self._tagged
         # back to no rating for a file without one, even if one was set since and not saved
         self._popm_rating = None if stars == 0 and tagged_rating is None else self._STAR_RATINGS[stars]
 
-    def get_emoji(self) -> str:
-        """The emoji Serato shows the rating with, or `""` if the track has none, which Serato shows as a star."""
-        return self._emoji
-
-    def set_emoji(self, emoji: str):
-        """Sets the emoji Serato shows the rating with, in memory; call `save()` to write it to the file.
-
-        `""` removes it, so Serato shows a star. Serato itself writes `★` when the star is chosen again.
-        """
-        self._emoji = emoji
-
     @property
     def has_changed(self) -> bool:
         """Whether the rating or emoji differs from the file's as read or last saved, so that saving would change them."""
-        return (self._popm_rating, self._emoji) != self._tagged
+        return (self._popm_rating, self.emoji) != self._tagged
 
     def _write_to_tagfile(self) -> bool:
         if not self.has_changed:
@@ -86,11 +80,11 @@ class TrackRating(ID3FileTag):
         # only the frame that changed, so the other is left as written
         if self._popm_rating != tagged_rating and self._popm_rating is not None:
             self.tagfile[self.POPM_KEY] = POPM(email=self._POPM_EMAIL, rating=self._popm_rating, count=self._popm_count)
-        if self._emoji != tagged_emoji:
-            if self._emoji:
+        if self.emoji != tagged_emoji:
+            if self.emoji:
                 # UTF-8, as Serato writes it
-                self.tagfile[self.EMOJI_KEY] = TXXX(encoding=Encoding.UTF8, desc=self._EMOJI_DESC, text=[self._emoji])
+                self.tagfile[self.EMOJI_KEY] = TXXX(encoding=Encoding.UTF8, desc=self._EMOJI_DESC, text=[self.emoji])
             else:
                 del_tag(self.tagfile, self.EMOJI_KEY)
-        self._tagged = (self._popm_rating, self._emoji)
+        self._tagged = (self._popm_rating, self.emoji)
         return True

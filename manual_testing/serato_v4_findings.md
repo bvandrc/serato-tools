@@ -239,7 +239,7 @@ For the database, crates, and smart crates (bypass the version check in a scratc
   - nothing to `database V2` or the crates, which weren't exported.
 
   Choosing the star again writes `★` to both, rather than removing the frame. A `TXXX:Serato Rating Emoji` set by another tool is read on adding the track and on loading it, as the rating is: 🔥 showed as 3 fire emojis.
-  - ✅ **Action:** `TrackRating` reads and sets it too (`get_emoji` / `set_emoji`). `SqliteLibrary` reads Serato 4's (`SqliteTrack.Fields.RATING_EMOJI`).
+  - ✅ **Action:** `TrackRating` reads and sets it too (`emoji`). `SqliteLibrary` reads Serato 4's (`SqliteTrack.Fields.RATING_EMOJI`).
 - **Other new features** ([serato_release_notes.md](../docs/serato_release_notes.md)'s 4.0.0) that may be saved, but weren't used to see where:
   - **Crate Color:** likely the SQLite library's `container.color` column.
   - **Crate Sort** and **Favorite Crates:** not known.

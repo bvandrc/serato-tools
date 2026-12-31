@@ -77,7 +77,7 @@ def test_tag_passed_false_isnt_parsed_or_saved(mp3: Path):
         pytest.param(lambda track: track.set_track_color(TrackColors.RED), id="cues_v2"),
         pytest.param(lambda track: track.autotags.set(bpm=128), id="autotags"),
         pytest.param(lambda track: track.gain.set(gain=-2.5), id="gain"),
-        pytest.param(lambda track: track.rating.set_stars(4), id="rating"),
+        pytest.param(lambda track: setattr(track.rating, "stars", 4), id="rating"),
         pytest.param(lambda track: track.text_frames.set("TIT2", "New Title"), id="text_frames"),
     ],
 )
@@ -95,7 +95,7 @@ def test_save_writes_every_change_at_once(mp3: Path):
     assert track.is_beatgrid_locked() is True, "before saving"
     track.autotags.set(bpm=128)
     track.gain.set(gain=-2.5)
-    track.rating.set_stars(4)
+    track.rating.stars = 4
     track.text_frames.set("TIT2", "New Title")
     assert track.has_changed
 
@@ -108,7 +108,7 @@ def test_save_writes_every_change_at_once(mp3: Path):
     assert saved.is_beatgrid_locked() is True
     assert saved.autotags.bpm == 128
     assert saved.gain.gain == pytest.approx(-2.5, abs=0.005)
-    assert saved.rating.get_stars() == 4
+    assert saved.rating.stars == 4
     assert saved.text_frames.get("TIT2") == "New Title"
 
 
