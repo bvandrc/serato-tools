@@ -1,4 +1,4 @@
-"""Checks how Serato draws a `Serato Overview` tag, which nobody has decoded (docs/MYSTERIES.md).
+"""Checks how Serato draws a `Serato Overview` tag, which nobody has decoded (docs/mysteries.md).
 
 The tag holds 240 columns of 16 bytes, but what a byte's value means is unknown: the colors `TrackWaveform.draw_image`
 draws were guessed. So the check writes test patterns into tracks' overviews, you screenshot each overview in Serato,
@@ -21,9 +21,8 @@ from typing import TYPE_CHECKING
 
 from mutagen.mp3 import MP3
 
-from serato_tools.track_cues_v2 import TrackCuesV2
-from serato_tools.track_waveform import TrackWaveform
-from serato_tools.utils.track_tags import get_geob, set_geob
+from serato_tools import TrackCuesV2, TrackWaveform
+from serato_tools.shared.track_tags import get_geob, set_geob
 
 from manual_testing.helpers.library import reverting_library
 from manual_testing.helpers.prompts import ask, pause, print_summary, run
