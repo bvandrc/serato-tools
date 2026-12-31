@@ -20,6 +20,7 @@ serato-tools needs few changes to work with Serato 4, so this release is mainly 
 ### SQLite Library
 
 - **Feature:** `SqliteLibrary` reads the tracks, crates, and smart crates in Serato 4's library database, `master.sqlite`.
+  - `SqliteTrack.is_streaming` says whether a track is from a streaming service, with no file.
 - **Feature (CLI):** `serato_sqlite_library` prints its crates (default), its tracks (`--tracks`), a crate's tracks (`--crate`), or a track's columns (`--track`).
 
 ### Database / Crates
