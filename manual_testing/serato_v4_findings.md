@@ -216,7 +216,7 @@ For the database, crates, and smart crates (bypass the version check in a scratc
 - **Other new features** ([serato_release_notes.md](../docs/serato_release_notes.md)'s 4.0.0) that may be saved, but weren't used to see where:
   - **Crate Color:** likely the SQLite library's `container.color` column.
   - **Crate Sort** and **Favorite Crates:** not known.
-  - 🔲 **Action:** use each once, and see where Serato 4 saves it, and whether the crate files or `neworder.pref` change.
+  - ⏸️ **Action:** use each once, and see where Serato 4 saves it, and whether the crate files or `neworder.pref` change: [#428](https://github.com/bvandrc/serato-tools/issues/428).
 
 ## 5. Stems
 
