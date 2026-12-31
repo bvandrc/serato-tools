@@ -35,6 +35,16 @@ def test_reads_each_tracks_columns(master: MasterSqlite):
     assert unrated.get_value(F.RATING_EMOJI, str) == ""
 
 
+def test_a_streaming_track_has_no_file(master: MasterSqlite):
+    master.add_track("Music/a.mp3")
+    master.add_track("streaming://spotify/106q4adDEY7C6uuthKmx1d", location_id=6, third_party_type=7)
+    local, streaming = SqliteLibrary(master.save()).tracks
+    assert not local.is_streaming
+    assert streaming.is_streaming
+    with pytest.raises(ValueError, match="streaming"):
+        _ = streaming.abspath
+
+
 def test_get_value_raises_for_a_value_of_another_type(master: MasterSqlite):
     master.add_track("Music/a.mp3", name="A")
     (track,) = SqliteLibrary(master.save()).tracks

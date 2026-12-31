@@ -23,6 +23,10 @@ from serato_tools.utils.warn import warn_caller
 type SqliteValue = str | int | float | bytes | None
 
 
+# how a streaming track's path starts
+_STREAMING_PATH_PREFIX = "streaming://"
+
+
 class SqliteTrack:
     """A track in the library, read from its row of the `asset` table: read a column with `get_value`."""
 
@@ -101,8 +105,19 @@ class SqliteTrack:
         return expect_type(self._values[self.Fields.FILE_PATH], str, self.Fields.FILE_PATH)
 
     @property
+    def is_streaming(self) -> bool:
+        """Whether the track is from a streaming service, such as Spotify, with no file."""
+        # streaming://<service>/<the service's track id>
+        return self.path.startswith(_STREAMING_PATH_PREFIX)
+
+    @property
     def abspath(self) -> Path:
-        """The track's file: its path, from the root of the drive it's on."""
+        """The track's file: its path, from the root of the drive it's on.
+
+        Raises ValueError for a streaming track (`is_streaming`), which has no file.
+        """
+        if self.is_streaming:
+            raise ValueError(f"a streaming track has no file: {self.path}")
         return self._track_root / self.path
 
     @overload
