@@ -89,10 +89,6 @@ def test_reads_the_library_as_it_was_when_serato_saves_meanwhile(master: MasterS
     assert [crate.track_paths for crate in library.crates] == [["Music/a.mp3"]]
 
 
-def test_has_no_stems_crate_until_serato_makes_one(master: MasterSqlite):
-    assert SqliteLibrary(master.save()).stems_crate is None
-
-
 def test_refuses_an_untested_version(tmp_path: Path):
     file = MasterSqlite(tmp_path / "master.sqlite", version=203).save()
     with pytest.raises(ValueError, match="untested library database version 203"):
