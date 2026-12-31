@@ -2,6 +2,10 @@
 
 Serato 4 keeps its library in SQLite, in its settings folder, and exports it to `database V2` and the crates, which hold
 less: a track's rating and rating emoji, for one, are only here. This reads it as Serato last wrote it, never changing it.
+
+Serato syncs `master.sqlite` from a database for each location (drive) it has tracks on, the home library's
+`root.sqlite` beside it, by revision. `Library.set_db_track_tags` writes a track's rating and emoji there, the only
+thing serato-tools writes to Serato 4's databases.
 """
 
 import json
@@ -10,17 +14,28 @@ from contextlib import closing
 from dataclasses import dataclass, field
 from enum import IntEnum, StrEnum, unique
 from pathlib import Path
-from typing import overload
+from typing import Self, overload
 
 from serato_tools.crate import Crate
 from serato_tools.shared.bin_file_base import DEFAULT_TRACK_ROOT, expect_type
 from serato_tools.shared.serato_dir import get_settings_dir
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.utils import StrPath
+from serato_tools.utils.files import path_match_key
 from serato_tools.utils.warn import warn_caller
+
+# where Serato keeps its library databases
+_DEFAULT_DIR = get_settings_dir() / "Library"
+# the home library's location database, which Serato syncs master.sqlite's home library tracks from
+_DEFAULT_LOCATION_FILE = _DEFAULT_DIR / "root.sqlite"
 
 # how a value is stored in SQLite
 type SqliteValue = str | int | float | bytes | None
+
+
+def _connect(file: Path, mode: str) -> sqlite3.Connection:
+    """Opens the database at `file`, `ro` or `rw`: neither makes the file if it's gone."""
+    return sqlite3.connect(f"{file.resolve().as_uri()}?mode={mode}", uri=True)
 
 
 # how a streaming track's path starts
@@ -168,10 +183,10 @@ class SqliteLibrary:
     Serato changes it as it's used.
     """
 
-    DEFAULT_FILE = get_settings_dir() / "Library" / "master.sqlite"
+    DEFAULT_FILE = _DEFAULT_DIR / "master.sqlite"
     """The library on this computer."""
     TESTED_VERSIONS = frozenset({202})
-    """The database's schema versions (`PRAGMA user_version`) it's been checked against."""
+    """The schema versions (`PRAGMA user_version`) checked against, of this database and a location's alike."""
 
     @unique
     class _Space(StrEnum):
@@ -203,8 +218,7 @@ class SqliteLibrary:
         self._filepath = Path(file) if file else self.DEFAULT_FILE
         if not self._filepath.is_file():
             raise FileNotFoundError(f"no Serato library database: {self._filepath}")
-        # mode=ro: never writes, not even to make the file if it's gone
-        with closing(sqlite3.connect(f"{self._filepath.resolve().as_uri()}?mode=ro", uri=True)) as connection:
+        with closing(_connect(self._filepath, "ro")) as connection:
             connection.row_factory = sqlite3.Row
             # one transaction, so every query reads the library as it was at the first, whatever Serato saves meanwhile
             connection.execute("BEGIN")
@@ -295,6 +309,75 @@ class SqliteLibrary:
     def _crate_name(cls, row: sqlite3.Row) -> str:
         """The crate's name as Serato shows it, without what it appends to a smart crate's."""
         return str(row["name"]).split(cls._SMART_CRATE_NAME_END, 1)[0]
+
+
+# a track's new stars and emoji, as TrackRating sets them; None leaves one as it is
+type _RatingChange = tuple[int | None, str | None]
+
+
+class _LocationDatabase:
+    """A location's database (the home library's `root.sqlite`), open to set its tracks' rating and emoji: the only
+    thing serato-tools writes to Serato 4's databases. Use it in a `with` block, which closes it.
+
+    Serato syncs `master.sqlite` from it when it next opens, since a change raises its revision, as Serato's own do.
+    """
+
+    def __init__(self, file: Path):
+        """Opens `file`, raising ValueError for a schema version not in `SqliteLibrary.TESTED_VERSIONS`."""
+        self._connection = _connect(file, "rw")
+        version = self._connection.execute("PRAGMA user_version").fetchone()[0]
+        if version not in SqliteLibrary.TESTED_VERSIONS:
+            self._connection.close()
+            raise ValueError(f"untested library database version {version}: {file}")
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, *_: object):
+        self._connection.close()
+
+    @staticmethod
+    def get_file(track_root: Path) -> Path | None:
+        """The location database of a library whose tracks are relative to `track_root`, or None if there's none: the
+        home library's, if Serato 4 made one, and none for a library on a drive, whose isn't known yet."""
+        if track_root != DEFAULT_TRACK_ROOT or not _DEFAULT_LOCATION_FILE.is_file():
+            return None
+        return _DEFAULT_LOCATION_FILE
+
+    def set_ratings(self, changes: dict[str, _RatingChange]) -> tuple[bool, set[str]]:
+        """Sets each track's rating and emoji, keyed by its path's `path_match_key`, in one transaction. Returns whether
+        any changed, and the keys of the tracks found.
+
+        A rating is stored as a fifth per star, and clearing one never set leaves it NULL, as `TrackRating` leaves the
+        file.
+        """
+        fields = SqliteTrack.Fields
+        found: set[str] = set()
+        updates: list[tuple[float | None, str, int]] = []
+        for asset_id, path, rating, emoji in self._connection.execute(
+            f"SELECT {fields.ID}, {fields.FILE_PATH}, {fields.RATING}, {fields.RATING_EMOJI} FROM asset"  # noqa: S608  # the Fields' names
+        ):
+            change = changes.get(key := path_match_key(path))
+            if change is None:
+                continue
+            found.add(key)
+            stars, new_emoji = change
+            new_rating = rating if stars is None or (stars == 0 and rating is None) else stars / 5
+            new_emoji = emoji if new_emoji is None else new_emoji
+            if (new_rating, new_emoji) != (rating, emoji):
+                updates.append((new_rating, new_emoji, asset_id))
+        if updates:
+            with self._connection:
+                # above the revision master.sqlite last synced, so Serato syncs these tracks when it next opens
+                (revision,) = self._connection.execute("SELECT revision FROM serato").fetchone()
+                revision += 1
+                self._connection.execute("UPDATE serato SET revision = ?", (revision,))
+                self._connection.executemany(
+                    f"UPDATE asset SET {fields.RATING} = ?, {fields.RATING_EMOJI} = ?, revision = ?"  # noqa: S608  # the Fields' names
+                    f" WHERE {fields.ID} = ?",
+                    [(rating, emoji, revision, asset_id) for rating, emoji, asset_id in updates],
+                )
+        return bool(updates), found
 
 
 def main():
