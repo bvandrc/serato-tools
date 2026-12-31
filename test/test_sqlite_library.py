@@ -1,6 +1,7 @@
 import sqlite3
 from contextlib import closing
 from pathlib import Path
+from textwrap import dedent
 
 import pytest
 
@@ -114,15 +115,15 @@ def cli_library(master: MasterSqlite) -> Path:
 
 
 def test_cli_prints_the_crates(cli_library: Path):
-    assert cli_output(main, "serato_sqlite_library", cli_library).splitlines() == [
-        "Bass: 2 tracks",
-        "  DnB: 1 tracks",
-        "Mashups (smart): 1 tracks",
-        "",
-        "Stems (smart): 1 tracks",
-        "",
-        "2 tracks",
-    ]
+    assert cli_output(main, "serato_sqlite_library", cli_library) == dedent("""\
+        Bass: 2 tracks
+          DnB: 1 tracks
+        Mashups (smart): 1 tracks
+
+        Stems (smart): 1 tracks
+
+        2 tracks
+        """)
 
 
 def test_cli_lists_every_track(cli_library: Path):
@@ -141,13 +142,13 @@ def test_cli_lists_the_tracks_of_each_crate_sharing_a_name(master: MasterSqlite)
     a, b = master.add_track("Music/a.mp3"), master.add_track("Music/b.mp3")
     master.add_crate("Bass", tracks=(a,))
     master.add_crate("Bass", smart=True, tracks=(b,), rules={})
-    assert cli_output(main, "serato_sqlite_library", master.save(), "--crate", "Bass").splitlines() == [
-        "Bass:",
-        "  Music/a.mp3",
-        "",
-        "Bass (smart):",
-        "  Music/b.mp3",
-    ]
+    assert cli_output(main, "serato_sqlite_library", master.save(), "--crate", "Bass") == dedent("""\
+        Bass:
+          Music/a.mp3
+
+        Bass (smart):
+          Music/b.mp3
+        """)
 
 
 def test_cli_prints_a_tracks_columns(cli_library: Path):
