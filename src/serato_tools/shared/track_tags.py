@@ -35,6 +35,14 @@ class GeobKeys(StrEnum):
     WAVEFORM = "Serato Overview"
 
 
+ANALYSIS_FLAGS_KEY = "TXXX:Serato Analysis Flags"
+"""The key of the frame Serato 4 writes once it has loaded a track. Serato doesn't go by it to analyze a track again: it
+analyzes one whose analysis tags are gone, frame or not, and not one that has them, even without the frame
+(`docs/serato_analysis_flags.md`). What its value means isn't known.
+
+It's a text frame rather than a GEOB, so it isn't in `GeobKeys`, and has no tag class yet."""
+
+
 class MissingTagError(ValueError):
     """A track file without the Serato tag that was needed, such as one Serato hasn't analyzed yet.
 
@@ -295,3 +303,28 @@ class SeratoGeobTag(ID3FileTag):
             return False
         self._put_in_tagfile()
         return True
+
+
+def open_tag_file_or_data[T: SeratoGeobTag](tag_class: type[T], path: StrPath) -> T:
+    """The tag read from `path`, for a CLI: an audio file, or any other file as the tag's own bytes.
+
+    A file of the tag's own bytes is one `serato_tagdump` writes (`Serato Markers2.octet-stream`), or a test fixture.
+    Write it back with `save_tag_file_or_data`.
+    """
+    path = Path(path)
+    if path.suffix.lower() in TAGFILE_EXTENSIONS:
+        return tag_class(path)
+    return tag_class(path.read_bytes())
+
+
+def save_tag_file_or_data(tag: SeratoGeobTag, path: StrPath) -> bool:
+    """Saves a tag `open_tag_file_or_data` read from `path`, if it changed, and returns whether it wrote.
+
+    A tag read from an audio file is saved to it; one read from the tag's own bytes writes its bytes back to `path`.
+    """
+    if tag.tagfile:
+        return tag.save()
+    if not tag.has_changed:
+        return False
+    Path(path).write_bytes(tag._raw_data or b"")  # noqa: SLF001  # pyright: ignore[reportPrivateUsage]
+    return True

@@ -6,7 +6,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from serato_tools.utils.serato_process import serato_is_running
+from serato_tools import serato_is_running
 
 from manual_testing.helpers.prompts import pause
 

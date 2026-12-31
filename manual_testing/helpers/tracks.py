@@ -3,9 +3,12 @@
 import dataclasses
 import shutil
 import tempfile
+import unicodedata
+from collections.abc import Iterable
 from pathlib import Path
 
-from serato_tools.track import Track
+from serato_tools import Track, TrackTextFrames
+from serato_tools.shared.bin_file_base import SeratoBinFile
 
 from test.helpers.track_tags import TEST_MP3
 
@@ -15,6 +18,23 @@ CHECKS_DIR = Path(tempfile.gettempdir(), "serato-tools-checks")
 
 # the artist every check's tracks have, to find them in Serato
 CHECKS_ARTIST = "serato-tools checks"
+
+# the text checks set in a track's text frames, which Serato shows in the library's columns: check_tag_edits in the
+# file's tags, and check_library_changes through set_db_track_tags
+TEXT_VALUES: dict[TrackTextFrames.Fields, str] = {
+    TrackTextFrames.Fields.ALBUM: "serato-tools album",
+    TrackTextFrames.Fields.GENRE: "serato-tools genre",
+    TrackTextFrames.Fields.KEY: "4A",
+    TrackTextFrames.Fields.GROUPING: "serato-tools grouping",
+    TrackTextFrames.Fields.PUBLISHER: "serato-tools label",
+    TrackTextFrames.Fields.COMPOSER: "serato-tools composer",
+    TrackTextFrames.Fields.YEAR: "2001",
+    TrackTextFrames.Fields.REMIXER: "serato-tools remixer",
+    TrackTextFrames.Fields.TRACK_NUMBER: "7",
+    TrackTextFrames.Fields.DISC_NUMBER: "2",
+}
+# a comment that doesn't fit in Latin-1, which serato-tools writes as UTF-16
+UTF_16_COMMENT = "serato-tools コメント ✓"
 
 # the test mp3 with only its first 5 seconds of audio, in whole frames, and without its Xing header, which gave the
 # whole track's length, for a check where Serato processes all of a track, such as separating its stems
@@ -43,3 +63,16 @@ def make_track(path: Path, title: str, source: Path = TEST_MP3) -> Path:
     )
     track.save()
     return path
+
+
+def shown(name: str) -> str:
+    """`name`, saying which normalization it's in if it has accents, as both forms print the same."""
+    if name.isascii():
+        return name
+    return f"{name} ({'NFC' if unicodedata.is_normalized('NFC', name) else 'NFD'})"
+
+
+def filenames_in(relpaths: Iterable[str], file: SeratoBinFile, folder: Path) -> list[str]:
+    """The filenames of the track paths in `relpaths`, as `file` stores them, that are in `folder`, in order."""
+    prefix = file.get_relative_path(folder).upper() + "/"
+    return [path.rsplit("/", 1)[-1] for path in relpaths if path.upper().startswith(prefix)]

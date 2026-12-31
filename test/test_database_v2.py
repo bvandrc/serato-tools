@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from serato_tools.database_v2 import DatabaseV2
+from serato_tools import DatabaseV2
 
 from test.helpers.bin_files import MP3_FILENAMES, TEST_DATABASE, TRACKS_DIR, home_abspath, home_relpath
 

@@ -4,11 +4,15 @@ import io
 from dataclasses import dataclass
 from pathlib import Path
 
-from serato_tools.utils.track_tags import GeobKeys, SeratoGeobTag
+from serato_tools.shared.track_tags import GeobKeys, SeratoGeobTag
 
 
 class TrackAutotags(SeratoGeobTag):
-    """The `Serato Autotags` tag: the track's `bpm`, `autogain`, and `gaindb`, each None if the tag isn't set."""
+    """The `Serato Autotags` tag: the track's `bpm`, `autogain`, and `gaindb`, each None if the tag isn't set.
+
+    Serato shows the BPM in the `TBPM` text frame, not `bpm`, so set `TrackTextFrames.Fields.BPM` to change the one it
+    shows. What Serato uses `bpm` for isn't known (see docs/mysteries.md).
+    """
 
     GEOB_KEY = GeobKeys.AUTOTAGS
     VERSION = (0x01, 0x01)
@@ -76,7 +80,8 @@ class TrackAutotags(SeratoGeobTag):
 
 if __name__ == "__main__":
     # ruff: disable[T201]
-    from serato_tools.utils.cli import ArgumentParser, open_tag_file_or_data
+    from serato_tools.shared.track_tags import open_tag_file_or_data
+    from serato_tools.utils.cli import ArgumentParser
 
     @dataclass
     class Args:

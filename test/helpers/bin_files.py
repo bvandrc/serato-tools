@@ -4,11 +4,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from serato_tools.crate import Crate
-from serato_tools.database_v2 import DatabaseV2
-from serato_tools.smart_crate import SmartCrate
+from serato_tools import Crate, DatabaseV2, SmartCrate
+from serato_tools.shared.bin_file_base import DEFAULT_TRACK_ROOT, SeratoBinFile, _abspath_str, _relpath_str
 from serato_tools.utils import StrPath
-from serato_tools.utils.bin_file_base import DEFAULT_TRACK_ROOT, SeratoBinFile, _abspath_str, _relpath_str
 
 from test.helpers.files import copy_into, mock_files
 
@@ -27,6 +25,11 @@ def home_relpath(path: StrPath) -> str:
 def home_abspath(path: StrPath) -> Path:
     """A track path stored in a file in the home library, resolved as that file resolves it (`get_abspath`)."""
     return Path(_abspath_str(path, DEFAULT_TRACK_ROOT))
+
+
+def saved_track_paths(file: SeratoBinFile) -> list[str]:
+    """The track paths in `file` as saved, read again from disk rather than from its entries in memory."""
+    return type(file)(file.filepath).get_track_relpaths()
 
 
 class MP3_FILENAMES:
@@ -88,6 +91,10 @@ class LibraryFolders:
             # the database has no method that adds a track
             db._entries.append((DatabaseV2.Fields.TRACK, entries))
         db.save()
+
+    def db_track_paths(self) -> list[str]:
+        """The track paths in the saved database."""
+        return DatabaseV2(self.db_file).get_track_relpaths()
 
     def db_track(self, track: StrPath) -> SeratoBinFile.Track:
         """`track`'s entry in the saved database."""

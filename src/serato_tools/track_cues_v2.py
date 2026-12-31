@@ -14,8 +14,8 @@ from enum import Enum, unique
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
-from serato_tools.track_cues_v1 import TrackCuesV1
-from serato_tools.utils.track_tags import (
+from serato_tools.shared.track_colors import TrackColors
+from serato_tools.shared.track_tags import (
     GeobKeys,
     MissingTagError,
     NoBeatgridError,
@@ -23,7 +23,8 @@ from serato_tools.utils.track_tags import (
     SeratoGeobTag,
     del_geob,
 )
-from serato_tools.utils.warn import warn_caller, warn_deprecated
+from serato_tools.track_cues_v1 import TrackCuesV1
+from serato_tools.utils.warn import warn_caller
 
 if TYPE_CHECKING:
     # only for snap_cues_to_beats' annotation: the beatgrid is passed in, never read from this tag's file
@@ -107,45 +108,12 @@ class TrackCuesV2(SeratoGeobTag):
         MAGENTA = b"\xcc\x00\x88"
         PINKRED = b"\xcc\x00\x44"
 
-    # the colors in Serato DJ Pro's track color picker, named for how they look there: the library column shows each
-    # one differently, e.g. WHITE as 333333 (see docs/colors.md)
-    @unique
-    class TrackColors(Enum):
-        """The track colors Serato stores, as the RGB bytes in the `ColorEntry`'s `color`."""
-
-        PINK = b"\xff\x99\xff"
-        DARKPINK = b"\xff\x99\xdd"
-        PINKRED = b"\xff\x99\xbb"
-        RED = b"\xff\x99\x99"
-        ORANGE = b"\xff\xbb\x99"
-        YELLOWORANGE = b"\xff\xdd\x99"
-        YELLOW = b"\xff\xff\x99"
-        LIMEGREEN1 = b"\xdd\xff\x99"
-        LIMEGREEN2 = b"\xbb\xff\x99"
-        LIMEGREEN3 = b"\x99\xff\x99"
-        LIMEGREEN4 = b"\x99\xff\xbb"
-        SEAFOAM = b"\x99\xff\xdd"
-        CYAN = b"\x99\xff\xff"
-        LIGHTBLUE = b"\x99\xdd\xff"
-        BLUE1 = b"\x99\xbb\xff"
-        BLUE2 = b"\x99\x99\xff"
-        PURPLE = b"\xbb\x99\xff"
-        MAGENTA = b"\xdd\x99\xff"
-        # also what Serato writes for a newly analyzed track
-        WHITE = b"\xff\xff\xff"
-        GREY = b"\xbb\xbb\xbb"
-        BLACK = b"\x99\x99\x99"
-
     def __init__(self, file_or_data: SeratoGeobTag.FileOrData):
         super().__init__(file_or_data)
 
         self.entries: list[TrackCuesV2.Entry] = []
         if self._raw_data is not None:
             self.entries = list(self._parse(self._raw_data))
-
-        # whether every edit since this tag last wrote passed the deprecated delete_tags_v1=False, which keeps Serato
-        # Markers_ as before it was deprecated; None when no edit has changed anything since
-        self._edits_keep_tags_v1: bool | None = None
 
     def __str__(self) -> str:
         return "\n".join(map(str, self.entries))
@@ -465,23 +433,12 @@ class TrackCuesV2(SeratoGeobTag):
 
     type ModifyCallback = Callable[["TrackCuesInfo"], "TrackCuesInfo | None"]
 
-    def modify_entries(self, modify_callback: ModifyCallback, delete_tags_v1: bool | None = None) -> None:
-        """Replaces the entries with what `modify_callback` returns for them, or leaves them if it returns None.
-
-        `delete_tags_v1` is deprecated, to be removed in the next major version: pass it to `save()` instead. Until
-        then, passing False keeps `Serato Markers_` at the next save, unless another edit since the last save didn't pass
-        False.
-        """
-        if delete_tags_v1 is not None:
-            warn_deprecated(
-                "passing delete_tags_v1 to an edit is deprecated and will be removed in a future major version, pass it to save() instead"
-            )
+    def modify_entries(self, modify_callback: ModifyCallback) -> None:
+        """Replaces the entries with what `modify_callback` returns for them, or leaves them if it returns None."""
         track = self._from_entries()
         new_track = modify_callback(track)
         if new_track is None:
             return
-        # any edit that didn't pass False deletes Serato Markers_, as it did when each edit chose
-        self._edits_keep_tags_v1 = delete_tags_v1 is False and self._edits_keep_tags_v1 is not False
         self.entries = new_track.to_entries()
         self._serialize()
 
@@ -490,10 +447,9 @@ class TrackCuesV2(SeratoGeobTag):
         super()._put_in_tagfile()
         # deleted only here, when this tag writes, and not by the edit: deleted from the shared tagfile for an edit
         # that changed nothing, or was changed back, it would be written by another tag's save
-        if delete_tags_v1 and not self._edits_keep_tags_v1 and self.tagfile:
+        if delete_tags_v1 and self.tagfile:
             # TODO: keep Serato Markers_ in sync with Markers2 instead of deleting it
             del_geob(self.tagfile, TrackCuesV1.GEOB_KEY)
-        self._edits_keep_tags_v1 = None
 
     def _write_to_tagfile(self, delete_tags_v1: bool = True) -> bool:
         if not self.has_changed:
@@ -539,13 +495,12 @@ class TrackCuesV2(SeratoGeobTag):
 
         Raises ValueError for a color that isn't one of `TrackColors`.
         """
-        return None if (color_bytes := self.get_track_color()) is None else TrackCuesV2.TrackColors(color_bytes).name
+        return None if (color_bytes := self.get_track_color()) is None else TrackColors(color_bytes).name
 
-    def set_track_color(self, color: TrackColors, delete_tags_v1: bool | None = None):
+    def set_track_color(self, color: TrackColors):
         """Sets the track color in memory; call `save()` to write it to the file.
 
         Adds the color entry, and the tag itself, if the track doesn't have them yet, as Serato writes them.
-        `delete_tags_v1` is deprecated: see `modify_entries`.
         """
 
         def rule(track: "TrackCuesV2.TrackCuesInfo") -> "TrackCuesV2.TrackCuesInfo | None":
@@ -557,13 +512,12 @@ class TrackCuesV2(SeratoGeobTag):
             new_track = dataclasses.replace(track, color=new_color)
             return new_track if new_track != track else None
 
-        self.modify_entries(rule, delete_tags_v1)
+        self.modify_entries(rule)
 
-    def set_beatgrid_locked(self, locked: bool, delete_tags_v1: bool | None = None):
+    def set_beatgrid_locked(self, locked: bool):
         """Locks or unlocks the track's beatgrid in memory; call `save()` to write it to the file.
 
         Adds the BPM lock entry, and the tag itself, if the track doesn't have them yet, as Serato writes them.
-        `delete_tags_v1` is deprecated: see `modify_entries`.
         """
 
         def rule(track: "TrackCuesV2.TrackCuesInfo") -> "TrackCuesV2.TrackCuesInfo | None":
@@ -571,7 +525,7 @@ class TrackCuesV2(SeratoGeobTag):
                 return None
             return dataclasses.replace(track, bpm_lock=TrackCuesV2.BpmLockEntry(enabled=locked))
 
-        self.modify_entries(rule, delete_tags_v1)
+        self.modify_entries(rule)
 
     @dataclass(frozen=True)
     class SnappedCue:
@@ -629,7 +583,8 @@ def main():
     # ruff: disable[PLC0415, T201]
     import math
 
-    from serato_tools.utils.cli import ArgumentParser, open_tag_file_or_data, save_tag_file_or_data
+    from serato_tools.shared.track_tags import open_tag_file_or_data, save_tag_file_or_data
+    from serato_tools.utils.cli import ArgumentParser
 
     @dataclass
     class Args:
@@ -663,9 +618,9 @@ def main():
 
     if args.set_color:
         try:
-            color = TrackCuesV2.TrackColors[args.set_color.upper()]
+            color = TrackColors[args.set_color.upper()]
         except KeyError as exc:
-            valid = ", ".join(c.name for c in TrackCuesV2.TrackColors)
+            valid = ", ".join(c.name for c in TrackColors)
             raise ValueError(f"Invalid track color {args.set_color!r}, must be one of: {valid}") from exc
 
         tags.set_track_color(color)

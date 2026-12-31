@@ -3,11 +3,11 @@ from pathlib import Path
 
 import pytest
 
-from serato_tools.crate import Crate, main
-from serato_tools.utils import StrPath
+from serato_tools import Crate
+from serato_tools.crate import main
 
 from test.helpers.bin_files import MP3_FILENAMES, TEST_CRATE, TRACKS_DIR, home_relpath
-from test.helpers.cli import cli_args
+from test.helpers.cli import cli_args, cli_output
 from test.helpers.files import copy_into, mock_files
 
 # the test crate parsed, as its __str__ prints it
@@ -99,27 +99,22 @@ def test_get_crate_files_of_a_file_is_just_it(tmp_path: Path):
     assert Crate.get_crate_files(file) == [file]
 
 
-def run_cli(*args: StrPath) -> str:
-    """Runs `serato_crate` with `args`, and returns what it printed."""
-    with cli_args("serato_crate", *args) as stdout:
-        main()
-    return stdout.getvalue()
-
-
 def test_cli_lists_a_crates_tracks():
     crate = Crate(TEST_CRATE)
-    assert run_cli(TEST_CRATE, "-l").splitlines() == list(map(str, crate.get_track_abspaths())), "absolute paths"
-    assert run_cli(TEST_CRATE, "-f").splitlines() == [
-        os.path.splitext(os.path.basename(path))[0] for path in crate.get_track_relpaths()
-    ], "filenames without their extension"
-    assert os.path.splitext(MP3_FILENAMES.TRIPPST_ENLIGHTEN)[0] in run_cli(TEST_CRATE, "-f").splitlines()
+    abspaths = cli_output(main, "serato_crate", TEST_CRATE, "-l").splitlines()
+    assert abspaths == list(map(str, crate.get_track_abspaths())), "absolute paths"
+    filenames = cli_output(main, "serato_crate", TEST_CRATE, "-f").splitlines()
+    assert filenames == [os.path.splitext(os.path.basename(path))[0] for path in crate.get_track_relpaths()], (
+        "filenames without their extension"
+    )
+    assert os.path.splitext(MP3_FILENAMES.TRIPPST_ENLIGHTEN)[0] in filenames
 
 
 def test_cli_prints_each_crate_in_a_folder(tmp_path: Path):
     for name in ["A.crate", "B.crate"]:
         copy_into(tmp_path, TEST_CRATE, name)
     copy_into(tmp_path, TEST_CRATE, "Not A Crate.txt")
-    printed = run_cli(tmp_path)
+    printed = cli_output(main, "serato_crate", tmp_path)
     assert printed.count(str(Crate(TEST_CRATE))) == 2
 
 

@@ -5,6 +5,7 @@
 - Serato crate parsing and modification
 - Serato smart crate parsing and rule modification
 - Serato crate order reading and modification
+- Serato 4's library database reading (`master.sqlite`), including what `database V2` doesn't hold, such as ratings
 - Dynamic beatgrid analysis that can be saved to a track's beatgrid.
 - Serato USB export that beats Serato's sync by putting all files in 1 folder (without duplicates) and only copying changed files, unlike Serato's sync which takes forever and creates many duplicate file locations
 
@@ -21,6 +22,7 @@
   - [Analyzing and setting a dynamic beatgrid](#analyzing-and-setting-a-dynamic-beatgrid)
   - [Changing several of a track's tags at once](#changing-several-of-a-tracks-tags-at-once)
   - [Setting track color](#setting-track-color)
+  - [Setting a track's rating](#setting-a-tracks-rating)
   - [Snapping cue positions to the beatgrid](#snapping-cue-positions-to-the-beatgrid)
   - [Modifying track metadata / hot cues](#modifying-track-metadata--hot-cues)
   - [Listing available crates or smart crates](#listing-available-crates-or-smart-crates)
@@ -29,6 +31,7 @@
   - [Smart Crate details](#smart-crate-details)
   - [Reordering crates](#reordering-crates)
   - [Having Serato analyze a track's stems again](#having-serato-analyze-a-tracks-stems-again)
+  - [Reading Serato 4's library database](#reading-serato-4s-library-database)
 - [Track Tags](#track-tags)
 - [Sources](#sources)
 - [Contributing](#contributing)
@@ -74,14 +77,13 @@
 pip install serato-tools
 ```
 
-That alone covers crates, smart crates, the library database, and USB export. The rest of the features need extra packages, installed through the matching extra:
+That covers everything but two features, which need larger packages, installed through the matching extra:
 
 | Extra | Install | Adds |
 | --- | --- | --- |
-| `track_tags` | `pip install "serato-tools[track_tags]"` | Getting/modifying track metadata: tags, cue points, beatgrid, and waveform (installs `mutagen`) |
-| `waveform_drawing` | `pip install "serato-tools[waveform_drawing]"` | Viewing a track's waveform (installs `mutagen` and `pillow`) |
-| `beatgrid_analysis` | `pip install "serato-tools[beatgrid_analysis]"` | Beatgrid analysis (installs `mutagen`, `librosa`, and `numpy`) |
-| `all` | `pip install "serato-tools[all]"` | Everything above |
+| `waveform_drawing` | `pip install "serato-tools[waveform_drawing]"` | Viewing a track's waveform (installs `pillow`) |
+| `beatgrid_analysis` | `pip install "serato-tools[beatgrid_analysis]"` | Beatgrid analysis (installs `librosa` and `numpy`) |
+| `all` | `pip install "serato-tools[all]"` | Both |
 
 Each command-line tool's options take hyphens or underscores between words, either way: `--delete_unused_tracks` or `--delete-unused-tracks`.
 
@@ -93,10 +95,10 @@ Each command-line tool's options take hyphens or underscores between words, eith
 
 It's also the fastest way for an app to work with the library, since each file is parsed only the first time it's needed, then kept, instead of re-parsing the whole library per change. Use `library.database` for other database changes too (like [modifying the database file](#modifying-the-database-file)), and keep one `Library` and reuse it, since another copy's save would overwrite this one's changes.
 
-_NOTE: Close Serato first. It keeps the library in memory, and saves it over any changes made while it's open, so while it's open, loading warns and a save writes nothing, warning instead. To go ahead anyway, work inside `with allow_serato_running():`, from `serato_tools.utils.serato_process`._
+_NOTE: Close Serato first. It keeps the library in memory, and saves it over any changes made while it's open, so while it's open, loading warns and a save writes nothing, warning instead. To go ahead anyway, work inside `with allow_serato_running():`, from `serato_tools`._
 
 ```python
-from serato_tools.library import Library
+from serato_tools import Library
 
 library = Library()  # or Library("/Volumes/USB") for the library on another drive
 library.rename_track_file(
@@ -134,13 +136,13 @@ Or from the command line, for the home library or another (`--source`):
 
 ### Modifying the database file
 
-_NOTE: Close Serato first. It keeps the library in memory, and saves it over any changes made while it's open, so while it's open, loading warns and a save writes nothing, warning instead. To go ahead anyway, work inside `with allow_serato_running():`, from `serato_tools.utils.serato_process`._
+_NOTE: Close Serato first. It keeps the library in memory, and saves it over any changes made while it's open, so while it's open, loading warns and a save writes nothing, warning instead. To go ahead anyway, work inside `with allow_serato_running():`, from `serato_tools`._
 
 ```python
 import time
 from typing import Any
 
-from serato_tools.database_v2 import DatabaseV2
+from serato_tools import DatabaseV2
 
 now = int(time.time())
 files_set_date = ["/Users/Username/Music/Dubstep/Raaket - ILL.mp3"]
@@ -173,7 +175,7 @@ db.modify_and_save(
 ### Listing corrupt tracks
 
 ```cmd
->>> python -m serato_tools.database_v2 --list_corrupt
+>>> serato_database --list_corrupt
 /Users/Username/Music/Dubstep/Raaket - ILL.mp3: Corrupt file: This file contains invalid audio data
 ```
 
@@ -184,7 +186,7 @@ Or, in Python, `DatabaseV2().get_corrupt_tracks()`.
 For a track whose audio changed, since Serato otherwise keeps its old waveform and beatgrid. Close Serato first, then run Analyze Files once it's open again.
 
 ```python
-from serato_tools.library import Library
+from serato_tools import Library
 
 # deletes the waveform, beatgrid, autotags, and gain from each file, and marks each not yet analyzed in the database
 Library().delete_analysis(["/Users/Username/Music/Dubstep/Raaket - ILL.mp3"])
@@ -220,17 +222,16 @@ _NOTE: This feature has only been tested on a couple of tracks. Recommend review
 `Track` opens the file once and parses its Serato tags; `save()` then writes all of your changes in a single write, instead of rewriting the whole file once per tag:
 
 ```python
-from serato_tools.track import Track
-from serato_tools.track_cues_v2 import TrackCuesV2
+from serato_tools import Track, TrackColors
 
 track = Track("/Users/Username/Music/Dubstep/Raaket - ILL.mp3")
-track.set_track_color(TrackCuesV2.TrackColors.PURPLE)  # Serato stores it in cues_v2
-track.autotags.set(bpm=128)
+track.set_track_color(TrackColors.PURPLE)  # Serato stores it in cues_v2
+track.text_frames.set(track.text_frames.Fields.BPM, "128")  # the BPM Serato shows
 track.gain.set(gain=-2.5)
 track.save()  # one write
 ```
 
-Its tags are `cues_v2`, `cues_v1`, `beatgrid`, `autotags`, `waveform`, and `gain`: the same classes as below, so use their own methods to change them, and `Track.save()` rather than theirs. Each is parsed unless you pass it `False`, except `waveform`, which you pass `True` to parse; a tag that isn't parsed isn't saved either:
+Its tags are `cues_v2`, `cues_v1`, `beatgrid`, `autotags`, `waveform`, `gain`, `rating`, and `text_frames`: the same classes as below, so use their own methods to change them, and `Track.save()` rather than theirs. Each is parsed unless you pass it `False`, except `waveform`, which you pass `True` to parse; a tag that isn't parsed isn't saved either:
 
 ```python
 track = Track("/Users/Username/Music/Dubstep/Raaket - ILL.mp3", cues_v1=False, beatgrid=False, waveform=True)
@@ -241,13 +242,12 @@ track = Track("/Users/Username/Music/Dubstep/Raaket - ILL.mp3", cues_v1=False, b
 Set a track's color, or lock its beatgrid, with `Library`, which sets it in both the track file's tags and the library database. Serato shows the database, and only reads a file's tags again when the track is loaded or on "Rescan File Tags", so changing only one of the two leaves Serato showing a stale value, or the file losing the change. Close Serato first.
 
 ```python
-from serato_tools.library import Library
-from serato_tools.track_cues_v2 import TrackCuesV2
+from serato_tools import Library, TrackColors
 
 library = Library()
 library.set_db_track_tags(
     "/Users/Username/Music/Dubstep/Raaket - ILL.mp3",
-    color=TrackCuesV2.TrackColors.PURPLE,
+    color=TrackColors.PURPLE,
     beatgrid_locked=True,
     # delete_tags_v1 (the default) deletes the legacy "Serato Markers_" tag, since a stale one stops the new color from appearing in Serato. No issues have been found from deleting it, but use caution with versions of Serato before 3, which may still read it.
     delete_tags_v1=True,
@@ -255,14 +255,12 @@ library.set_db_track_tags(
 # many tracks at once, saving the database only once
 library.set_db_tracks_tags(
     {
-        "/Users/Username/Music/Dubstep/Raaket - ILL.mp3": {"color": TrackCuesV2.TrackColors.PURPLE},
-        "/Users/Username/Music/Dubstep/Other.mp3": {"color": TrackCuesV2.TrackColors.BLUE1, "beatgrid_locked": False},
+        "/Users/Username/Music/Dubstep/Raaket - ILL.mp3": {"color": TrackColors.PURPLE},
+        "/Users/Username/Music/Dubstep/Other.mp3": {"color": TrackColors.BLUE1, "beatgrid_locked": False},
     }
 )
 # both return whether the database changed, and which track files were written
-result = library.set_db_track_tags(
-    "/Users/Username/Music/Dubstep/Raaket - ILL.mp3", color=TrackCuesV2.TrackColors.PURPLE
-)
+result = library.set_db_track_tags("/Users/Username/Music/Dubstep/Raaket - ILL.mp3", color=TrackColors.PURPLE)
 result.database_changed, result.files_written
 ```
 
@@ -277,6 +275,22 @@ Only ID3 files (.mp3, .aiff, .aif) are currently supported.
 Inside a `library.batch()` (see [above](#renaming-or-removing-track-files-across-the-library)), the database is written when the batch ends, along with any renames or removals in it, rather than once per call.
 
 Avoid `Track.set_track_color` / `set_beatgrid_locked` (or `TrackCuesV2`'s), or `DatabaseV2.modify` on the `COLOR` / `BEATGRID_LOCKED` fields, on their own, since each changes only one of the two.
+
+### Setting a track's rating
+
+Serato 4 rates tracks from 1 to 5 stars, and can show a track's rating with an emoji other than a star. `TrackRating` sets both in the track file, which Serato reads when the track is loaded, so it shows a rating set here only then. Close Serato first.
+
+```python
+from serato_tools import TrackRating
+
+rating = TrackRating("/Users/Username/Music/Dubstep/Raaket - ILL.mp3")
+rating.stars  # 0 to 5, 0 if the track has no rating
+rating.stars = 4  # 0 clears it
+rating.emoji = "🔥"  # "" shows the star again
+rating.save()
+```
+
+Only ID3 files (.mp3, .aiff, .aif) are currently supported.
 
 ### Snapping cue positions to the beatgrid
 
@@ -294,7 +308,7 @@ Only cue points within the tolerance window of some beat are moved; others are l
 In Python, use `Track.snap_cues_to_beats`, which reads the track's `Serato Markers2` and `Serato BeatGrid` tags, so needs `cues_v2` and `beatgrid` parsed (the default):
 
 ```python
-from serato_tools.track import Track
+from serato_tools import Track
 
 track = Track("/Users/Username/Music/Dubstep/Raaket - ILL.mp3", cues_v1=False, autotags=False, gain=False)
 for snapped in track.snap_cues_to_beats(tolerance_beats=1 / 16):
@@ -307,10 +321,9 @@ track.save()
 ```python
 import dataclasses
 from mutagen.id3._frames import TIT1
-from serato_tools.track_cues_v2 import TrackCuesV2
+from serato_tools import TrackColors, TrackCuesV2
 
 CueColors = TrackCuesV2.CueColors
-TrackColors = TrackCuesV2.TrackColors
 
 tags = TrackCuesV2("/Users/Username/Music/Dubstep/Raaket - ILL.mp3")
 
@@ -347,11 +360,11 @@ if not tags.save(delete_tags_v1=True):
 ### Listing available crates or smart crates
 
 ```python
-from serato_tools.crate import Crate
+from serato_tools import Crate
 
 print(*Crate.get_crate_files(), sep="\n")
 
-from serato_tools.smart_crate import SmartCrate
+from serato_tools import SmartCrate
 
 print(*SmartCrate.get_crate_files(), sep="\n")
 ``` 
@@ -375,7 +388,7 @@ _all crates_
 __via code__
 
 ```python
-from serato_tools.smart_crate import SmartCrate
+from serato_tools import SmartCrate
 
 crate = SmartCrate("/Users/Username/Music/_Serato_/SmartCrates/Dubstep.scrate")
 
@@ -388,7 +401,7 @@ crate.save()
 ### Crate details and adding a track
 
 ```python
-from serato_tools.crate import Crate
+from serato_tools import Crate
 
 crate = Crate("/Users/Username/Music/_Serato_/Subcrates/Dubstep.crate")
 
@@ -425,7 +438,7 @@ empty.save()
 ### Smart Crate details
 
 ```python
-from serato_tools.smart_crate import SmartCrate
+from serato_tools import SmartCrate
 
 s_crate = SmartCrate("/Users/Username/Music/_Serato_/SmartCrates/Dubstep.scrate")
 print(s_crate)
@@ -436,8 +449,7 @@ print(s_crate)
 `CrateOrder` reads and writes Serato's crate order file, `neworder.pref`. Its `crates` lists the crates and smart crates in the order Serato shows them, each name including its parents': `%%` (`Crate.SUBCRATE_SEPARATOR`) separates a regular crate's (e.g. `Bass%%DnB`), `≫≫` (`SmartCrate.SUBCRATE_SEPARATOR`) a smart crate's. `split_crate_name` (`serato_tools.library`) splits either kind's name into its parts (`["Bass", "DnB"]`).
 
 ```python
-from serato_tools.library import split_crate_name
-from serato_tools.pref_files import CrateOrder
+from serato_tools import CrateOrder, split_crate_name
 
 order = CrateOrder()  # the default library's; or pass a path
 # sorted by each name's parts, so a crate's subcrates stay right after it
@@ -445,7 +457,7 @@ order.crates.sort(key=lambda name: split_crate_name(name.casefold()))
 order.save()  # or save(path) to write it elsewhere
 ```
 
-`CollapsedCrates` reads and writes which crates Serato's sidebar shows collapsed, `collapsed.pref`, the same way: change its `crates` and `save()`.
+`CollapsedCrates` reads and writes which crates Serato's sidebar shows collapsed, `collapsed.pref`, the same way: change its `crates` and `save()`. Serato 4 reads it only when it first imports a library, such as a drive's, then keeps them in its own library database.
 
 To check them, `serato_pref_files` prints the library's crate order and collapsed crates.
 
@@ -454,13 +466,32 @@ To check them, `serato_pref_files` prints the library's crate order and collapse
 For a track whose audio changed, since Serato otherwise keeps using the stems it analyzed from the old audio. Delete the track's stems files, and leave the track in the Stems crate:
 
 ```python
-from serato_tools.library import Library
+from serato_tools import Library
 
 for stems_file in Library().find_stems_files("/Users/Username/Music/Dubstep/Raaket - ILL.mp3"):
     stems_file.unlink()
 ```
 
 Serato then analyzes them again the next time the track is loaded. [`docs/stems.md`](https://github.com/bvandrc/serato-tools/blob/main/docs/stems.md) covers how Serato keeps stems, and what doesn't get it to analyze them sooner.
+
+### Reading Serato 4's library database
+
+Serato 4 keeps its library in a database, `master.sqlite`, which holds more than `database V2`, such as each track's rating, and streaming tracks. `SqliteLibrary` reads it, never changing it:
+
+```python
+from serato_tools import SqliteLibrary, SqliteTrack
+
+library = SqliteLibrary()  # this computer's; or pass a path
+for track in library.tracks:
+    rating = track.get_value(SqliteTrack.Fields.RATING, float)  # 0 to 1, None if never rated
+    if rating is not None and rating >= 0.8:
+        print(track.path if track.is_streaming else track.abspath)  # a streaming track has no file
+
+for crate in library.crates:  # in the order Serato's sidebar shows them
+    print(crate.full_name, len(crate.track_paths))
+```
+
+To check it, `serato_sqlite_library` prints the library's crates, `--tracks` every track, `--crate Bass%%DnB` a crate's tracks, and `--track <path>` a track's columns.
 
 # Track Tags
 
@@ -476,9 +507,9 @@ Original writeup on Serato GEOB tag discoveries: [blog post](https://homepage.ru
 | [`Serato Overview`](https://github.com/bvandrc/serato-tools/blob/main/docs/serato_overview.md) | Waveform data                                                                   | [`track_waveform.py`](https://github.com/bvandrc/serato-tools/blob/main/src/serato_tools/track_waveform.py) |
 | [`Serato Offsets_`](https://github.com/bvandrc/serato-tools/blob/main/docs/serato_offsets_.md) | ???                                                                             | -                                            |
 
-What's still unknown in these formats — including the rare, mostly undecoded `Serato Offsets_` tag — is collected in [`docs/MYSTERIES.md`](https://github.com/bvandrc/serato-tools/blob/main/docs/MYSTERIES.md).
+What's still unknown in these formats — including the rare, mostly undecoded `Serato Offsets_` tag — is collected in [`docs/mysteries.md`](https://github.com/bvandrc/serato-tools/blob/main/docs/mysteries.md).
 
-The different file/tag formats that Serato uses to store the information are documented in [`docs/fileformats.md`](https://github.com/bvandrc/serato-tools/blob/main/docs/fileformats.md), a script to dump the tag data can be found at [`track_tagdump.py`](https://github.com/bvandrc/serato-tools/blob/main/src/serato_tools/track_tagdump.py).
+The different file/tag formats that Serato uses to store the information are documented in [`docs/fileformats.md`](https://github.com/bvandrc/serato-tools/blob/main/docs/fileformats.md), and how Serato keeps the rest in [`docs/serato_4_library.md`](https://github.com/bvandrc/serato-tools/blob/main/docs/serato_4_library.md) (Serato 4's library database), [`docs/rating.md`](https://github.com/bvandrc/serato-tools/blob/main/docs/rating.md), and [`docs/stems.md`](https://github.com/bvandrc/serato-tools/blob/main/docs/stems.md). A script to dump the tag data can be found at [`track_tagdump.py`](https://github.com/bvandrc/serato-tools/blob/main/src/serato_tools/track_tagdump.py).
 
 # Sources
 

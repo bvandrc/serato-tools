@@ -1,6 +1,6 @@
 import pytest
 
-from serato_tools.track_cues_v1 import TrackCuesV1
+from serato_tools import TrackCuesV1
 
 from test.helpers.track_tags import DATA_FILES
 

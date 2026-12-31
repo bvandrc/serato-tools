@@ -5,9 +5,10 @@ from unittest import mock
 import pytest
 from mutagen.mp3 import MP3
 
-from serato_tools.track_beatgrid import TrackBeatgrid, main
-from serato_tools.utils.beatgrid_analyze import BeatGridInfo
-from serato_tools.utils.track_tags import GeobKeys, NoBeatgridError, set_geob
+from serato_tools import GeobKeys, NoBeatgridError, TrackBeatgrid
+from serato_tools.shared.beatgrid_analyze import BeatGridInfo
+from serato_tools.shared.track_tags import set_geob
+from serato_tools.track_beatgrid import main
 
 from test.helpers.cli import cli_args
 from test.helpers.track_tags import DATA_FILES, FIRST_CUE_POSITION, TEST_MP3
@@ -177,7 +178,7 @@ def test_analyze_and_write_replaces_the_beats_found(mp3: Path):
     beatgrid = TrackBeatgrid(mp3)
     beatgrid.get_beats()
     analyzed = BeatGridInfo(100.0, [], 1.0, 0.0, 1.0, downbeats=[0.5, 2.9])
-    with mock.patch("serato_tools.utils.beatgrid_analyze.analyze_beatgrid", return_value=analyzed):
+    with mock.patch("serato_tools.shared.beatgrid_analyze.analyze_beatgrid", return_value=analyzed):
         beatgrid.analyze_and_write()
     assert beatgrid.find_nearest_beat(520, 0.1) == 500.0, "the new grid's first beat"
 
@@ -187,7 +188,7 @@ def test_analyze_and_write_giving_an_invalid_grid_keeps_the_old_one(mp3: Path):
     entries, raw_data = beatgrid.entries, beatgrid._raw_data
     analyzed = BeatGridInfo(100.0, [], 1.0, 0.0, 1.0, downbeats=[2.9, 0.5])  # out of order
     with (
-        mock.patch("serato_tools.utils.beatgrid_analyze.analyze_beatgrid", return_value=analyzed),
+        mock.patch("serato_tools.shared.beatgrid_analyze.analyze_beatgrid", return_value=analyzed),
         pytest.raises(ValueError, match="doesn't come after"),
     ):
         beatgrid.analyze_and_write()

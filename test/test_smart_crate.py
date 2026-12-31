@@ -4,11 +4,11 @@ from typing import cast
 
 import pytest
 
-from serato_tools.crate import Crate
-from serato_tools.smart_crate import SmartCrate, main
+from serato_tools import Crate, SmartCrate
+from serato_tools.smart_crate import main
 
 from test.helpers.bin_files import TEST_SMART_CRATE
-from test.helpers.cli import cli_args
+from test.helpers.cli import cli_output
 from test.helpers.files import copy_into
 
 # the test smart crate parsed, as its __str__ prints it
@@ -238,12 +238,6 @@ class TestCli:
     def path(self, tmp_path: Path) -> Path:
         return copy_into(tmp_path, TEST_SMART_CRATE)
 
-    def run_cli(self, path: Path, *args: str) -> str:
-        """Runs `serato_smartcrate` on `path` with `args`, and returns what it printed to stdout."""
-        with cli_args("serato_smartcrate", path, *args) as stdout:
-            main()
-        return stdout.getvalue()
-
     def saved_rules(self, path: Path) -> dict[Field, tuple[str, str | int | None]]:
         """Each rule in the crate saved at `path`, by field, as its comparison and value."""
         rules = [
@@ -255,22 +249,23 @@ class TestCli:
 
     def test_sets_and_deletes_rules(self, path: Path):
         assert Field.YEAR in self.saved_rules(path)
-        self.run_cli(path, "--GROUPING", "str_is", "UNTAGGED", "--Plays", "INT_IS_GE", "3", "--year", "delete")
+        args = ["--GROUPING", "str_is", "UNTAGGED", "--Plays", "INT_IS_GE", "3", "--year", "delete"]
+        cli_output(main, "serato_smartcrate", path, *args)
         rules = self.saved_rules(path)
         assert rules[Field.GROUPING] == ("cond_is_str", "UNTAGGED"), "field option in any case"
         assert rules[Field.PLAYS] == ("cond_greq_uint", 3), "field option and comparison in any case"
         assert Field.YEAR not in rules, "DELETE in any case"
 
     def test_new_rules_are_added_in_the_order_given(self, path: Path):
-        self.run_cli(path, "--genre", "str_is", "G", "--album", "str_is", "A")
+        cli_output(main, "serato_smartcrate", path, "--genre", "str_is", "G", "--album", "str_is", "A")
         assert list(self.saved_rules(path))[-2:] == [Field.GENRE, Field.ALBUM]
 
     def test_rules_set_to_their_values_dont_rewrite_the_crate(self, path: Path, file_writes: list[str]):
-        self.run_cli(path, "--year", "str_is", "2000", "--label", "str_contains", "YT")
+        cli_output(main, "serato_smartcrate", path, "--year", "str_is", "2000", "--label", "str_contains", "YT")
         assert file_writes == []
 
     def test_without_rule_options_prints_the_crate_and_changes_nothing(self, path: Path, file_writes: list[str]):
-        assert "SmartCrate Rule" in self.run_cli(path)
+        assert "SmartCrate Rule" in cli_output(main, "serato_smartcrate", path)
         assert file_writes == []
 
     @pytest.mark.parametrize(
@@ -286,5 +281,5 @@ class TestCli:
     )
     def test_bad_rule_options_change_nothing(self, path: Path, file_writes: list[str], args: list[str]):
         with pytest.raises(SystemExit):
-            self.run_cli(path, *args)
+            cli_output(main, "serato_smartcrate", path, *args)
         assert file_writes == []

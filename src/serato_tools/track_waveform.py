@@ -7,7 +7,7 @@ import io
 from dataclasses import dataclass
 from pathlib import Path
 
-from serato_tools.utils.track_tags import GeobKeys, NoWaveformError, SeratoGeobTag
+from serato_tools.shared.track_tags import GeobKeys, NoWaveformError, SeratoGeobTag
 
 
 class TrackWaveform(SeratoGeobTag):
@@ -84,7 +84,8 @@ class TrackWaveform(SeratoGeobTag):
 
 
 if __name__ == "__main__":
-    from serato_tools.utils.cli import ArgumentParser, open_tag_file_or_data
+    from serato_tools.shared.track_tags import open_tag_file_or_data
+    from serato_tools.utils.cli import ArgumentParser
 
     @dataclass
     class Args:

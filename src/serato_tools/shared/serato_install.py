@@ -1,0 +1,125 @@
+"""Which Serato DJ apps are installed, and their versions."""
+
+import platform
+import plistlib
+import sys
+from collections.abc import Iterator
+from dataclasses import dataclass
+from pathlib import Path
+from xml.parsers.expat import ExpatError
+
+SERATO_APP_NAMES = ("Serato DJ Pro", "Serato DJ Lite")
+"""The Serato apps that keep a library: those whose installs `get_installed_seratos` lists, and whose processes
+`serato_is_running` looks for."""
+# where macOS keeps apps, for all users and for the user's own
+_MAC_APP_DIRS = (Path("/Applications"), Path.home() / "Applications")
+# where Windows lists installed apps, documented by Microsoft:
+# https://learn.microsoft.com/en-us/windows/win32/msi/uninstall-registry-key
+_WINDOWS_UNINSTALL_KEY = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"
+
+
+@dataclass(frozen=True)
+class SeratoInstall:
+    """An installed Serato DJ Pro or Lite."""
+
+    name: str
+    """`Serato DJ Pro` or `Serato DJ Lite`."""
+    version: str
+    """As the OS lists it: with its build number on Windows (`4.0.10.213`), and without it on macOS (`4.0.10`)."""
+
+    @property
+    def major(self) -> int | None:
+        """The version's first number (4 for `4.0.10`), or None if it doesn't start with one."""
+        first = self.version.split(".", 1)[0]
+        return int(first) if first.isdigit() else None
+
+
+def get_installed_seratos() -> list[SeratoInstall]:
+    """Every Serato DJ Pro and Lite installed, sorted by name, then oldest version first.
+
+    More than one can be installed: Pro and Lite, or on macOS, a copy of the app under another name, such as an older
+    version kept beside the new one.
+
+    On Windows, they're the ones its list of installed apps (in the registry) lists, for all users or the user's own. On
+    macOS, they're the apps in `/Applications` and `~/Applications` whose name starts `Serato DJ`. Raises
+    `NotImplementedError` on any other OS.
+    """
+    match platform.system():
+        case "Windows":
+            installs = set(_windows_installs())
+        case "Darwin":
+            installs = {install for apps_dir in _MAC_APP_DIRS for install in _mac_installs(apps_dir)}
+        case system:
+            raise NotImplementedError(f"can't find Serato's installs on {system or 'this OS'}")
+    return sorted(installs, key=lambda i: (i.name, _version_key(i.version)))
+
+
+def _version_key(version: str) -> tuple[int, ...]:
+    """A version's numbers, to sort it by (`4.0.10` after `4.0.9`), stopping at the first part that isn't one."""
+    numbers: list[int] = []
+    for part in version.split("."):
+        if not part.isdigit():
+            break
+        numbers.append(int(part))
+    return tuple(numbers)
+
+
+def _windows_installs() -> Iterator[SeratoInstall]:
+    """The Serato apps Windows' list of installed apps lists, in the registry, some more than once."""
+    # pyright reads winreg's stubs only for Windows, and the check lets it skip the rest elsewhere
+    if sys.platform != "win32":
+        return
+    import winreg  # noqa: PLC0415  # only on Windows
+
+    # for all users, from 64-bit and 32-bit installers, which Windows keeps apart, and for the user's own
+    for root, view in (
+        (winreg.HKEY_LOCAL_MACHINE, winreg.KEY_WOW64_64KEY),
+        (winreg.HKEY_LOCAL_MACHINE, winreg.KEY_WOW64_32KEY),
+        (winreg.HKEY_CURRENT_USER, 0),
+    ):
+        try:
+            key = winreg.OpenKey(root, _WINDOWS_UNINSTALL_KEY, access=winreg.KEY_READ | view)
+        except OSError:
+            continue
+        with key:
+            for i in range(winreg.QueryInfoKey(key)[0]):
+                try:
+                    with winreg.OpenKey(key, winreg.EnumKey(key, i)) as app_key:
+                        # Serato's installer ends its name with a space ("Serato DJ Pro ")
+                        name = str(winreg.QueryValueEx(app_key, "DisplayName")[0]).strip()
+                        version = str(winreg.QueryValueEx(app_key, "DisplayVersion")[0])
+                except OSError:
+                    # an app without a name or version, or a key removed meanwhile
+                    continue
+                if name in SERATO_APP_NAMES:
+                    yield SeratoInstall(name, version)
+
+
+def _mac_installs(apps_dir: Path) -> Iterator[SeratoInstall]:
+    """The Serato apps in `apps_dir`."""
+    try:
+        apps = list(apps_dir.glob("Serato DJ*.app"))
+    except OSError:
+        return
+    for app in apps:
+        if (install := get_mac_install(app)) is not None:
+            yield install
+
+
+def get_mac_install(app: Path) -> SeratoInstall | None:
+    """The Serato install that `app`, a macOS `.app`, is, or None if it isn't one, or its `Info.plist` can't be
+    read."""
+    try:
+        with (app / "Contents" / "Info.plist").open("rb") as file:
+            info = plistlib.load(file)
+    except (OSError, ValueError, ExpatError):
+        # ValueError for a file that isn't a plist, and ExpatError for malformed XML, such as a file cut short
+        return None
+    if not isinstance(info, dict):
+        return None
+    # Apple's keys for the executable's name, which is the process's too and which a renamed copy keeps, and for the
+    # release version. Serato's own values haven't been checked on a Mac (#364).
+    name, version = info.get("CFBundleExecutable"), info.get("CFBundleShortVersionString")
+    if name in SERATO_APP_NAMES and isinstance(version, str):
+        return SeratoInstall(name, version)
+    return None

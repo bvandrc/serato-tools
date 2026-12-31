@@ -14,13 +14,12 @@ from pathlib import Path
 
 from mutagen.mp3 import MP3
 
-from serato_tools.track_cues_v1 import TrackCuesV1
-from serato_tools.track_cues_v2 import TrackCuesV2
-from serato_tools.utils.track_tags import get_geob, set_geob
+from serato_tools import TrackColors, TrackCuesV1, TrackCuesV2
+from serato_tools.shared.track_tags import get_geob, set_geob
 
 from manual_testing.helpers.cues import read_cues
 from manual_testing.helpers.library import reverting_library
-from manual_testing.helpers.prompts import ask, pause, print_summary, run
+from manual_testing.helpers.prompts import ask_or_note, pause, print_summary, run
 from manual_testing.helpers.serato import wait_for_serato
 from manual_testing.helpers.tracks import CHECKS_DIR, empty_dir, make_track
 from test.helpers.track_tags import TEST_MP3
@@ -31,7 +30,7 @@ FOLDER = CHECKS_DIR / "cues-v1-shadow"
 # the edit, against the test mp3's cues: hot cue 1 at 0:45.1 and yellow, hot cue 2 at 1:07.5, and a grey track
 CUE_1_POSITION = 10_000
 CUE_1_COLOR = b"\xcc\x00\x00"
-TRACK_COLOR = TrackCuesV2.TrackColors.RED
+TRACK_COLOR = TrackColors.RED
 
 STALE = "Stale Markers_ kept"
 DELETED = "Markers_ deleted"
@@ -100,16 +99,18 @@ def check():
     seen: dict[Path, list[str]] = {}
     for p in tracks:
         print(f"\n{p.stem}:")
-        color = ask(f"In the library, is its track color red (#{TRACK_COLOR.value.hex()}), not grey?")
+        color = ask_or_note(
+            f"In the library, is its track color red (#{TRACK_COLOR.value.hex()}), not grey?",
+            "track color red, as Markers2",
+            "track color not red",
+        )
         pause("Load it on a deck.")
-        cue_1 = ask("Is hot cue 1 at 0:10, near the start, and red?")
-        no_cue_2 = ask("Is hot cue 2 gone (its pad empty)?")
+        cue_1 = ask_or_note(
+            "Is hot cue 1 at 0:10, near the start, and red?", "hot cue 1 as Markers2", "hot cue 1 not as Markers2"
+        )
+        cue_2 = ask_or_note("Is hot cue 2 gone (its pad empty)?", "hot cue 2 gone, as Markers2", "hot cue 2 shown")
         pause("Eject it.")
-        seen[p] = [
-            f"track color {'red, as Markers2' if color else 'not red'}",
-            f"hot cue 1 {'as Markers2' if cue_1 else 'not as Markers2'}",
-            f"hot cue 2 {'gone, as Markers2' if no_cue_2 else 'shown'}",
-        ]
+        seen[p] = [color, cue_1, cue_2]
     wait_for_serato(running=False)
 
     results: list[str] = []

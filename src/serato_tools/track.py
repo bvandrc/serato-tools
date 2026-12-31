@@ -1,16 +1,15 @@
-"""A track file's Serato tags and ID3 text frames, read from one open file and saved in one write.
+"""A track file's Serato tags and ID3 text frames, read from one open file and saved in one write."""
 
-Needs the `track_tags` extra (mutagen).
-"""
-
+from serato_tools.shared.track_colors import TrackColors
+from serato_tools.shared.track_tags import ID3File, ID3FileOrPath, ID3FileTag, open_tagfile
 from serato_tools.track_autotags import TrackAutotags
 from serato_tools.track_beatgrid import TrackBeatgrid
 from serato_tools.track_cues_v1 import TrackCuesV1
 from serato_tools.track_cues_v2 import TrackCuesV2
 from serato_tools.track_gain import TrackGain
+from serato_tools.track_rating import TrackRating
 from serato_tools.track_text_frames import TrackTextFrames
 from serato_tools.track_waveform import TrackWaveform
-from serato_tools.utils.track_tags import ID3File, ID3FileOrPath, ID3FileTag, open_tagfile
 
 
 class Track:
@@ -31,6 +30,7 @@ class Track:
         autotags: bool = True,
         waveform: bool = False,
         gain: bool = True,
+        rating: bool = True,
         text_frames: bool = True,
     ):
         """Opens the track file at `file`, or uses `file` if it's an already open mutagen file, and parses its tags.
@@ -45,6 +45,7 @@ class Track:
         self._autotags = TrackAutotags(tagfile) if autotags else None
         self._waveform = TrackWaveform(tagfile) if waveform else None
         self._gain = TrackGain(tagfile) if gain else None
+        self._rating = TrackRating(tagfile) if rating else None
         self._text_frames = TrackTextFrames(tagfile) if text_frames else None
 
     @property
@@ -89,24 +90,29 @@ class Track:
         return self._parsed(self._gain, "gain")
 
     @property
+    def rating(self) -> TrackRating:
+        """The star rating and its emoji, which Serato 4 sets: the `POPM:Serato` and `TXXX:Serato Rating Emoji` frames."""
+        return self._parsed(self._rating, "rating")
+
+    @property
     def text_frames(self) -> TrackTextFrames:
         """The ID3 text frames, such as `TIT2` (title)."""
         return self._parsed(self._text_frames, "text_frames")
 
     def get_track_color(self) -> bytes | None:
-        """The track's color as the bytes of a `TrackCuesV2.TrackColors` value, or None if its tags have none yet.
+        """The track's color as the bytes of a `TrackColors` value, or None if its tags have none yet.
 
         Serato stores the color in `Serato Markers2`, so this is `cues_v2.get_track_color`.
         """
         return self.cues_v2.get_track_color()
 
-    def set_track_color(self, color: TrackCuesV2.TrackColors, delete_tags_v1: bool | None = None):
+    def set_track_color(self, color: TrackColors):
         """Sets the track's color in memory; call `save()` to write it to the file.
 
         Serato stores the color in `Serato Markers2`, so this is `cues_v2.set_track_color`: see it for a track whose
-        tags have no color yet, and for the deprecated `delete_tags_v1`.
+        tags have no color yet.
         """
-        self.cues_v2.set_track_color(color, delete_tags_v1=delete_tags_v1)
+        self.cues_v2.set_track_color(color)
 
     def is_beatgrid_locked(self) -> bool:
         """Whether the track's beatgrid is locked.
@@ -115,13 +121,13 @@ class Track:
         """
         return self.cues_v2.is_beatgrid_locked()
 
-    def set_beatgrid_locked(self, locked: bool, delete_tags_v1: bool | None = None):
+    def set_beatgrid_locked(self, locked: bool):
         """Locks or unlocks the track's beatgrid in memory; call `save()` to write it to the file.
 
         Serato stores the lock in `Serato Markers2`, so this is `cues_v2.set_beatgrid_locked`: see it for a track
-        whose tags have no lock yet, and for the deprecated `delete_tags_v1`.
+        whose tags have no lock yet.
         """
-        self.cues_v2.set_beatgrid_locked(locked, delete_tags_v1=delete_tags_v1)
+        self.cues_v2.set_beatgrid_locked(locked)
 
     def delete_analysis(self) -> bool:
         """Deletes what Serato's analysis writes, in memory, and returns whether the file had any; call `save()` to write.
@@ -152,6 +158,7 @@ class Track:
             self._autotags,
             self._waveform,
             self._gain,
+            self._rating,
             self._text_frames,
         )
         return [tag for tag in parsed if tag is not None]

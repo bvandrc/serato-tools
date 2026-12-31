@@ -5,11 +5,7 @@ from collections.abc import Generator, Iterable
 from contextlib import contextmanager
 from pathlib import Path
 
-from serato_tools.database_v2 import DatabaseV2
-from serato_tools.library import Library
-from serato_tools.pref_files import CollapsedCrates, CrateOrder
-from serato_tools.smart_crate import SmartCrate
-from serato_tools.utils.serato_dir import DEFAULT_SERATO_DIR
+from serato_tools import DEFAULT_SERATO_DIR, CollapsedCrates, CrateOrder, DatabaseV2, Library, SmartCrate
 
 from manual_testing.helpers.prompts import ask
 from manual_testing.helpers.serato import wait_for_serato
@@ -87,7 +83,8 @@ def reverting_library(created: Iterable[Path] = ()) -> Generator[None]:
                 path.unlink(missing_ok=True)
             else:
                 path.write_bytes(data)
-                backup_path(path).unlink()
+                # Serato 4's export rewrites the Stems crate's folder, deleting its backup
+                backup_path(path).unlink(missing_ok=True)
         # the tracks the check played, which nothing else plays while it runs
         if HISTORY_SESSIONS_DIR.is_dir():
             for path in set(HISTORY_SESSIONS_DIR.iterdir()) - sessions:

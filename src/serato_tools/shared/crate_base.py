@@ -6,8 +6,8 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import ClassVar, Self
 
+from serato_tools.shared.bin_file_base import SeratoBinFile
 from serato_tools.utils import StrPath
-from serato_tools.utils.bin_file_base import SeratoBinFile
 from serato_tools.utils.files import path_match_key
 
 
@@ -73,6 +73,10 @@ class CrateBase(SeratoBinFile):
 
         A track already in the crate in another case or Unicode normalization isn't added again, as `remove_tracks`
         matches paths.
+
+        A track the library doesn't have isn't added to `database V2`: Serato 4 adds it to its own library on opening,
+        but writes it to `database V2` only after a change made in Serato, so `Library`'s methods don't find it until
+        then.
         """
         # build the existing-path set once: checking get_track_relpaths() per added file costs a pass over
         # the whole crate per file
@@ -85,7 +89,10 @@ class CrateBase(SeratoBinFile):
 
     def add_tracks_from_dir(self, dir: StrPath, replace: bool = False):  # noqa: A002
         """Adds every file directly in `dir` but hidden ones, such as `.DS_Store`; with `replace`, first removes every
-        track that isn't one of them."""
+        track that isn't one of them.
+
+        As with `add_tracks`, a track the library doesn't have isn't added to `database V2`.
+        """
         dir_tracks = [
             self.get_relative_path(path)
             for path in Path(dir).iterdir()

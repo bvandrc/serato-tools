@@ -10,11 +10,16 @@ from unittest import mock
 
 import pytest
 
-from serato_tools.crate import Crate
-from serato_tools.database_v2 import DatabaseV2
-from serato_tools.smart_crate import SmartCrate
-from serato_tools.utils.bin_file_base import DataTypeError, DeeplyNestedListError, SeratoBinFile
-from serato_tools.utils.serato_process import SeratoRunningError, SeratoRunningWarning
+from serato_tools import (
+    Crate,
+    DatabaseV2,
+    DataTypeError,
+    DeeplyNestedListError,
+    SeratoRunningError,
+    SeratoRunningWarning,
+    SmartCrate,
+)
+from serato_tools.shared.bin_file_base import SeratoBinFile
 
 from test.helpers.bin_files import (
     MP3_FILENAMES,
@@ -24,6 +29,7 @@ from test.helpers.bin_files import (
     TRACKS_DIR,
     home_abspath,
     home_relpath,
+    saved_track_paths,
 )
 from test.helpers.files import copy_into, mock_files
 from test.helpers.platforms import POSIX_ONLY, WINDOWS_ONLY
@@ -603,7 +609,7 @@ def test_save_writes_its_own_file_only_when_changed(tmp_path: Path, crate_file: 
     with mock.patch.object(Crate, "to_bytes", autospec=True, side_effect=Crate.to_bytes) as to_bytes:
         assert crate.save() is True
     assert to_bytes.call_count == 1, "serialized once, to check and to write"
-    assert Crate(crate_file).get_track_relpaths() == crate.get_track_relpaths(), "written"
+    assert saved_track_paths(crate) == crate.get_track_relpaths(), "written"
     assert not crate.has_changed, "saved"
     assert crate.save() is False, "not written again"
 
@@ -661,7 +667,7 @@ def test_new_file_has_changed_until_saved(new_crate: Crate):
     new_crate.add_tracks(["/music/track1.mp3"])
     new_crate.save()
     assert not new_crate.has_changed
-    assert Crate(new_crate.filepath).get_track_relpaths() == new_crate.get_track_relpaths(), "created with its tracks"
+    assert saved_track_paths(new_crate) == new_crate.get_track_relpaths(), "created with its tracks"
 
 
 def test_file_loaded_from_json_hasnt_changed(tmp_path: Path, crate_file: Path):
@@ -833,7 +839,7 @@ def test_find_missing_takes_a_files_new_path(crate_of_missing_tracks: Crate, tmp
     with mock.patch("builtins.input", side_effect=[str(renamed), "s"]), mock.patch("builtins.print"):
         crate.find_missing()
 
-    assert Crate(crate.filepath).get_track_relpaths() == [home_relpath(renamed), b], "saved"
+    assert saved_track_paths(crate) == [home_relpath(renamed), b], "saved"
 
 
 def test_find_missing_interrupted_changes_nothing(
