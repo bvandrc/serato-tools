@@ -8,7 +8,11 @@ from serato_tools.shared.track_tags import GeobKeys, SeratoGeobTag
 
 
 class TrackAutotags(SeratoGeobTag):
-    """The `Serato Autotags` tag: the track's `bpm`, `autogain`, and `gaindb`, each None if the tag isn't set."""
+    """The `Serato Autotags` tag: the track's `bpm`, `autogain`, and `gaindb`, each None if the tag isn't set.
+
+    Serato shows the BPM in the `TBPM` text frame, not `bpm`, so set `TrackTextFrames.Fields.BPM` to change the one it
+    shows. What Serato uses `bpm` for isn't known (see docs/mysteries.md).
+    """
 
     GEOB_KEY = GeobKeys.AUTOTAGS
     VERSION = (0x01, 0x01)

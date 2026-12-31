@@ -48,6 +48,7 @@ def test_set_writes_on_save(mp3: Path):
 def test_fields_name_the_frames_get_and_set_take(mp3: Path):
     assert TrackTextFrames(mp3).get(TrackTextFrames.Fields.TITLE) == "Frequency Shift", "TIT2"
     texts = dict.fromkeys(TrackTextFrames.Fields, "1")
+    del texts[TrackTextFrames.Fields.LENGTH]  # read-only
     texts.update({TrackTextFrames.Fields.YEAR: "2020", TrackTextFrames.Fields.GENRE: "Dubstep"})
     frames = TrackTextFrames(mp3)
     for field, text in texts.items():

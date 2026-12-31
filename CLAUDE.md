@@ -128,7 +128,7 @@ Each of these accepts *either* a file path / mutagen tagfile *or* raw `bytes` (`
 
 `TrackTextFrames` (`track_text_frames.py`) also subclasses `ID3FileTag`: it gets and sets ID3 text frames (`TIT2`, `TBPM`, ...), adding a missing frame, and writes only frames whose text changed.
 - **Naming a frame:** by its ID, or through its `Fields` StrEnum, named as `DatabaseV2.Fields` names the field holding the same value (`Fields.TITLE` is `"TIT2"`).
-- **Setting:** `""` removes the frame, and setting a frame replaces all its values. `set` takes only a text frame stored under its bare ID (not `TXXX`, which its description keys too), or `COMM` for the comment. It raises for text it wouldn't read back, such as:
+- **Setting:** `""` removes the frame, and setting a frame replaces all its values. `set` takes only a text frame stored under its bare ID (not `TXXX`, which its description keys too), or `COMM` for the comment. It raises for the length (`TLEN`, `Fields.LENGTH`), which is read-only since Serato works it out from the audio, and for text it wouldn't read back, such as:
   - a `TDRC` that isn't a date;
   - a numeric `TCON` genre, which loading turns into a name;
   - an ID3v2.3-only frame, which loading converts or drops.
