@@ -2,7 +2,8 @@
 `copy_crates_to_usb`'s export: which files, where it puts the tracks, how it stores their paths, and whether its files
 are in the library's format (the versions serato-tools reads, and the same fields).
 
-The tracks, in a folder you drag onto Serato's crate list, which makes a crate of them:
+The tracks, in a folder you drag onto Serato's crate list, which makes a crate of them (Serato 4 one crate of all of them,
+those in its folders too):
 - Basic: in the folder itself.
 - Same name, in Folder A and in Folder B: two files named the same, to see how Serato keeps them apart on the drive.
 - Café, in Folder A: a name with an accent, to see which normalization Serato names it in on the drive.
@@ -111,7 +112,8 @@ def check():
     wait_for_serato(running=True)
     pause(
         f"In Serato, drag the folder {FOLDER} onto the crate list, on the left, which adds its tracks to the library, "
-        f"by '{CHECKS_ARTIST}', and makes a crate of them, '{FOLDER.name}'."
+        f"by '{CHECKS_ARTIST}', and makes a crate of them, '{FOLDER.name}'. "
+        "Wait a few seconds for Serato 4 to save the library."
     )
     pause(
         f"Drag the crate '{FOLDER.name}' onto the drive ({drive}), in the crate list or the Files panel, so Serato "
