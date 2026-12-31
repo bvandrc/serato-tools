@@ -31,6 +31,13 @@ Each run of a manual check (see [README.md](README.md)): its date, Serato versio
 - **Text frames:** every one serato-tools sets, written as UTF-8, and the comment in Latin-1 (with `ID3v1 Comment`) and in UTF-16.
 - **Written back:** every frame was kept as serato-tools wrote it. Serato wrote only to the two tracks it counted as played, adding a play count (`TXXX:SERATO_PLAYCOUNT`) and a `TLEN`.
 
+## `check_analysis_flags`
+
+2026-12-31, on 7.1.0, Serato DJ Pro 4.0.10, Windows 11. Serato doesn't go by `TXXX:Serato Analysis Flags` ([#425](https://github.com/bvandrc/serato-tools/issues/425)):
+- **Setting it:** a track imported with analysis off, and not loaded, has no frame, and `analysis_flags` 0. Once loaded, it gets the frame, 8 bytes (`00 00 00 00 00 00 00 20`, base64-encoded), and `analysis_flags` 24 (bits 3 and 4), with every analysis setting off, with only "Analyze Beatgrid / BPM" or "Analyze Key" on, or with every one on. Setting a hot cue and moving the beatgrid didn't change either. So neither says which analysis was done.
+- **Analyzing again:** a track whose analysis `Library.delete_analysis` deleted was analyzed again on load, whether its frame was kept or deleted too, and a copy new to the library was too. A copy with its analysis but no frame wasn't, keeping its BPM, and Serato didn't write the frame back to it.
+- **A copy with the frame and no analysis** got a `Serato BeatGrid` with markers, so the frame wasn't what left a copy's beatgrid empty in step 3 of `serato_v4_findings.md`.
+
 ## `check_pref_files`
 
 2026-11-30, Serato DJ Pro 3.3.5, Windows 11:
