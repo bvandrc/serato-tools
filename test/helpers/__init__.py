@@ -7,4 +7,5 @@
   tags.
 - `cli`: running a console script with a command line.
 - `platforms`: marks for tests that only make sense on one OS family.
+- `serato_apps`: a macOS Serato app with only its Info.plist.
 """

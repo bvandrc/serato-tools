@@ -88,14 +88,17 @@ For the database, crates, and smart crates (bypass the version check in a scratc
 - [ ] **Rewrites:** were all entries rewritten, or only the ones used? How does a track added in the new version look?
 - [ ] **Names:** are subcrate names, the Stems crate, and crate folders the same?
 - [ ] **Changes serato-tools makes:** with the new version closed, change a track's field in the database, add a track to a crate, and make a new crate, through serato-tools, each on a track the new version hasn't been used to change. Does the new version show each when opened? Once it has exited, are the files still as serato-tools wrote them?
-- [ ] **Changes made while it's open:** made by serato-tools (inside `allow_serato_running()`), does the new version show them, and when does it write over them? serato-tools' messages say when Serato saves.
+- [x] **Changes made while it's open:** made by serato-tools (inside `allow_serato_running()`), does the new version show them, and when does it write over them? serato-tools' messages say when Serato saves.
 - [ ] **`check_library_changes` manual script:** whether the new version shows the changes `Library` makes with it closed (`set_db_track_tags` with each kind of value, `rename_track_file`, and `remove_track_files`, keeping and deleting the file), with no track left missing or listed twice, and keeps them in the database and crate it saves.
 - [ ] **`check_path_spellings` manual script:** what it does with a track listed under more than one spelling of its path.
 - [ ] **New features:** use each one listed in step 1 once. Where does the new version save it: the track's tags, `database V2`, a crate, or somewhere new? Should serato-tools read or write it?
 
 ### Findings
 
-_Not started._
+- **Changes made while it's open:** with Serato 4 open and settled, serato-tools set a track's grouping in `database V2` (inside `allow_serato_running()`). Serato 4 didn't show it, even after switching crates. A grouping then set in Serato 4, on another track, made it export `database V2` from the SQLite library seconds later, while still open, which wrote over serato-tools' change (back to the old grouping, in both). Each later edit exported again ("Dbv2: Exporting DBv2 library", once per edit), and `dbv2_status`'s export revision went up with each.
+  - ➖ **Action:** none for saving: `save()` already writes nothing while Serato is open, and a change made then is lost, as in Serato 3.
+  - ✅ **Action:** reworded what serato-tools says about it (the `SeratoRunningWarning` and `SeratoRunningError` messages, the docstrings, and `CLAUDE.md`; the README already didn't say when): Serato 4 writes the library over a change a few seconds after its next edit, while still open, not when it closes. They now say which, by the open Serato's version, found through the new `get_installed_seratos()` (`shared/serato_install.py`), or both when it can't tell.
+  - ⏸️ **Action:** check finding the installs and the open one's version on macOS, which only the tests have: [#364](https://github.com/bvandrc/serato-tools/issues/364).
 
 ## 5. Stems
 
