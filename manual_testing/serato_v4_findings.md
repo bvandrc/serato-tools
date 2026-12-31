@@ -287,6 +287,8 @@ For the database, crates, and smart crates (bypass the version check in a scratc
 
 ### Findings
 
+- **The old version:** not checked, since this investigation didn't reinstall Serato 3.
+  - ⏸️ **Action:** check it ([#381](https://github.com/bvandrc/serato-tools/issues/381)). Low risk: the export writes `database V2` and the crates at the same version as before, so only what's missing from a Serato 4 library (the Stems line and `bstm`, in step 5) could show differently.
 - **`check_usb_export`:** checked in Serato 4 on the same computer, since the check's tracks are only on the drive: every crate, its order, which were collapsed, and every track, the right file each, as on Serato 3 (`results.md`).
 - **What Serato 4 writes to a drive:** once plugged in, it backed up the exported files and made the drive's location database, then exported back to the drive once tracks were loaded, the crates and `neworder.pref` unchanged, and `database V2` keeping every value ([serato_4_library.md](../docs/serato_4_library.md#database-v2-and-the-crates)).
   - **Exporting again** over a drive Serato 4 has opened (`check_usb_reexport`): Serato 4 showed only the new export, with a crate it left out gone, a renamed crate under its new name only, a track removed from a crate gone, and a retitled track under its new title. It rebuilt the drive's `location.sqlite` from the new `database V2` and crates, holding only their tracks and crates.
@@ -305,7 +307,8 @@ For the database, crates, and smart crates (bypass the version check in a scratc
 
 ### Findings
 
-_Not started._
+- **Not done,** since it needs Serato 3 reinstalled. It also has step 3's two questions about Serato 3 and `Serato Markers_` / `Serato Markers2`, and step 7's export to Serato 3.
+  - ⏸️ **Action:** do it ([#381](https://github.com/bvandrc/serato-tools/issues/381)). Low risk: `database V2` and the crates are still at the version Serato 3 wrote, so serato-tools writes nothing Serato 3 wouldn't read, and what's left is what Serato 3 makes of Serato 4's own writes.
 
 ## 9. Wrapping up
 
