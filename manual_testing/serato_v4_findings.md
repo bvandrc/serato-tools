@@ -240,7 +240,8 @@ For the database, crates, and smart crates (bypass the version check in a scratc
   - **The check** looked for each path in Serato's log with backslashes, where Serato 4 writes forward slashes: fixed.
   - ➖ **Action:** none: `rename_track_file` and `remove_track_files` still need to update the Stems crate, and a track renamed by `rename_track_file` used its stems file.
 - **USB export:**
-  - 🔲 **Action:** in step 7, check the USB export of a Serato 4 library, whose `neworder.pref` has no Stems line and whose database has no `bstm`, so the drive's won't either: do Serato 4 and Serato 3 still show the drive's Stems crate and its tracks' stems? And does Serato 4's own export write the Stems crate and the stems files?
+  - ⏸️ **Action:** check that Serato 4 shows a drive's Stems crate and its tracks' stems, and whether its own export writes them: [#390](https://github.com/bvandrc/serato-tools/issues/390). Low risk: Serato 4 finds a track's stems by its stems file's name when the track is added, and the export copies the stems files beside the tracks.
+  - ⏸️ **Action:** check whether Serato 3 does too ([#381](https://github.com/bvandrc/serato-tools/issues/381)). Low risk: at worst, a drive exported from a Serato 4 library and played on Serato 3 doesn't show its Stems crate or stems indicators, with its tracks and crates the same.
 - **Docs:**
   - ✅ **Action:** [docs/stems.md](../docs/stems.md) says what Serato 4 goes by, and that Serato 3 kept `bstm`.
 
