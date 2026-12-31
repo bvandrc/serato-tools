@@ -71,7 +71,7 @@ _Not started. To do: work through the checklist above, and record what it finds 
 
 ## 3. Track tags
 
-Never load a track from the backup, whose copies are the old version's tags to compare with.
+_NOTE: Never load a track from the backup, whose copies are the old version's tags to compare with._
 
 ### Checklist
 
