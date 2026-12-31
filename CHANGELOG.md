@@ -2,6 +2,14 @@
 
 Each release groups its changes by the part of the package they're in. Within each part, the most significant changes come first, and each **[BREAKING]** one says how to upgrade past it.
 
+## [8.0.1] - 2027-01-01
+
+### SQLite Library
+
+- **Fix:** `SqliteLibrary` finds the drive each track is on, where it put every track on the system drive.
+  - A track on a drive that wasn't connected when Serato last had it open is marked `SqliteTrack.is_disconnected`, and its `abspath` raises.
+  - `crates` leaves out such a drive's crates, and its tracks in other crates, as Serato hides them.
+
 ## [8.0.0] - 2027-01-01
 
 **Support for Serato DJ Pro 4**
@@ -933,6 +941,7 @@ serato-tools needs few changes to work with Serato 4, so this release is mainly 
 
 - **Feature:** First release on PyPI, for changing Serato's library database and track metadata.
 
+[8.0.1]: https://github.com/bvandrc/serato-tools/compare/v8.0.0...v8.0.1
 [8.0.0]: https://github.com/bvandrc/serato-tools/compare/v7.1.0...v8.0.0
 [7.1.0]: https://github.com/bvandrc/serato-tools/compare/v7.0.0...v7.1.0
 [7.0.0]: https://github.com/bvandrc/serato-tools/compare/v6.6.0...v7.0.0

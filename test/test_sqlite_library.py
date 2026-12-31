@@ -54,10 +54,39 @@ def test_get_value_raises_for_a_value_of_another_type(master: MasterSqlite):
 
 def test_a_tracks_path_is_from_its_locations_drive(master: MasterSqlite, tmp_path: Path):
     drive = tmp_path / "USB"
-    master.add_location(2, str(drive))
+    master.add_location(2, drive)
     master.add_track("Music/a.mp3", location_id=2)
     (track,) = SqliteLibrary(master.save()).tracks
+    assert not track.is_disconnected
     assert track.abspath == drive / "Music" / "a.mp3"
+
+
+def test_every_track_is_on_the_system_drive_while_no_location_says_its_drive(tmp_path: Path):
+    # as Serato leaves it for a moment while opening or closing
+    master = MasterSqlite(tmp_path / "master.sqlite", home_connected=False)
+    master.add_track("Music/a.mp3")
+    with pytest.warns(UserWarning, match="opening or closing"):
+        (track,) = SqliteLibrary(master.save()).tracks
+    assert track.abspath == DEFAULT_TRACK_ROOT / "Music" / "a.mp3"
+
+
+def test_a_disconnected_drives_tracks_have_no_file_and_its_crates_are_hidden(master: MasterSqlite, tmp_path: Path):
+    master.add_location(2, tmp_path / "USB", connected=False)
+    home = master.add_track("Music/a.mp3")
+    on_drive = master.add_track("Music/b.mp3", location_id=2)
+    master.add_crate("Home", tracks=(home,))
+    drive_only = master.add_crate("Drive's", tracks=(on_drive,), location_id=2)
+    master.add_crate("Inside", parent=drive_only, location_id=2)
+    master.add_crate("Mashups", smart=True, tracks=(home, on_drive), rules={})
+    library = SqliteLibrary(master.save())
+    _, track = library.tracks
+    assert track.is_disconnected, "Serato keeps a drive's tracks once it's unplugged"
+    with pytest.raises(ValueError, match="connected"):
+        _ = track.abspath
+    assert [(crate.name, crate.track_paths) for crate in library.crates] == [
+        ("Home", ["Music/a.mp3"]),
+        ("Mashups", ["Music/a.mp3"]),
+    ], "a crate only the drive has, its subcrates, and the drive's tracks in any other are hidden, as Serato hides them"
 
 
 def test_reads_the_crates_in_sidebar_order(master: MasterSqlite):
