@@ -38,7 +38,7 @@ class GeobKeys(StrEnum):
 ANALYSIS_FLAGS_KEY = "TXXX:Serato Analysis Flags"
 """The key of the frame Serato 4 writes once it has loaded a track. Serato doesn't go by it to analyze a track again: it
 analyzes one whose analysis tags are gone, frame or not, and not one that has them, even without the frame
-(`manual_testing/results.md`). What its value means isn't known (#425).
+(`docs/serato_analysis_flags.md`). What its value means isn't known.
 
 It's a text frame rather than a GEOB, so it isn't in `GeobKeys`, and has no tag class yet."""
 
