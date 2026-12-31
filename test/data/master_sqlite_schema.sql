@@ -1,5 +1,5 @@
--- The tables of Serato DJ Pro 4.0.10's master.sqlite (schema version 202) that SqliteLibrary reads, as Serato
--- created them (sqlite_master), for the tests to build a library from.
+-- The tables of Serato DJ Pro 4's master.sqlite (schema version 202) that SqliteLibrary reads, as Serato
+-- created them (sqlite_master), for the tests to build a library from. Written by test/helpers/sqlite_library.py.
 
 CREATE TABLE location
 (
@@ -10,6 +10,12 @@ CREATE TABLE location
 	show_when_disconnected  INT NOT NULL DEFAULT 0,
 	last_sync_time			INTEGER NOT NULL DEFAULT 0,
 	last_sync_secret		INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE connection
+(
+	location_id     INTEGER PRIMARY KEY NOT NULL,
+	database_uri    TEXT NOT NULL
 );
 
 CREATE TABLE space

@@ -14,7 +14,7 @@ from typing import overload
 
 from serato_tools.crate import Crate
 from serato_tools.shared.bin_file_base import DEFAULT_TRACK_ROOT, expect_type
-from serato_tools.shared.serato_dir import get_settings_dir
+from serato_tools.shared.serato_dir import get_settings_dir, is_serato_dir
 from serato_tools.smart_crate import SmartCrate
 from serato_tools.utils import StrPath
 from serato_tools.utils.warn import warn_caller
@@ -38,7 +38,7 @@ class SqliteTrack:
         """
 
         ID = "id"
-        # the location (`location` table) the track is on: the drive its path is relative to
+        # the location (`location` table) the track is on: the home library, a drive, or a streaming service's
         LOCATION_ID = "location_id"
         # relative to the root of the drive the track is on, as `DatabaseV2.Fields.FILE_PATH`
         FILE_PATH = "portable_id"
@@ -91,8 +91,9 @@ class SqliteTrack:
         # Unnamed, since what they hold is only a guess: external_id, video_portable_id, third_party_type (a streaming
         # service?), is_stale, is_whitelabel, is_karaoke, architectures, type_specific_data
 
-    def __init__(self, values: dict[str, SqliteValue], track_root: Path):
+    def __init__(self, values: dict[str, SqliteValue], track_root: Path | None):
         self._values = values
+        # None for a track on a drive Serato didn't have connected, and a streaming track
         self._track_root = track_root
 
     def __repr__(self) -> str:
@@ -111,13 +112,22 @@ class SqliteTrack:
         return self.path.startswith(_STREAMING_PATH_PREFIX)
 
     @property
+    def is_disconnected(self) -> bool:
+        """Whether the track is on a drive that wasn't connected when Serato last had it open, so which drive its file
+        is on isn't known. Serato keeps such a drive's tracks and crates, and hides them until it's plugged in again."""
+        return self._track_root is None and not self.is_streaming
+
+    @property
     def abspath(self) -> Path:
         """The track's file: its path, from the root of the drive it's on.
 
-        Raises ValueError for a streaming track (`is_streaming`), which has no file.
+        Raises ValueError for a streaming track (`is_streaming`), which has no file, and for a track on a drive Serato
+        didn't have connected (`is_disconnected`).
         """
         if self.is_streaming:
             raise ValueError(f"a streaming track has no file: {self.path}")
+        if self._track_root is None:
+            raise ValueError(f"the track is on a drive Serato didn't have connected: {self.path}")
         return self._track_root / self.path
 
     @overload
@@ -152,8 +162,8 @@ class SqliteCrate:
     """The crate's exported file in `Subcrates` or `SmartCrates` (`Bass%%DnB.crate`), or None if Serato doesn't export
     it."""
     track_paths: list[str] = field(default_factory=list[str])
-    """Its tracks' paths, in its order, as `SqliteTrack.path` gives them. A smart crate's are those its rules found
-    when Serato last updated it."""
+    """Its tracks' paths, in its order, as `SqliteTrack.path` gives them, apart from those on a drive Serato didn't
+    have connected, which it doesn't show. A smart crate's are those its rules found when Serato last updated it."""
     rules: dict[str, object] | None = None
     """A smart crate's rules, from the JSON Serato stores them as, such as `{"conjunction": "AND", "rules": [{"type":
     "STRING", "attribute": "grouping", "operation": "CONTAINS", "value": "UNT", ...}], ...}`. None for a regular
@@ -166,6 +176,10 @@ class SqliteLibrary:
     `tracks` holds the tracks, `crates` the crates and smart crates of the Serato library, in the order Serato's sidebar
     shows them, and `stems_crate` the Stems crate. It's opened read-only, so it can be read while Serato is open, though
     Serato changes it as it's used.
+
+    It also holds the tracks of each drive Serato has opened, such as one it or serato-tools exported to. Those on a
+    drive that wasn't connected when Serato last had it open are in `tracks`, marked `is_disconnected`, but not in
+    `crates`, as Serato doesn't show them: neither a crate only that drive has, nor its tracks in any other.
     """
 
     DEFAULT_FILE = get_settings_dir() / "Library" / "master.sqlite"
@@ -190,6 +204,9 @@ class SqliteLibrary:
         SPACE_ROOT = 0
         CRATE = 1
         SMART_CRATE = 2
+
+    # the location database on a drive, in its `_Serato_` folder
+    _DRIVE_DATABASE = Path("Library") / "location.sqlite"
 
     # what Serato appends to a smart crate's name, followed by its location's UUID
     _SMART_CRATE_NAME_END = "\U00105e8a"
@@ -224,21 +241,29 @@ class SqliteLibrary:
 
     def _read(self, connection: sqlite3.Connection):
         """Reads the tracks and crates."""
-        # each location's drive: the home library's has no path
-        roots = {
-            row["id"]: Path(row["path"]) if row["path"] else DEFAULT_TRACK_ROOT
-            for row in connection.execute("SELECT id, path FROM location")
-        }
+        roots = self._read_track_roots(connection)
         fields = SqliteTrack.Fields
         columns = ", ".join(fields)
         self.tracks: list[SqliteTrack] = []
         tracks_by_id: dict[int, SqliteTrack] = {}
         for row in connection.execute(f"SELECT {columns} FROM asset ORDER BY {fields.ID}"):  # noqa: S608  # the Fields' names
-            track = SqliteTrack(dict(row), roots.get(row[fields.LOCATION_ID], DEFAULT_TRACK_ROOT))
+            track = SqliteTrack(dict(row), roots.get(row[fields.LOCATION_ID]))
             self.tracks.append(track)
             tracks_by_id[row[fields.ID]] = track
 
+        # the locations that are drives Serato didn't have connected: those with no database it opened, apart from
+        # streaming services', which hold only streaming tracks
+        streaming_locations = {track.get_value(fields.LOCATION_ID, int) for track in self.tracks if track.is_streaming}
+        disconnected = {
+            row["id"]
+            for row in connection.execute("SELECT id FROM location")
+            if row["id"] not in roots and row["id"] not in streaming_locations
+        }
+
         track_ids: dict[int, list[int]] = {}
+        crate_locations: dict[int, set[int]] = {}
+        for row in connection.execute("SELECT container_id, location_id FROM location_container"):
+            crate_locations.setdefault(row["container_id"], set()).add(row["location_id"])
         for row in connection.execute(
             "SELECT lc.container_id, ca.asset_id FROM container_asset ca"
             " JOIN location_container lc ON lc.id = ca.location_container_id ORDER BY ca.list_order"
@@ -267,7 +292,11 @@ class SqliteLibrary:
                 full_name=separator.join([*parents, name]),
                 is_smart=is_smart,
                 filename=row["filename"],
-                track_paths=[tracks_by_id[i].path for i in track_ids.get(row["id"], []) if i in tracks_by_id],
+                track_paths=[
+                    tracks_by_id[i].path
+                    for i in track_ids.get(row["id"], [])
+                    if i in tracks_by_id and not tracks_by_id[i].is_disconnected
+                ],
                 rules=rules.get(row["id"]) if is_smart else None,
             )
 
@@ -275,6 +304,10 @@ class SqliteLibrary:
             # each crate, then its subcrates, as the sidebar lists them
             crates: list[SqliteCrate] = []
             for row in children.get(parent_id, []):
+                # a crate only drives Serato didn't have connected have, which it doesn't show, nor its subcrates
+                locations = crate_locations.get(row["id"], set())
+                if locations and locations <= disconnected:
+                    continue
                 if row["type"] in (self._ContainerType.CRATE, self._ContainerType.SMART_CRATE):
                     crates.append(build_crate(row, parents))
                     crates += build_crates_under(row["id"], [*parents, self._crate_name(row)])
@@ -290,6 +323,31 @@ class SqliteLibrary:
 
         self.crates: list[SqliteCrate] = space_crates(self._Space.LIBRARY)
         self.stems_crate: SqliteCrate | None = next(iter(space_crates(self._Space.STEMS)), None)
+
+    def _read_track_roots(self, connection: sqlite3.Connection) -> dict[int, Path]:
+        """Each location's drive, by its id, for those Serato had connected when it last had them open.
+
+        `location.path` is NULL for every location, so each one's drive is taken from the location database Serato last
+        opened for it (`connection`): the home library's `root.sqlite`, whose tracks are on the system drive, or a
+        drive's `_Serato_/Library/location.sqlite`.
+        """
+        roots: dict[int, Path] = {}
+        for row in connection.execute("SELECT location_id, database_uri FROM connection"):
+            database = Path(row["database_uri"])
+            serato_dir = database.parent.parent
+            is_drive = database.parts[-2:] == self._DRIVE_DATABASE.parts and is_serato_dir(serato_dir)
+            roots[row["location_id"]] = serato_dir.parent if is_drive else DEFAULT_TRACK_ROOT
+        if not roots:
+            # Serato empties `connection` for a moment as it opens or closes: rather than every track disconnected, each
+            # is taken to be on the system drive, as the home library's are
+            warn_caller(
+                f"the library database doesn't say which drive each location is on, as when Serato is opening or closing,"
+                f" so every track is taken to be on the system drive: {self._filepath}"
+            )
+            roots = dict.fromkeys(
+                (row["id"] for row in connection.execute("SELECT id FROM location")), DEFAULT_TRACK_ROOT
+            )
+        return roots
 
     @classmethod
     def _crate_name(cls, row: sqlite3.Row) -> str:
