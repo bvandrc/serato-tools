@@ -197,7 +197,8 @@ For the database, crates, and smart crates (bypass the version check in a scratc
 
   The database and crate it saved kept every change.
 - **Tracks Serato 4 adds from a crate made elsewhere:** a crate that serato-tools made, listing tracks the library didn't have, was imported on opening, adding them to the SQLite library. But Serato 4 didn't export `database V2` afterwards, since it exports only after a change made in it, so the tracks stayed out of `database V2`, where `Library`'s methods look for them: `set_db_track_tags` set only the file's tags, warning that the track isn't in the database. At the next import, after the crate changed, Serato 4 rebuilt its library from `database V2` and the crates: the tracks the crate still listed were added again, without the values Serato had read from them until loaded, and the others were dropped. Serato 3 wrote every track to `database V2` when it closed.
-  - 🔲 **Action:** decide whether to say so where a crate's tracks are added (`add_tracks`, `add_tracks_from_dir`), and whether serato-tools should add the tracks to `database V2` too.
+  - ✅ **Action:** `add_tracks` and `add_tracks_from_dir` say so.
+  - ⏸️ **Action:** have serato-tools add the tracks to `database V2` too: [#389](https://github.com/bvandrc/serato-tools/issues/389).
 - **`check_path_spellings`:** Serato 4 still keeps a path in the other Unicode normalization as its own track, but now merges paths that differ only in case:
   - **The same path twice, and in another case:** listed once, under the entry listed last, in lower case, in the database and the crate Serato saved. Serato 3 kept the other case as its own track. The same as `database V2`'s import on first launch (step 2, [#174](https://github.com/bvandrc/serato-tools/issues/174)).
   - **Accents in the other form (NFC or NFD) from the file's:** kept as its own track, with its title and artist, and not missing, where Serato 3 showed it as missing, losing its artist and title.
