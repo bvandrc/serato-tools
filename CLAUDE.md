@@ -275,8 +275,9 @@ Both bases refuse unknown formats: `SeratoBinFile._check_version` rejects any `v
 - `manual_testing/` — interactive scripts, run by hand with `python -m manual_testing.<check>`, that check what the code assumes Serato does: you do something in Serato and the script reads what it wrote. Nothing runs them in CI. They confirm what only Serato can show, such as how it reads a file the library wrote; the tests still pin what the code does with it.
   - `README.md`: lists the checks, and how they run.
   - `results.md`: records each run's results, apart from the README so that a run, which adds to it far more often than a check changes, leaves the README's history alone.
+  - `serato_vNEW_findings.md`: the template for investigating a new major Serato version, a checklist for each step, the checks that belong to it included, and its findings. Each version's is a copy, `serato_v<major>_findings.md`, keeping the template's text as it was then.
   - `helpers/`: what the checks share, a module for each kind, as in `test/helpers/`.
 - `test/data/` — fixtures for the test suite. Tests assert **byte-exact** round-trips (parse → serialize must reproduce the input), so regenerate fixtures deliberately, never to make a test pass.
 - `data/` — reference dumps of raw GEOB tags captured from real tracks, organized by container (`id3`, `flac`, `mp4`, `aif`, `ogg`) and scenario (`hotcue-colors`, `saved-loops`, `bpmlock`, ...). Used as evidence for the format writeups in `docs/`, not by the test suite. Committed as binary via `.gitattributes`.
-- `docs/` — per-tag format documentation; `docs/fileformats.md` covers how each container stores the tags.
+- `docs/` — per-tag format documentation; `docs/fileformats.md` covers how each container stores the tags, and `docs/serato_release_notes.md` each Serato version's features that may change the files.
 - `conventions/` — see [Conventions](#conventions) above; imported, not editable in place.
