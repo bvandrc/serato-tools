@@ -35,11 +35,6 @@ class GeobKeys(StrEnum):
     WAVEFORM = "Serato Overview"
 
 
-ANALYSIS_FLAGS_KEY = "TXXX:Serato Analysis Flags"
-"""The key of the frame where Serato 4 records what it has analyzed, which it doesn't analyze again. It's a text frame
-rather than a GEOB, so it isn't in `GeobKeys`, and has no tag class yet."""
-
-
 class MissingTagError(ValueError):
     """A track file without the Serato tag that was needed, such as one Serato hasn't analyzed yet.
 
