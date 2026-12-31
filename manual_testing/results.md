@@ -22,6 +22,8 @@ Each run of a manual check (see [README.md](README.md)): its date, Serato versio
 
 2026-12-04, on 7.1.0, Serato DJ Pro 4.0.10, Windows 11: the same as above, except that whether the stale `Serato Markers_` still showed hot cue 2 couldn't be told, with Serato's auto-sort cues on.
 
+2026-12-31, on 7.1.0, Serato DJ Pro 4.0.10, Windows 11, with auto-sort cues off: the same as on Serato 3, hot cue 2 included.
+
 ## `check_tag_edits`
 
 2026-12-29, on 7.1.0, Serato DJ Pro 4.0.10, Windows 11. Serato showed every edit, once each track was loaded:
