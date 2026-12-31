@@ -468,7 +468,7 @@ library = SqliteLibrary()  # this computer's; or pass a path
 for track in library.tracks:
     rating = track.get_value(SqliteTrack.Fields.RATING, float)  # 0 to 1, None if never rated
     if rating is not None and rating >= 0.8:
-        print(track.abspath)
+        print(track.path if track.is_streaming else track.abspath)  # a streaming track has no file
 
 for crate in library.crates:  # in the order Serato's sidebar shows them
     print(crate.full_name, len(crate.track_paths))
