@@ -36,8 +36,10 @@ class GeobKeys(StrEnum):
 
 
 ANALYSIS_FLAGS_KEY = "TXXX:Serato Analysis Flags"
-"""The key of the frame where Serato 4 records what it has analyzed, which it doesn't analyze again. It's a text frame
-rather than a GEOB, so it isn't in `GeobKeys`, and has no tag class yet."""
+"""The key of the frame where Serato 4 records what it has analyzed. What its values mean, and whether Serato goes by them
+to analyze a track again, isn't known yet (#425).
+
+It's a text frame rather than a GEOB, so it isn't in `GeobKeys`, and has no tag class yet."""
 
 
 class MissingTagError(ValueError):
