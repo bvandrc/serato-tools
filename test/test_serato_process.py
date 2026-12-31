@@ -13,6 +13,25 @@ def test_serato_is_running_lists_this_oss_processes():
     assert serato_is_running() is False, "the process list command runs, and Serato isn't open on a test machine"
 
 
+@pytest.mark.parametrize(
+    "system, output, is_running",
+    [
+        pytest.param("Windows", '"Serato DJ Pro.exe","4242","Console","1","512,000 K"', True, id="Pro on Windows"),
+        pytest.param("Windows", '"explorer.exe","4242","Console","1","51,000 K"', False, id="closed on Windows"),
+        pytest.param(
+            "Darwin", "/Applications/Serato DJ Lite.app/Contents/MacOS/Serato DJ Lite", True, id="Lite on macOS"
+        ),
+        pytest.param("Darwin", "/sbin/launchd", False, id="closed on macOS"),
+    ],
+)
+def test_serato_is_running_finds_serato_among_the_oss_processes(
+    monkeypatch: pytest.MonkeyPatch, system: str, output: str, is_running: bool
+):
+    monkeypatch.setattr(platform, "system", lambda: system)
+    monkeypatch.setattr(subprocess, "run", lambda *_, **__: mock.Mock(stdout=f"{output}\n"))
+    assert serato_is_running() is is_running
+
+
 def test_check_serato_closed_raises_while_serato_is_open(serato_running: mock.Mock):
     check_serato_closed()
     serato_running.return_value = True
